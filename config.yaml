@@ -75,6 +75,38 @@ subscriptions:
           source: manual
           note: ''
       updated_at: '2026-12-22T03:03:05.986Z'
+    - tag: dgs-slam
+      description: 帮我查找3D高斯溅射SLAM论文
+      enabled: true
+      paper_sources:
+        - arxiv
+        - biorxiv
+      keywords:
+        - keyword: Gaussian splatting SLAM
+          keyword_cn: 高斯溅射同步定位与建图
+          query: Gaussian splatting SLAM methods for simultaneous localization and mapping
+      intent_queries:
+        - query: 3D Gaussian Splatting papers for simultaneous localization and mapping
+          query_cn: 用于同步定位与建图的三维高斯溅射论文
+          enabled: true
+          source: manual
+          note: ''
+        - query: real time dense SLAM using Gaussian splatting scene representations
+          query_cn: 使用高斯溅射场景表示的实时稠密SLAM
+          enabled: true
+          source: manual
+          note: ''
+        - query: novel Gaussian splatting SLAM methods for camera tracking and photorealistic mapping
+          query_cn: 用于相机跟踪和照片级真实感建图的新型高斯溅射SLAM方法
+          enabled: true
+          source: manual
+          note: ''
+        - query: photorealistic 3D reconstruction and pose estimation with Gaussian splatting SLAM
+          query_cn: 基于高斯溅射SLAM的照片级真实感三维重建与位姿估计
+          enabled: true
+          source: manual
+          note: ''
+      updated_at: '2026-12-22T03:33:19.377Z'
 source_backends:
   arxiv:
     papers_table: arxiv_papers
