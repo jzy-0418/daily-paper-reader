@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tran-varsplat-uncertainty-aware-3d-gaussian-splatting-for-robust-rgb-d-slam-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 3300,
+      "height": 1368
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tran-varsplat-uncertainty-aware-3d-gaussian-splatting-for-robust-rgb-d-slam-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 4,
+      "index": 2,
+      "width": 3476,
+      "height": 1335
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tran-varsplat-uncertainty-aware-3d-gaussian-splatting-for-robust-rgb-d-slam-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 8,
+      "index": 3,
+      "width": 3000,
+      "height": 1261
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tran-varsplat-uncertainty-aware-3d-gaussian-splatting-for-robust-rgb-d-slam-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 8,
+      "index": 4,
+      "width": 2685,
+      "height": 1966
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tran-varsplat-uncertainty-aware-3d-gaussian-splatting-for-robust-rgb-d-slam-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 8,
+      "index": 5,
+      "width": 3000,
+      "height": 2357
+    }
+  ]
+}

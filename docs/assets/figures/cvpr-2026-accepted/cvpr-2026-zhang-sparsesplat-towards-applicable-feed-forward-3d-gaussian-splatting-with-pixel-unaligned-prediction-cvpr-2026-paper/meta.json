@@ -1,0 +1,230 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 1197,
+      "height": 684
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 1,
+      "index": 2,
+      "width": 1197,
+      "height": 684
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 1,
+      "index": 3,
+      "width": 1197,
+      "height": 684
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 1,
+      "index": 4,
+      "width": 1197,
+      "height": 684
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 1,
+      "index": 5,
+      "width": 1197,
+      "height": 684
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-006.webp",
+      "caption": "",
+      "page": 1,
+      "index": 6,
+      "width": 2975,
+      "height": 2475
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-007.webp",
+      "caption": "",
+      "page": 1,
+      "index": 7,
+      "width": 1197,
+      "height": 684
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-008.webp",
+      "caption": "",
+      "page": 4,
+      "index": 8,
+      "width": 942,
+      "height": 379
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-009.webp",
+      "caption": "",
+      "page": 4,
+      "index": 9,
+      "width": 601,
+      "height": 386
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-010.webp",
+      "caption": "",
+      "page": 4,
+      "index": 10,
+      "width": 626,
+      "height": 434
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-011.webp",
+      "caption": "",
+      "page": 4,
+      "index": 11,
+      "width": 643,
+      "height": 474
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-012.webp",
+      "caption": "",
+      "page": 4,
+      "index": 12,
+      "width": 586,
+      "height": 361
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-013.webp",
+      "caption": "",
+      "page": 4,
+      "index": 13,
+      "width": 438,
+      "height": 274
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-014.webp",
+      "caption": "",
+      "page": 4,
+      "index": 14,
+      "width": 958,
+      "height": 930
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-015.webp",
+      "caption": "",
+      "page": 4,
+      "index": 15,
+      "width": 595,
+      "height": 292
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-016.webp",
+      "caption": "",
+      "page": 4,
+      "index": 16,
+      "width": 688,
+      "height": 414
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-017.webp",
+      "caption": "",
+      "page": 4,
+      "index": 17,
+      "width": 688,
+      "height": 414
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-018.webp",
+      "caption": "",
+      "page": 4,
+      "index": 18,
+      "width": 688,
+      "height": 414
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-019.webp",
+      "caption": "",
+      "page": 4,
+      "index": 19,
+      "width": 688,
+      "height": 414
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-020.webp",
+      "caption": "",
+      "page": 4,
+      "index": 20,
+      "width": 687,
+      "height": 414
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-021.webp",
+      "caption": "",
+      "page": 4,
+      "index": 21,
+      "width": 688,
+      "height": 414
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-022.webp",
+      "caption": "",
+      "page": 4,
+      "index": 22,
+      "width": 687,
+      "height": 414
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-023.webp",
+      "caption": "",
+      "page": 4,
+      "index": 23,
+      "width": 687,
+      "height": 414
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-024.webp",
+      "caption": "",
+      "page": 4,
+      "index": 24,
+      "width": 644,
+      "height": 387
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-025.webp",
+      "caption": "",
+      "page": 4,
+      "index": 25,
+      "width": 645,
+      "height": 387
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-026.webp",
+      "caption": "",
+      "page": 4,
+      "index": 26,
+      "width": 645,
+      "height": 386
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-027.webp",
+      "caption": "",
+      "page": 4,
+      "index": 27,
+      "width": 1460,
+      "height": 836
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-zhang-sparsesplat-towards-applicable-feed-forward-3d-gaussian-splatting-with-pixel-unaligned-prediction-cvpr-2026-paper/fig-028.webp",
+      "caption": "",
+      "page": 7,
+      "index": 28,
+      "width": 3848,
+      "height": 1906
+    }
+  ]
+}

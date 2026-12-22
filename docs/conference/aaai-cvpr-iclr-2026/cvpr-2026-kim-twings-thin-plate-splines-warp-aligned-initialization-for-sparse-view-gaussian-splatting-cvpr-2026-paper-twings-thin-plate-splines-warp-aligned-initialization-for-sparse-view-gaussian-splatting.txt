@@ -1,0 +1,357 @@
+Title: TWINGS: Thin Plate Splines Warp-aligned Initialization for Sparse-View Gaussian Splatting
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Kim_TWINGS_Thin_Plate_Splines_Warp-aligned_Initialization_for_Sparse-View_Gaussian_Splatting_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:50:42 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# TWINGS: Thin Plate Splines Warp-aligned Initialization for Sparse-View Gaussian Splatting 
+
+## Hyeseong Kim 1,2 Geonhui Son 1 Deukhee Lee 1,2* Dosik Hwang 1,2*
+
+1 Yonsei University 2 Korea Institute of Science and Technology 
+
+{hyeseongkim, higun2, dosik.hwang }@yonsei.ac.kr dkylee@kist.re.kr 
+
+## Abstract 
+
+Novel view synthesis from sparse-view inputs poses a sig-nificant challenge in 3D computer vision, particularly for achieving high-quality scene reconstructions with limited viewpoints. We introduce TWINGS, a framework that enhances 3D Gaussian Splatting (3DGS) by directly ad-dressing point sparsity. We employ Thin Plate Splines (TPS), a smooth non-rigid deformation model that mini-mizes bending energy to estimate a globally coherent warp from control-point correspondences, to align backprojected points from estimated depth with triangulated 3D con-trol points, yielding calibrated backprojected points. By sampling these calibrated points near the control points, TWINGS provides a fast and geometrically accurate ini-tialization for 3DGS, ultimately improving structural de-tail preservation and color fidelity in reconstructed scenes. Extensive experiments on DTU, LLFF, and Mip-NeRF360 demonstrate that TWINGS consistently outperforms exist-ing methods, delivering detailed and accurate reconstruc-tions under sparse-view scenarios. 
+
+## 1. Introduction 
+
+Novel view synthesis from sparse input views has emerged as a critical challenge in 3D computer vision. Recent ad-vances in 3D Gaussian Splatting (3DGS) [14] have demon-strated impressive capabilities for real-time, high-quality rendering. 3DGS represents scenes using 3D Gaussian primitives, which are typically initialized from a point cloud reconstructed via Structure-from-Motion (SfM) [27], most notably COLMAP point cloud (PCL). These reconstructed 3D points provide essential geometric constraints that sta-bilize the optimization of 3DGS, as illustrated in Fig. 1. However, under sparse-view scenarios, COLMAP strug-gles to find sufficient feature correspondences, yielding severely sparse point clouds that lack the geometric cues to 
+
+> *
+
+Corresponding authors. Estimated Depth 
+
+> TPS
+> deformation
+> Sparse View
+> TPS deformed 3D points
+> COLMAP PCL Mono
+> Depth
+> Estimator
+> 3D reconstructed points in world space
+> Geometric Priors for GS
+> 3D Gaussians initialization
+> Depth regularized loss
+> Epipolar constraints
+> Reprojection Error
+> ...
+> Highly accurate 3D reconstructed points are needed
+> Sparse View Scenarios
+> COLMAP
+
+Figure 1. Visualization of 3D reconstructed points. Highly accu-rate 3D reconstructed points are required to constrain 3DGS. 
+
+constrain the scene, leading 3DGS to degraded reconstruc-tion quality [40, 43]. Consequently, 3DGS models trained with such initialization are prone to overfitting the training views, often converging to incorrect local minima or pro-ducing distracting floating artifacts [7, 24]. While 3DGS in-corporates a densification process [14], the extreme sparsity of the initial points hinder its ability to place new Gaussians in geometrically valid locations [43]. The result is degraded reconstruction quality, particularly in regions lacking suffi-cient initial points [17, 31, 40, 43]. To mitigate this, many recent works have turned to leveraging monocular depth estimates as a geometric prior [7, 12, 17, 31, 43]. Using depth priors, however, intro-duces the fundamental challenge of inherent scale ambigu-ity. The problem is particularly acute in sparse-view sce-narios, presenting a critical dilemma where the initial point cloud is extremely sparse and unreliable, while the alter-native source of geometric information, monocular depth, is fundamentally scale ambiguous, leaving the 3DGS opti-mization insufficiently constrained. Previous methods attempt to resolve the ambiguity by aligning monocular depth estimates with the sparse COLMAP PCL, using the result to densify the initial PCL. Typical solutions involve applying a single global scaling factor [7] or learning a correlation [12]. Such approaches, This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 26062 being limited to a single rigid transformation, are funda-mentally incapable of correcting the complex, non-rigid warping required to truly align the geometry from different views. The central challenge is to warp-align the dense yet geometrically inconsistent pointmap from monocular depth with scene geometry. To address this challenge, we adopt Thin Plate Splines (TPS) [4] as the deformation model. Our method applies TPS to backprojected depth to pro-duce a calibrated dense point set that faithfully captures scene structure, and samples near reconstructed geometry to yield a geometrically accurate initialization for 3DGS. This results in balanced foreground and background initial-ization, which effectively constrains Gaussian optimization in sparse-view scenarios. Our main contributions are as follows: 1. Fast TPS-based Non-rigid Alignment. We propose a novel initialization pipeline for 3DGS that leverages Thin Plate Splines (TPS) [4] to perform a non-rigid, warp-based alignment of dense, backprojected estimated depth, producing a geometrically accurate dense point clouds. The TPS deformation process is highly efficient and is completed within a few seconds. 2. Globally Consistent Multi-view Correspondences. 
+
+We construct globally consistent correspondence tracks across all training views. By triangulating the correspon-dence tracks, our method reconstructs 3D control points that provide strong geometric guidance for the TPS de-formation. 3. Calibrated Backprojected Points Sampling (CBPS). 
+
+Aligned points in the vicinity of reliable control points are selectively sampled to initialize 3DGS. 4. Efficient Plug-and-Play Module. TWINGS-Init is in-troduced as a plug-and-play initialization module com-prising the three components above and integrating seamlessly with existing 3DGS frameworks. Extensive experiments on the DTU [13], LLFF [20], and Mip-NeRF360 [2] benchmark datasets demonstrate that TWINGS achieves state-of-the-art performance, out-performing existing methods in extremely sparse-view sce-narios with significant improvements in both photometric quality and geometric accuracy. 
+
+## 2. Related Work 
+
+2.1. Sparse Novel View Synthesis 
+
+NeRF-based Approaches. The challenge of novel view synthesis (NVS) is significantly amplified under sparse-view conditions. Early efforts to address this primarily fo-cused on Neural Radiance Fields (NeRF) [6, 11, 21, 23, 33, 36]. RegNeRF [23] introduces regularization terms to enforce geometric consistency. DietNeRF [11] leverages semantic information. Nevertheless, NeRF-based methods still suffer from expensive per-scene optimization and often yield blurry renderings under sparse-view scenarios. 
+
+3DGS-based Approaches. The advent of 3D Gaussian Splatting (3DGS) [14] offered a path to real-time, high-quality rendering, but its reliance on an explicit point-based representation introduced unique challenges for sparse-view NVS. Unlike implicit NeRF models, the quality of a 3DGS reconstruction is directly tied to the quality of ini-tial point cloud from SfM [27]. With few input views, SfM fails to produce a dense and accurate set of points, causing 3DGS to suffer from severe artifacts, incomplete geometry, and overfitting to training views [17, 43]. Consequently, a major focus of recent research has been to develop strategies that make 3DGS robust to this poor geometric initializa-tion. FSGS [43] introduces Proximity-guided Gaussian Un-pooling to strategically place new Gaussians between exist-ing ones. CoR-GS [40] selectively prunes unstable outliers identified via high point disagreement between two parallel models. DNGaussian [17] introduces a depth regulariza-tion scheme that leverages monocular depth priors to opti-mize the positions and opacities of Gaussian primitives dur-ing training. DropGaussian [24] employs a random dropout strategy to improve visibility and gradient flow for the re-maining Gaussians. CoMapGS [12] constructs covisibility maps and applies supervision weighted by a proximity clas-sifier. In contrast, this paper focuses exclusively on initializa-tion and empirically demonstrates that a well-calibrated ini-tialization alone markedly improves 3DGS performance in sparse-view scenarios. 
+
+2.2. Deformation Fields 
+
+A promising strategy for creating a high quality initial point cloud for sparse view 3DGS is to first generate a dense set of points by backprojecting a monocular depth map, and then correct its inherent geometric inconsistencies using a sparse set of triangulated 3D reconstructed points defined in a common world frame. This correction process requires a deformation model capable of warping the entire dense, distorted point cloud to align precisely with these triangu-lated references. A straightforward approach is Linear Scaling (LS) [7], which aligns the monocular depth to the sparse COLMAP depths by fitting a single global scale and offset and then backprojecting the adjusted depth. However, the global scale-offset fit cannot capture spatially varying biases, limit-ing alignment fidelity. Free-Form Deformation (FFD) [28] uses a control-point lattice around the geometry but does not guarantee that points from the backprojected estimated depth align with triangulated 3D points. NURBS [25, 32] use control points and weights to represent both analytic shapes and complex free-form surfaces, but this flexibility incurs storage and computational overhead and is often in-efficient when the goal is to align geometry to a fixed set of 26063 triangulated points or correspondences. In this work, we employ Thin Plate Splines (TPS) [4], which are designed for correspondence-driven alignment. TPS computes a smooth deformation field that exactly inter-polates the correspondences between backprojected points and multi-view triangulated 3D points while minimizing bending energy. This property aligns with our goal by en-forcing exact agreement at reliable triangulated references and smoothly propagating coherent corrections to neighbor-ing regions, yielding an initial point cloud that is both dense and geometrically consistent. Our method utilizes TPS for its favorable trade-off between performance and computa-tional time, as it provides a geometrically accurate defor-mation within seconds, making it a practical solution that avoids introducing a significant bottleneck to the 3DGS ini-tialization pipeline. 
+
+## 3. Background 
+
+3.1. Preliminary: 3D Gaussian Splatting 
+
+3D Gaussian Splatting (3DGS) models a 3D scene using a collection  G = {gi |i = 1 , ..., N } of  N differentiable 3D Gaussian primitives. Each Gaussian primitive is parameter-ized by its mean μ ∈ R3, a covariance matrix Σ ∈ R3×3,which is decomposed into a scaling vector s ∈ R3 and a rotation quaternion q ∈ R4, an opacity parameter o ∈ R,and a color c ∈ R3 represented using spherical harmonics. The covariance matrix Σ of each Gaussian is parameterized by its eigen decomposition: 
+
+Σ = RSS ⊤R⊤, (1) where S ∈ R3 is a 3D scale vector containing the square roots of Σ’s eigenvalues, and R ∈ SO (3) is the rotation matrix computed from the quaternion q.In order to optimize the properties of 3D Gaussians to represent the scene, we need to render these Gaussians into images in a differentiable manner. This rendering process involves projecting 3D Gaussians into 2D Gaus-sians in camera space, sorting them by z-depth, and alpha-compositing them using a discrete volume rendering equa-tion [14]. The resulting pixel color C is given by: 
+
+C(p) = X
+
+> i∈N
+
+ciαiTi, where Ti =
+
+> i−1
+
+Y
+
+> j=1
+
+(1 − αj ), (2) where Ti represents the accumulated transmittance at pixel 
+
+p, and αi is the blending coefficient for a Gaussian with cen-ter μi in screen space. This differentiable rendering enables optimization of Gaussian properties by minimizing the dif-ference between rendered and ground truth images. 
+
+3.2. Geometric Priors 
+
+Image Matcher. Reconstructing accurate 3D geometry fundamentally relies on establishing pixel-wise correspon-dences between images. This field has evolved from clas-sical hand-crafted local features like SIFT [18] to learned detectors and descriptors [5, 8, 26, 38], and more recently to dense matchers [9, 16, 19, 29, 30, 34]. Our method lever-ages a dense matcher [16] to find matches. 
+
+## 4. Method 
+
+We propose TWINGS: Thin Plate Splines Warp-aligned Ini-tialization for Sparse-View Gaussian Splatting. TWINGS reconstructs 3D points through triangulation across mul-tiple views that capture the real scene geometry, which serve as desired control points. For each 2D correspon-dence, our method retrieves the corresponding estimated depth and backproject it into 3D space to generate initial control points. Our method defines the TPS model that warps the initial control points to align with the desired control points, as illustrated in Fig. 2. By applying the de-fined TPS model to the entire set of backprojected points, a dense set of deformed points is obtained that is accurately aligned with the reconstructed scene geometry. These de-formed points are referred to as calibrated backprojected points (CBP). Finally, our method samples CBP near the desired control points and combines them with COLMAP PCL to provide a denser and more detailed real scene ge-ometry for 3DGS training. 
+
+4.1. Dense Pointmap Deformation 
+
+Geometric Alignment. As discussed in Sec. 2.2, to bridge the gap between reconstructed 3D points and estimated depth by the pretrained monocular depth estimator [37], we introduce a pointmap and their relationship with multi-view geometry principles [10]. A pointmap represents a dense 2D field of 3D points, denoted by X ∈ RW ×H×3, where each pixel (i, j ) in an RGB image Ii,j ∈ RW ×H maps to a corresponding 3D point Xi,j ∈ R3. The mapping from 2D pixel coordinates to 3D points in the camera frame can be computed directly from the depth map Di,j ∈ RW ×H and the intrinsic camera matrix K ∈ R3×3. This is given by: 
+
+Xi,j = ( K)−1[i, j, 1] T Di,j , (3) where [i, j, 1] T are the homogeneous coordinates of the pixel, and Di,j is the depth at pixel (i, j ). This backprojec-tion process defined in Eq. 3 yields the pointmap X, provid-ing a geometric representation that maps each image pixel to its corresponding 3D point in the camera coordinate sys-tem. Based on this pointmap, a straightforward approach is to initialize 3D Gaussians at each pixel (i, j ) by setting their means μ ∈ R3 to Xi,j and assigning RGB values Ii,j as colors c ∈ R3. While the pointmap-based initialization pro-vides a dense set of 3D points, the backprojected points are often mis-scaled with respect to the scene, causing 3DGS training to completely fail. To address this challenge, we 26064 Figure 2. TWINGS Pipeline. Our method consists of three key components: Multi-view Correspondences : We establish multi-view correspondences among query and key images. Using correspondences with known camera parameters, we reconstruct 3D points that correspond to desired control points (pink). By backprojecting the estimated depth, we generate backprojected points (green). TPS deformation: We define a TPS model that deforms the backprojected points to obtain TPS deformed points, which are referred to as CBP. 
+
+CBPS: The CBP are then strategically sampled near desired control points (pink) to initialize 3DGS training. 
+
+propose a deformable registration that aligns backprojected points with reconstructed 3D points derived from triangula-tion. 
+
+Multi-view Correspondences. Let the training image set be I = {I1, . . . , I N }, where N is the number of training views. For each query image Iq ∈ I , consider each pixel 
+
+pqi ∈ Iq that has matches in other images. For every such 
+
+pqi and every image Ij with j̸ = q, define the set of matches 
+
+Cj (pqi ) ⊂ Ij . The global set of dense correspondences is constructed as follows: 
+
+M =
+
+> N
+
+[
+
+> q=1
+
+[ 
+
+> pqi∈Iq
+
+n  pqi , { pji | j̸ = q, p ji ∈ Cj (pqi )}o
+
+, (4) where each element is a query pixel pqi paired with the set of pixels {pji } from other images that correspond to pqi .
+
+Multi-view Triangulation. For each dense correspondence  pqi , {pji } ∈ M , assume the matched pixels observe the same 3D point  Xi. Let  P k ∈ R3×4 be the camera projection matrix and  ˜pki the homogeneous pixel coordinate in image 
+
+Iki . The best initial 3D estimate  ˆXi is obtained by solving the DLT system of multi-view geometry [10]: 
+
+AX i = 0 , A =
+
+
+
+˜pqi ×P q
+
+˜p1 
+
+> i
+
+×P 1
+
+...
+
+˜pKi ×P K
+
+ , (5) where  K is the number of key images observing the  i-th 3D point. Note that  K may vary across points. ˆXi is then refined by nonlinear optimization to minimize the total re-projection error: 
+
+X∗ 
+
+> i
+
+= arg min 
+
+> XK+1
+
+X
+
+> k=1
+
+π(P kX) − pki
+
+> 22
+
+, (6) where  π([ x, y, z ]⊤) = [ x/z, y/z ]⊤ denotes the perspec-tive projection. A set of reconstructed 3D points X∗ =
+
+{X∗ 
+
+> 1
+
+, . . . , X ∗ 
+
+> M
+
+}, where M is the total number of correspon-dences, serves as desired control points for TPS model. 
+
+4.2. Thin Plate Splines for Deformable Registration 
+
+Thin Plate Splines Model Definition. Our method utilizes Thin Plate Splines (TPS) [4] to smoothly deform backpro-jected points, aligning them with desired control points X∗.To apply TPS, pairs of initial control points and desired con-trol points are required. Let Dest be the estimated depth from query image Iq using the depth estimator [37]. We first obtain Xest ∈ RW ×H×3 by backprojecting all pixels of the estimated depth Dest using Eq. 3. For matched pixels 
+
+pq identified by the image matcher, we obtain initial control points Xest (pq ) ∈ RM ×3 by indexing Xest at correspond-ing pixels, while their corresponding desired control points 
+
+X∗(pq ) ∈ RM ×3 are obtained by triangulating the dense correspondences in M associated with pq . For pairs of ini-tial control points and desired control points, the TPS model is defined as follows for each dimension: 26065 T P S x =a0x + axx x + axy y + axz z
+
++ X 
+
+> pq∈M
+
+wpq xU (∥Xest (pq ) − X∗(pq )∥) (7) 
+
+T P S y =a0y + ayx x + ayy y + ayz z
+
++ X 
+
+> pq∈M
+
+wpq y U (∥Xest (pq ) − X∗(pq )∥) (8) 
+
+T P S z =a0z + azx x + azy y + azz z
+
++ X 
+
+> pq∈M
+
+wpq z U (∥Xest (pq ) − X∗(pq )∥) (9) The TPS model consists of a global affine and a local non-affine component. The affine component includes: 
+
+t = [ a0x, a 0y , a 0z ]T , A =
+
+axx axy axz 
+
+ayx ayy ayz 
+
+azx azy azz ,
+
+ (10) where t ∈ R3 and A ∈ R3×3 define the global affine com-ponent, while the local non-affine component wpq ∈ R3
+
+control the non-linear deformation at each control point. These parameters are determined by solving a linear sys-tem derived from Eq. 7, Eq. 8, and Eq. 9 using the initial control points Xest (pq ) and desired control points X∗(pq ).The TPS model can be expressed compactly as: 
+
+T P S (X) = t + AX + X 
+
+> pq∈M
+
+wpq U (∥X − X∗(pq )∥), (11) where U (r) = r a radial basis function that defines how the influence of control points varies with distance, and wpq is the set of corresponding TPS weights that ensure smooth spatial deformation. TPS is applied to all backprojected points in Xest , yielding the deformed points T P S (Xest ),which are referred to as calibrated backprojected points (CBP). 
+
+4.3. Calibrated Backprojected Points Sampling 
+
+We aim to initialize 3DGS using 3D points that faithfully represent the real scene geometry. While the CBP provide accurate initial positions, using all of them does not fully eliminate residual geometric errors. To obtain a geometry-consistent set, we perform calibrated backprojected points sampling (CBPS) by selecting CBP near reliable recon-structed 3D points across all training views: 
+
+SCBPS = [
+
+> x∈X∗
+
+{ b ∈ B | ∥ b − x∥ ≤ r }, (12) where X∗ is the set of reconstructed 3D points, B is the en-tire CBP set, and r is the sampling radius, which is set as a fraction of the scale of the scene S, defined as the radius of the bounding sphere enclosing the camera poses [14, 41]. The sampled set SCBPS is then used to initialize the 3D Gaussian primitives. 
+
+## 5. Experiments 
+
+5.1. Setups 
+
+Datasets. We evaluate our method on three representative benchmarks: LLFF [20], DTU [13], and Mip-NeRF360 [2]. Following previous work [17, 24, 40], we adopt the same splits with 3 training views for LLFF and DTU and 12 train-ing views for Mip-NeRF360, and downsample the images to ×8, ×4, and ×4, respectively. 
+
+Evaluation metrics. We evaluate novel view synthe-sis quality using peak signal-to-noise ratio (PSNR) for pixel-wise fidelity, SSIM [35] for structural similarity, and LPIPS [42] for human-perceived visual differences via deep features, which have been generally adopted in sparse-view scenarios. We also compute the AVGE [22], which is the geometric mean of PSNR, SSIM, and LPIPS. 
+
+Baselines. We compare our method with sparse novel view synthesis approaches such as Mip-NeRF [1], Diet-NeRF [11], RegNeRF [23], FreeNeRF [36], and SparseN-eRF [33], as well as 3DGS-based methods including 3DGS [14], FSGS [43], CoR-GS [40], DNGaussian [17], DropGaussian [24], and CoMapGS [12]. Following previ-ous work [40, 43], we utilize a fused stereo point cloud from sparse views as the initial point cloud. For CoMapGS, we report the rendered results provided by the authors. 
+
+Implementation Details. Our 3DGS optimization incorpo-rates the structural regularization strategy of DropGaussian [24]. Our total loss function is defined as: 
+
+L = L1( ˆI, I )+ λ1LD-SSIM ( ˆI, I )+ λ2LD ( ˆD, D est ), (13) where L1 and LD-SSIM represent the photometric loss term between rendered image ˆI and ground truth image I [24]. 
+
+LD is depth loss between the rendered depth ˆD and the esti-mated depth Dest [3, 43], λ1 and λ2 are set to 0.2 and 0.01, respectively. 
+
+5.2. Comparison with State-of-the-Art Methods 
+
+DTU. Quantitative comparisons on the DTU dataset are reported in Table 1. Across the 3-/6-/9-view settings, TWINGS attains the highest PSNR and SSIM and the low-est LPIPS and AVGE, with the most pronounced gains in the 3-view setting, supporting the effectiveness of our dense, well-calibrated initialization. As illustrated in Fig. 3, CoR-GS, DNGaussian, and DropGaussian fail to recon-struct the window framing of the building, misplace letter-ing relative to the geometry, and fail to recover black pupils. By contrast, our method reconstructs the window framing of the building and is particularly strong at preserving fine 26066 Figure 3. Novel view synthesis results on the DTU dataset [13]. Rendered by CoR-GS [40], DNGaussian [17], DropGaussian [24], our approach, and ground truth for comparison. 
+
+Figure 4. Novel view synthesis results on the Mip-NeRF360 dataset [2]. Rendered by CoR-GS [40], DropGaussian [24], CoMapGS [12], our approach, and ground truth for comparison. 
+
+Figure 5. Novel view synthesis results on the LLFF dataset [20]. Rendered by CoR-GS [40], DropGaussian [24], CoMapGS [12], our approach, and ground truth for comparison. 
+
+details, including geometrically accurate lettering and black pupils that competing methods fail to capture. 26067 Table 1. Quantitative results on the DTU dataset with 3, 6, 9 training views. The best, second-best, and third-best results are marked in red, orange, and yellow, respectively. For several scenes in the DTU dataset in the 3-view setting where COLMAP fails, we follow prior work [17, 24] and initialize the baselines with random point clouds. 
+
+Method PSNR ↑ SSIM ↑ LPIPS ↓ AVGE ↓
+
+3-view 6-view 9-view 3-view 6-view 9-view 3-view 6-view 9-view 3-view 6-view 9-view 
+
+DietNeRF [11] 11.85 20.63 23.83 0.633 0.778 0.823 0.314 0.201 0.173 0.243 0.101 0.068 RegNeRF [23] 18.89 22.20 24.93 0.745 0.841 0.884 0.190 0.117 0.089 0.112 0.071 0.047 Mip-NeRF [1] 9.10 16.84 23.56 0.578 0.754 0.877 0.348 0.197 0.100 0.311 0.144 0.057 FreeNeRF [36] 19.92 23.25 25.38 0.787 0.844 0.888 0.182 0.137 0.096 0.098 0.068 0.046 SparseNeRF [33] 19.55 - - 0.769 - - 0.201 - - 0.102 - -3DGS [14] 17.65 24.00 26.85 0.816 0.907 0.942 0.146 0.076 0.049 0.108 0.050 0.032 DNGaussian [17] 18.91 23.31 25.95 0.790 0.875 0.924 0.176 0.120 0.074 0.101 0.062 0.040 FSGS [43] 17.24 23.48 26.61 0.824 0.908 0.943 0.158 0.091 0.064 0.115 0.057 0.034 CoR-GS [40] 19.21 24.51 27.18 0.853 0.917 0.947 0.119 0.068 0.045 0.087 0.046 0.029 DropGaussian [24] 18.41 24.46 27.75 0.849 0.922 0.954 0.136 0.070 0.042 0.099 0.048 0.026 
+
+TWINGS (Ours) 21.52 25.81 28.22 0.880 0.930 0.958 0.107 0.063 0.040 0.069 0.039 0.024 
+
+Table 2. Quantitative results on the Mip-NeRF360 dataset with 12, 24 training views. The best, second-best, and third-best results are marked in red, orange, and yellow, respectively. 
+
+Method 12-view 24-view 
+
+PSNR ↑ SSIM ↑ LPIPS ↓ PSNR ↑ SSIM ↑ LPIPS ↓
+
+3DGS [14] 18.52 0.523 0.415 22.80 0.708 0.276 FSGS [43] 18.80 0.531 0.418 23.28 0.715 0.274 CoR-GS [40] 19.52 0.558 0.418 23.39 0.727 0.271 DropGaussian [24] 19.74 0.577 0.364 24.13 0.762 0.225 CoMapGS [12] 19.68 0.591 0.394 23.46 0.734 0.264 
+
+TWINGS (Ours) 20.35 0.618 0.368 24.17 0.762 0.252 
+
+Table 3. Quantitative results on the LLFF dataset with 3, 6, 9 training views. The best, second-best, and third-best results are marked in red, orange, and yellow, respectively.                                                                                                                        
+
+> Method 3-view 6-view 9-view
+> PSNR ↑SSIM ↑LPIPS ↓PSNR ↑SSIM ↑LPIPS ↓PSNR ↑SSIM ↑LPIPS ↓
+> Mip-NeRF [1] 16.10 0.401 0.460 22.91 0.756 0.213 24.88 0.826 0.160 DietNeRF [11] 14.94 0.370 0.496 21.75 0.717 0.248 24.28 0.801 0.183 RegNeRF [23] 19.08 0.587 0.336 23.10 0.760 0.206 24.86 0.820 0.161 FreeNeRF [36] 19.63 0.612 0.308 23.73 0.779 0.195 25.13 0.827 0.160 SparseNeRF [33] 19.86 0.624 0.328 ------3DGS [14] 19.22 0.649 0.229 23.80 0.814 0.125 25.44 0.860 0.096 DNGaussian [17] 19.12 0.591 0.294 22.18 0.755 0.198 23.17 0.788 0.180 FSGS [43] 20.43 0.682 0.248 24.09 0.823 0.145 25.31 0.860 0.122 CoR-GS [40] 20.45 0.712 0.196 24.49 0.837 0.115 26.06 0.874 0.089 DropGaussian [24] 20.76 0.713 0.200 24.74 0.837 0.117 26.21 0.874 0.088 CoMapGS [12] 21.11 0.747 0.182 25.20 0.854 0.108 26.73 0.886 0.082
+> TWINGS (Ours) 21.49 0.754 0.167 24.97 0.844 0.106 26.23 0.876 0.085
+
+Mip-NeRF360. In the 12-view setting, TWINGS achieves the highest PSNR and SSIM, as reported in Table 2. As il-lustrated in Fig. 4, on the top row, CoR-GS, DropGaussian, and CoMapGS fail to reconstruct the white pillar and its cast shadow, whereas TWINGS faithfully recovers both. On the bottom row, CoR-GS mislocalizes the ball, DropGaussian renders it overly transparent, and CoMapGS reconstructs a sphere with a deformed top. All three methods over-smooth the grass, whereas TWINGS preserves the spherical shape of the ball and recovers fine structures in the grass. 
+
+LLFF. In the challenging 3-view setting, TWINGS outper-forms competing methods, as reported in Table 3. As il-lustrated in Fig. 5, CoR-GS and DropGaussian fail to re-construct the ceiling sprinkler, while CoMapGS renders it overly translucent. All three baselines introduce streak-ing artifacts on the small signboard and miss the intricate black-dot patterns on the white marble. TWINGS faith-fully recovers these details, indicating that our geometry-calibrated dense initialization reduces over-smoothing dur-ing 3DGS optimization and preserves high-frequency detail under sparse supervision. 
+
+5.3. Ablation Study 
+
+Impact of multi-view correspondences. We evaluate our multi-view correspondences by comparing them with a variant that generates only pairwise correspondences among the training views. As shown in Table 4, our multi-view correspondences yield globally coherent and accurate 3D points, which in turn improves subsequent TPS defor-mation and the quality of novel view synthesis. 
+
+Table 4. Ablation of pairwise and multi-view correspondences. Multi-view correspondences consistently improve novel view syn-thesis quality. 
+
+Method DTU (3-view) LLFF (3-view) MipNeRF-360 (12-view) PSNR ↑ SSIM ↑ PSNR ↑ SSIM ↑ PSNR ↑ SSIM ↑
+
+pairwise 21.32 0.875 21.29 0.743 19.99 0.607 multi-view 21.52 0.880 21.49 0.754 20.35 0.618 
+
+Table 5. Impact of the TWINGS-Init on the sparse novel view synthesis (DTU 3-view). Quantitative comparison of GS baselines with and without TWINGS-Init. 
+
+Method PSNR ↑ SSIM ↑ LPIPS ↓ AVGE ↓
+
+3DGS 17.65 0.816 0.146 0.108 3DGS + TWINGS-Init 20.21 0.856 0.120 0.080 
+
+FSGS 17.24 0.824 0.158 0.115 FSGS + TWINGS-Init 20.42 0.866 0.126 0.079 
+
+CoR-GS 19.21 0.853 0.119 0.087 CoR-GS + TWINGS-Init 21.27 0.880 0.104 0.070 Impact of our Initialization Module. We ablate our plug-26068 COLMAP PCL  TWINGS-Init  Ground Truth Figure 6. Visualization of reconstructed 3D point clouds (DTU 3-view). TWINGS-Init is substantially denser than the COLMAP PCL and accurately captures the scene geometry. Reinforcement Learning   
+
+> 1
+> LS TPS Ground Truth FFD
+
+Figure 7. Visualization of deformation methods on the LLFF dataset. The rightmost column shows the ground truth training view to which deformation is applied, and the other columns vi-sualize the corresponding deformed results from viewpoints that highlight geometric details. 
+
+and-play initialization module, termed TWINGS-Init, on the DTU dataset in the 3-view setting to verify its effective-ness. Examples of the point cloud generated by TWINGS-Init are visualized in Fig. 6. As shown in Table 5, TWINGS-Init demonstrates significant performance gains across all baselines. For instance, integrating TWINGS-Init with the vanilla 3DGS model boosts the PSNR by a remarkable +2.56 dB (17.65 → 20.21). Notably, this enhancement is substantial enough to make the vanilla 3DGS competitive with previous state-of-the-art methods. Furthermore, when applied to a stronger model like CoR-GS, TWINGS-Init im-proves the PSNR by +1.96 dB (19.21 → 21.17), surpassing the existing state of the art. This supports that our highly accurate and dense reconstructed 3D points stabilize the 3DGS optimization process and prevent overfitting to train-ing views, improving novel view synthesis quality. Impor-tantly, TWINGS-Init completes in 12.45 s and is seamlessly integrated into 3DGS methods with only a minimal addi-tional time cost. Please refer to the supplementary material for details. 
+
+Impact of Deformation Methods. We compare deforma-tion strategies for geometric alignment: LS, FFD, and TPS. As illustrated in Fig. 7, LS often produces unstable local geometry near the image center. FFD often introduces dis-
+
+Table 6. Ablation on deformation methods on the LLFF dataset (3-view). Comparison of novel view synthesis results for TPS, FFD, and LS. TPS consistently outperforms the other methods across all metrics.                
+
+> Method PSNR ↑SSIM ↑LPIPS ↓
+> Linear Scaling 20.90 0.725 0.189 Free Form Deformation 20.96 0.727 0.187 TPS 21.49 0.754 0.167
+
+Table 7. Ablation on the sampling radius r on the LLFF dataset with 3, 6, 9 training views. The radius is set to a fraction of S.                                              
+
+> Sampling Radius ( r)3-view 6-view 9-view PSNR ↑SSIM ↑PSNR ↑SSIM ↑PSNR ↑SSIM ↑
+> S·1/821.49 0.754 24.97 0.844 26.12 0.875
+> S·1/16 21.22 0.746 24.89 0.843 26.23 0.876
+> S·1/32 21.23 0.739 24.93 0.843 26.16 0.875
+> S·1/64 21.07 0.734 24.92 0.842 26.07 0.875
+
+tortions that fail to preserve scene structures. In contrast, TPS models non-rigid variations effectively and yields ge-ometrically accurate alignments. For all three variants, we apply CBPS after deformation and initialize our 3DGS with the sampled points. Table 6 shows that TPS achieves the best rendered results across all metrics. 
+
+Impact of Sampling Radius. As shown in Table 7, the optimal sampling radius r depends on the geometric con-figuration of the input views. In the 3-view setting, where the COLMAP PCL is extremely sparse, a larger radius is required to ensure sufficient point density. In contrast, with 9 views, the COLMAP PCL becomes denser and more ac-curate. In this regime, a larger radius can be suboptimal, as 3DGS favors the quality of the initial points over their sheer quantity. Please refer to the supplementary material for qualitative comparisons. 
+
+## 6. Conclusion 
+
+In this paper, we present TWINGS, a framework that tackles point sparsity in sparse-view 3DGS by converting monocu-lar depth into a geometry-consistent point set via TPS-based warp alignment to triangulated geometry. TWINGS trian-gulates multi-view correspondences to build control points, warps backprojected depth into calibrated backprojected points, and samples them near reliable controls to produce a dense, geometrically accurate initialization that markedly stabilizes 3DGS training under extremely sparse-view sce-narios. 
+
+Limitations. Our method targets point sparsity in ex-tremely sparse-view scenarios where the initial COLMAP PCL poorly captures geometry. The benefit tapers off as views increase or in texture-rich scenes where SfM reli-ably recovers geometry. As future work, the framework can be extended to 3-view surface reconstruction for real-time AR/VR, content creation [15, 39], leveraging our fast and accurate initialization to preserve fine facial details. 26069 Acknowledgements. This work was supported by the Na-tional Research Foundation of Korea(NRF) grant funded by the Korea government(MSIT) (RS-2025-00573117, RS-2025-25442295, RS-2025-16070382). The work was sup-ported by the Korea Institute of Science and Technol-ogy (KIST) Institutional Program under Grant 26E0170, 26E0171. This research was supported by Artificial Intelli-gence Graduate School Program at Yonsei University (RS-2020-II201361). 
+
+## References 
+
+[1] Jonathan T Barron, Ben Mildenhall, Matthew Tancik, Peter Hedman, Ricardo Martin-Brualla, and Pratul P Srinivasan. Mip-nerf: A multiscale representation for anti-aliasing neu-ral radiance fields. In Proceedings of the IEEE/CVF inter-national conference on computer vision , pages 5855–5864, 2021. 5, 7 [2] Jonathan T Barron, Ben Mildenhall, Dor Verbin, Pratul P Srinivasan, and Peter Hedman. Mip-nerf 360: Unbounded anti-aliased neural radiance fields. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 5470–5479, 2022. 2, 5, 6 [3] Aleksei Bochkovskii, Ama¨ el Delaunoy, Hugo Germain, Marcel Santos, Yichao Zhou, Stephan R. Richter, and Vladlen Koltun. Depth pro: Sharp monocular metric depth in less than a second. In International Conference on Learning Representations , 2025. 5 [4] Fred L. Bookstein. Principal warps: Thin-plate splines and the decomposition of deformations. IEEE Transactions on pattern analysis and machine intelligence , 11(6):567–585, 1989. 2, 3, 4 [5] Eric Brachmann and Carsten Rother. Neural-guided ransac: Learning where to sample model hypotheses. In Proceedings of the IEEE/CVF International Conference on Computer Vi-sion , pages 4322–4331, 2019. 3 [6] Anpei Chen, Zexiang Xu, Fuqiang Zhao, Xiaoshuai Zhang, Fanbo Xiang, Jingyi Yu, and Hao Su. Mvsnerf: Fast general-izable radiance field reconstruction from multi-view stereo. In Proceedings of the IEEE/CVF international conference on computer vision , pages 14124–14133, 2021. 2 [7] Jaeyoung Chung, Jeongtaek Oh, and Kyoung Mu Lee. Depth-regularized optimization for 3d gaussian splatting in few-shot images. In Proceedings of the IEEE/CVF Con-ference on Computer Vision and Pattern Recognition , pages 811–820, 2024. 1, 2 [8] Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabi-novich. Superpoint: Self-supervised interest point detection and description. In Proceedings of the IEEE conference on computer vision and pattern recognition workshops , pages 224–236, 2018. 3 [9] Johan Edstedt, Ioannis Athanasiadis, M˚ arten Wadenb¨ ack, and Michael Felsberg. Dkm: Dense kernelized feature matching for geometry estimation. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 17765–17775, 2023. 3 [10] Richard Hartley and Andrew Zisserman. Multiple view ge-ometry in computer vision . Cambridge university press, 2003. 3, 4 [11] Ajay Jain, Matthew Tancik, and Pieter Abbeel. Putting nerf on a diet: Semantically consistent few-shot view synthesis. In Proceedings of the IEEE/CVF International Conference on Computer Vision , pages 5885–5894, 2021. 2, 5, 7 [12] Youngkyoon Jang and Eduardo P´ erez-Pellitero. Comapgs: Covisibility map-based gaussian splatting for sparse novel view synthesis. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 26779–26788, 2025. 1, 2, 5, 6, 7 [13] Rasmus Jensen, Anders Dahl, George Vogiatzis, Engin Tola, and Henrik Aanaes. Large scale multi-view stereopsis evalu-ation. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR) , 2014. 2, 5, 6 [14] Bernhard Kerbl, Georgios Kopanas, Thomas Leimk¨ uhler, and George Drettakis. 3d gaussian splatting for real-time radiance field rendering. ACM Trans. Graph. , 42(4):139–1, 2023. 1, 2, 3, 5, 7 [15] Youngjoong Kwon, Baole Fang, Yixing Lu, Haoye Dong, Cheng Zhang, Francisco Vicente Carrasco, Albert Mosella-Montoro, Jianjin Xu, Shingo Takagi, Daeil Kim, et al. Gen-eralizable human gaussians for sparse view synthesis. In 
+
+European Conference on Computer Vision , pages 451–468. Springer, 2024. 8 [16] Vincent Leroy, Yohann Cabon, and J´ erˆ ome Revaud. Ground-ing image matching in 3d with mast3r. In European Confer-ence on Computer Vision , pages 71–91. Springer, 2024. 3 [17] Jiahe Li, Jiawei Zhang, Xiao Bai, Jin Zheng, Xin Ning, Jun Zhou, and Lin Gu. Dngaussian: Optimizing sparse-view 3d gaussian radiance fields with global-local depth normaliza-tion. In Proceedings of the IEEE/CVF Conference on Com-puter Vision and Pattern Recognition , pages 20775–20785, 2024. 1, 2, 5, 6, 7 [18] David G Lowe. Distinctive image features from scale-invariant keypoints. International journal of computer vi-sion , 60:91–110, 2004. 3 [19] Iaroslav Melekhov, Aleksei Tiulpin, Torsten Sattler, Marc Pollefeys, Esa Rahtu, and Juho Kannala. Dgc-net: Dense ge-ometric correspondence network. In 2019 IEEE Winter Con-ference on Applications of Computer Vision (WACV) , pages 1034–1042. IEEE, 2019. 3 [20] Ben Mildenhall, Pratul P Srinivasan, Rodrigo Ortiz-Cayon, Nima Khademi Kalantari, Ravi Ramamoorthi, Ren Ng, and Abhishek Kar. Local light field fusion: Practical view syn-thesis with prescriptive sampling guidelines. ACM Transac-tions on Graphics (ToG) , 38(4):1–14, 2019. 2, 5, 6 [21] Ben Mildenhall, Pratul P Srinivasan, Matthew Tancik, Jonathan T Barron, Ravi Ramamoorthi, and Ren Ng. Nerf: Representing scenes as neural radiance fields for view syn-thesis. Communications of the ACM , 65(1):99–106, 2021. 2[22] Thomas M¨ uller, Alex Evans, Christoph Schied, and Alexan-der Keller. Instant neural graphics primitives with a mul-tiresolution hash encoding. ACM transactions on graphics (TOG) , 41(4):1–15, 2022. 5 26070 [23] Michael Niemeyer, Jonathan T Barron, Ben Mildenhall, Mehdi SM Sajjadi, Andreas Geiger, and Noha Radwan. Reg-nerf: Regularizing neural radiance fields for view synthesis from sparse inputs. In Proceedings of the IEEE/CVF Con-ference on Computer Vision and Pattern Recognition , pages 5480–5490, 2022. 2, 5, 7 [24] Hyunwoo Park, Gun Ryu, and Wonjun Kim. Dropgaussian: Structural regularization for sparse-view gaussian splatting. In Proceedings of the computer vision and pattern recogni-tion conference , pages 21600–21609, 2025. 1, 2, 5, 6, 7 [25] Les Piegl. On nurbs: a survey. IEEE Computer Graphics and Applications , 11(1):55–71, 1991. 2 [26] Paul-Edouard Sarlin, Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabinovich. Superglue: Learning feature matching with graph neural networks. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 4938–4947, 2020. 3 [27] Johannes L. Schonberger and Jan-Michael Frahm. Structure-from-motion revisited. In Proceedings of the IEEE Confer-ence on Computer Vision and Pattern Recognition (CVPR) ,2016. 1, 2 [28] Thomas W Sederberg and Scott R Parry. Free-form defor-mation of solid geometric models. In Proceedings of the 13th annual conference on Computer graphics and interac-tive techniques , pages 151–160, 1986. 2 [29] Shitao Tang, Jiahui Zhang, Siyu Zhu, and Ping Tan. Quadtree attention for vision transformers. arXiv preprint arXiv:2201.02767 , 2022. 3 [30] Prune Truong, Martin Danelljan, and Radu Timofte. Glu-net: Global-local universal network for dense flow and corre-spondences. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 6258–6268, 2020. 3 [31] Matias Turkulainen, Xuqian Ren, Iaroslav Melekhov, Otto Seiskari, Esa Rahtu, and Juho Kannala. Dn-splatter: Depth and normal priors for gaussian splatting and meshing. In 
+
+2025 IEEE/CVF Winter Conference on Applications of Com-puter Vision (WACV) , pages 2421–2431. IEEE, 2025. 1 [32] Kenneth James Versprille. Computer-aided design applica-tions of the rational b-spline approximation form. Syracuse University, 1975. 2 [33] Guangcong Wang, Zhaoxi Chen, Chen Change Loy, and Zi-wei Liu. Sparsenerf: Distilling depth ranking for few-shot novel view synthesis. In Proceedings of the IEEE/CVF Inter-national Conference on Computer Vision , pages 9065–9076, 2023. 2, 5, 7 [34] Qing Wang, Jiaming Zhang, Kailun Yang, Kunyu Peng, and Rainer Stiefelhagen. Matchformer: Interleaving attention in transformers for feature matching. In Proceedings of the Asian Conference on Computer Vision , pages 2746–2762, 2022. 3 [35] Zhou Wang, Alan C Bovik, Hamid R Sheikh, and Eero P Si-moncelli. Image quality assessment: from error visibility to structural similarity. IEEE transactions on image processing ,13(4):600–612, 2004. 5 [36] Jiawei Yang, Marco Pavone, and Yue Wang. Freenerf: Im-proving few-shot neural rendering with free frequency reg-ularization. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 8254–8263, 2023. 2, 5, 7 [37] Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiao-gang Xu, Jiashi Feng, and Hengshuang Zhao. Depth any-thing v2. Advances in Neural Information Processing Sys-tems , 37:21875–21911, 2024. 3, 4 [38] Kwang Moo Yi, Eduard Trulls, Vincent Lepetit, and Pascal Fua. Lift: Learned invariant feature transform. In Com-puter Vision–ECCV 2016: 14th European Conference, Am-sterdam, The Netherlands, October 11-14, 2016, Proceed-ings, Part VI 14 , pages 467–483. Springer, 2016. 3 [39] Tao Yu, Zerong Zheng, Kaiwen Guo, Pengpeng Liu, Qiong-hai Dai, and Yebin Liu. Function4d: Real-time human vol-umetric capture from very sparse consumer rgbd sensors. In 
+
+Proceedings of the IEEE/CVF conference on computer vi-sion and pattern recognition , pages 5746–5756, 2021. 8 [40] Jiawei Zhang, Jiahe Li, Xiaohan Yu, Lei Huang, Lin Gu, Jin Zheng, and Xiao Bai. Cor-gs: sparse-view 3d gaussian splatting via co-regularization. In European conference on computer vision , pages 335–352. Springer, 2024. 1, 2, 5, 6, 7[41] Kai Zhang, Gernot Riegler, Noah Snavely, and Vladlen Koltun. Nerf++: Analyzing and improving neural radiance fields. arXiv preprint arXiv:2010.07492 , 2020. 5 [42] Richard Zhang, Phillip Isola, Alexei A Efros, Eli Shecht-man, and Oliver Wang. The unreasonable effectiveness of deep features as a perceptual metric. In Proceedings of the IEEE conference on computer vision and pattern recogni-tion , pages 586–595, 2018. 5 [43] Zehao Zhu, Zhiwen Fan, Yifan Jiang, and Zhangyang Wang. Fsgs: Real-time few-shot view synthesis using gaussian splatting. In European conference on computer vision , pages 145–163. Springer, 2024. 1, 2, 5, 7 26071

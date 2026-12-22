@@ -1,0 +1,94 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tian-sdgs-spatial-difference-guided-gaussian-splatting-for-simultaneous-localization-and-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 1697,
+      "height": 685
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tian-sdgs-spatial-difference-guided-gaussian-splatting-for-simultaneous-localization-and-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 2,
+      "index": 2,
+      "width": 2122,
+      "height": 350
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tian-sdgs-spatial-difference-guided-gaussian-splatting-for-simultaneous-localization-and-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 3,
+      "index": 3,
+      "width": 1041,
+      "height": 383
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tian-sdgs-spatial-difference-guided-gaussian-splatting-for-simultaneous-localization-and-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 3,
+      "index": 4,
+      "width": 1035,
+      "height": 570
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tian-sdgs-spatial-difference-guided-gaussian-splatting-for-simultaneous-localization-and-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 4,
+      "index": 5,
+      "width": 5881,
+      "height": 1712
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tian-sdgs-spatial-difference-guided-gaussian-splatting-for-simultaneous-localization-and-cvpr-2026-paper/fig-006.webp",
+      "caption": "",
+      "page": 4,
+      "index": 6,
+      "width": 742,
+      "height": 409
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tian-sdgs-spatial-difference-guided-gaussian-splatting-for-simultaneous-localization-and-cvpr-2026-paper/fig-007.webp",
+      "caption": "",
+      "page": 4,
+      "index": 7,
+      "width": 836,
+      "height": 415
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tian-sdgs-spatial-difference-guided-gaussian-splatting-for-simultaneous-localization-and-cvpr-2026-paper/fig-008.webp",
+      "caption": "",
+      "page": 6,
+      "index": 8,
+      "width": 644,
+      "height": 286
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tian-sdgs-spatial-difference-guided-gaussian-splatting-for-simultaneous-localization-and-cvpr-2026-paper/fig-009.webp",
+      "caption": "",
+      "page": 7,
+      "index": 9,
+      "width": 1551,
+      "height": 851
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tian-sdgs-spatial-difference-guided-gaussian-splatting-for-simultaneous-localization-and-cvpr-2026-paper/fig-010.webp",
+      "caption": "",
+      "page": 7,
+      "index": 10,
+      "width": 2089,
+      "height": 955
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-tian-sdgs-spatial-difference-guided-gaussian-splatting-for-simultaneous-localization-and-cvpr-2026-paper/fig-011.webp",
+      "caption": "",
+      "page": 8,
+      "index": 11,
+      "width": 1529,
+      "height": 845
+    }
+  ]
+}

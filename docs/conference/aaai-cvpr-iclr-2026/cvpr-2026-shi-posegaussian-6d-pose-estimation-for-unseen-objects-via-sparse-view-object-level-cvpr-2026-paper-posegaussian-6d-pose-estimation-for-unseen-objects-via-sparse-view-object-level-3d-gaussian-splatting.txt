@@ -1,0 +1,383 @@
+Title: PoseGaussian: 6D Pose Estimation for Unseen Objects via Sparse-View Object-Level 3D Gaussian Splatting
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Shi_PoseGaussian_6D_Pose_Estimation_for_Unseen_Objects_via_Sparse-View_Object-Level_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:46:44 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# PoseGaussian: 6D Pose Estimation for Unseen Objects via Sparse-View Object-Level 3D Gaussian Splatting 
+
+## Wubin Shi 1,2 Shaoyan Gai 1,2* Feipeng Da 1,21School of Automation, Southeast University, Nanjing, China 
+
+> 2
+
+## Key Laboratory of Measurement and Control of Complex Systems of Engineering, Nanjing, China   
+
+> wubinshi@seu.edu.cn qxxymm@163.com dafp@seu.edu.cn
+
+## Abstract 
+
+6D pose estimation is a key technology in computer vi-sion and robotic manipulation. However, many methods re-main heavily dependent on CAD models that are difficult to obtain. Object-level 3D reconstruction provides an al-ternative route, and 3D Gaussian Splatting (3DGS) shows convincing potential owing to its training and rendering ef-ficiency. Nevertheless, under sparse reference views, 3DGS is prone to floating artifacts and appearance overfitting, which weakens the stability of pose estimation. We present PoseGaussian, a method for sparse-view 6D pose estima-tion for unseen objects that builds on improved 3DGS. First, we use sparse RGB-D views to inject a depth structure prior into the 3DGS initialization for stable structure, and we adopt adaptive density control, view-warping augmen-tation, and joint photometric–depth supervision to reduce floaters and appearance overfitting under sparse reference views. Next, in the pose estimation stage, we apply a two-stage learning-guided ICP initializer that exploits geomet-ric features to obtain a stable initial pose. Finally, we intro-duce a 3DGS-based iterative pose refiner that aligns ren-dered and query images in both appearance and geome-try, further improving pose estimation accuracy. Experi-ments on LINEMOD, GenMOP, and our real-world datasets show that PoseGaussian achieves significant improvements over baseline methods under model-free and sparse-view settings, demonstrating strong generalization to unseen ob-jects and robustness to view sparsity. 
+
+## 1. Introduction 
+
+6D pose estimation aims to predict the object’s 3D trans-lation and 3D rotation in the camera coordinate system. It is a key technology in computer vision and robotic percep-tion [15, 23], supporting applications such as autonomous driving [17], AR/VR [9], and robotic manipulation [41]. 
+
+> *Corresponding author.
+
+Current instance-level methods [2, 7] rely on ample annotations and high-quality 3D models for each object. While they can be highly accurate, they are sensitive to an-notations and priors and do not generalize to unseen objects. Category-level methods [33, 39] improve within-class gen-eralization by sharing shape priors, yet performance drops markedly when test objects fall outside the training cate-gories or exhibit large intra-class variations. Recent studies [3, 12, 36] use reference images as the only prior to explicitly or implicitly reconstruct the ge-ometry and appearance of objects, then obtain pose re-sults through rendering consistency or geometric registra-tion. Implicit reconstruction [18, 21] using NeRF [26] of-fers high reconstruction quality, but it requires heavy train-ing and rendering cost, and lacks real-time performance which limits its use. In contrast, 3D Gaussian Splatting (3DGS) [19] is an explicit representation with much faster training and rendering and it has shown strong competitive-ness in novel view synthesis and in object and scene re-construction. However, most 3DGS methods [4, 6, 37] still rely on dense multi-view inputs and Structure-from-Motion (SfM) initialization. Under sparse reference views and low-texture conditions, 3DGS often suffers from failed SfM initialization, floaters, and appearance overfitting, which undermines the stability of downstream pose estimation. Meanwhile, for 3DGS models reconstructed from only a few views, how to calculate the accurate pose is also a core issue. Therefore, we propose PoseGaussian, a three-stage framework for unseen objects that operates under model-free and sparse-view settings. The overall pipeline is shown in Figure 1. Specifically, in the reconstruction stage, we initialize an object-level 3DGS by injecting a depth prior from RGB-D views, and we adopt a sparse robust training strategy consisting of adaptive density control, view warp-ing augmentation, and joint photometric and depth super-vision, which removes the reliance on SfM and suppresses floaters and appearance overfitting. In the pose initialization stage, given the object 3DGS and the query image, we per-This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 4698 Sparse Reference  Images     
+
+> Structure Initialization 3DGS Model
+> Sparse Training
+> Strategy
+> 3DGS Model
+> 3DGS -based Iterative
+> Pose Refiner ,2 CO T,3 CO T
+> Query Image
+> ∈,1 CO Tfinal final R,t
+> Iterative refinement Rendered image
+> Two -stage
+> Registration ICP
+> Center int po Query int po GS
+
+, ,init init s R t
+
+> Depth
+
+Sec. 3.2  Sec.3.3 
+
+Sec.3.4 pose Loss Figure 1. Overall pipeline of PoseGaussian. Sec. 3.2 initializes an object-level 3DGS with a depth structural prior and applies a sparse training strategy to obtain a robust object model. Sec. 3.3 estimates a coarse pose via a two-stage learning-guided ICP. Sec. 3.4 treats the 3DGS renderer as a differentiable refiner and iteratively optimizes the pose using appearance and normalized-depth consistency. 
+
+form two-stage learning-guided ICP from coarse to fine to obtain a robust initial pose. In the pose refinement stage, we leverage differentiable rendering to align appearance and geometry and optimize the pose with a translation–rotation decoupled update, ultimately achieving high-accuracy 6D pose estimation for unseen objects. We summarize our con-tributions as follows: • We present PoseGaussian, which reconstructs an object-level 3DGS and achieves high-accuracy 6D pose estima-tion for unseen objects under model-free and sparse-view settings. • We propose an improved object-level 3DGS initialization and sparse training strategy that can obtain reliable object model representations under sparse views. • We designed a two-stage learning-guided ICP initial-izer and 3DGS-based differentiable rendering refine-ment. The former obtains a robust initial pose through geometry-driven coarse-to-fine alignment, and the latter performs iterative refinement with appearance and geom-etry consistency, improving both the accuracy and stabil-ity of pose estimation. 
+
+## 2. Related works 
+
+Model-Free Object Pose Estimation. Model-free 6D pose estimation removes the need for object CAD models and typically uses many reference images as the prior. Meth-ods can be grouped into image matching based and recon-struction based approaches. Image matching based meth-ods [11, 13, 24, 40] estimate pose by matching and retrieval, emphasizing generalization to unseen objects and fast trans-fer without additional training. However, under weak tex-ture or heavy occlusion the reliability of correspondences becomes fragile. Reconstruction based methods build a model from ref-erence images and then estimate the pose. For example, OnePose [31] and OnePose++ [12] reconstruct the object point cloud with SfM and use a matching network to re-cover the pose. With the development of NeRF and 3DGS, model free reconstruction approaches have advanced fur-ther. NeRF based methods [21, 22, 36] usually recon-struct an implicit representation of the target from multi-view images and regress the pose through 2D to 3D corre-spondences. Nevertheless, these methods often suffer from long training time and low inference efficiency. In con-trast, 3DGS offers both efficient training and fast render-ing and has shown strong performance in large scale scene reconstruction. Several studies have begun to apply 3DGS to 6D pose estimation. For example, GS-Pose [3] first re-constructs a 3DGS model, obtains an initial pose by image matching, and then uses fast 3DGS rendering to refine it by appearance based rendering comparison. In a similar spirit, iG-6DoF [4] starts from detection and initial align-ment and then iteratively optimizes translation and rotation by appearance and geometric consistency. However, these methods rely heavily on dense reference views and SfM ini-tialization. Under sparse reference views and low texture, the reconstruction often suffers from initialization failures, floating artifacts, and appearance overfitting. 
+
+Neural Rendering for Sparse View Reconstruction. 
+
+To mitigate the challenges of reconstruction under sparse reference views, an effective direction is to introduce prior 4699 Sparse Input Images     
+
+> Structure Initialization
+> Rendering
+> Gradient i
+> ii
+> icrgb depth +LL
+> View Warping
+> 3DGS Model Rendered Images
+> Reference Images
+> Training
+> Adaptive Density
+> Controller
+
+Figure 2. Sparse-view object-level 3DGS reconstruction. Structural initialization uses depth back-projection to initialize 3DGS, stabilizing target geometry under sparse views. A sparse training strategy applies adaptive density controller to prune redundant splats while pre-serving high-quality ones, and uses view warping to increase effective training views and mitigate overfitting. Joint supervision combines photometric loss with a depth loss to enforce consistency between rendered depth and ground-truth depth. 
+
+constraints for supervision. In sparse view NeRF, RegN-eRF [27] applies geometric and appearance regularization to unobserved view rendering patches and anneals the ray sampling space during training to improve stability. DS-NeRF [8] embeds sparse SfM points as depth supervision into the ray termination distribution, which reduces the re-quired number of training views and speeds up training. The Other work [29] directly incorporate a depth prior into the few view pipeline and use depth and features to guide vol-umetric sampling and fusion, achieving high quality novel views with only four images. Motivated by these observations, we initialize an object level representation with a depth structural prior and train it with sparse training strategy, which preserves stable ge-ometry while reducing initialization failures and overfitting under sparse views. 
+
+## 3. Method 
+
+3.1. Problem Formulation 
+
+In the unseen object setting, we are given a sparse set of target RGB-D reference images (8 views). Our goal is to reconstruct the target object-level 3DGS representation and to estimate the translation t = ( tx, t y , t z ) ∈ R3 and the rotation R ∈ SO (3) of the unseen object in a query RGB-D image. 
+
+3.2. Sparse-View 3DGS Reconstruction 
+
+3DGS offers a competitive solution for high-fidelity recon-struction, but it is sensitive to the number and quality of views. With sparse views and low texture, 3DGS recon-struction becomes unstable, leading to frequent initializa-tion failures as well as floating artifacts and appearance overfitting. To this end, we follow a pipeline centered on structural prior initialization and sparse training strat-egy. First, we use the optimized depth structural prior from RGB-D to initialize object Gaussians, which avoids SfM failures in sparse and low texture cases. Next, we intro-duce adaptive density control and view warping to suppress floating artifacts and overfitting during training. Finally, we apply a joint photometric and depth consistency loss to con-solidate geometry and appearance. The overall pipeline is shown in Figure 2. 
+
+3.2.1 Structural Prior Initialization for 3DGS 
+
+A traditional 3DGS scene is represented as a set of Gaussian primitives: 
+
+G = {gi = ( μi, Σi, α i, c i)}Ni=1 (1) where μi = ( xi, y i, z i) ∈ R3 denotes the center of the i-th Gaussian, Σi ∈ R3×3 is the covariance matrix controlling the shape and anisotropy, αi ∈ [0 , 1] is the opacity, and 
+
+ci ∈ R3 represents RGB color features (encoded as spheri-cal harmonics). Traditional initialization relies on SfM and often fails un-der sparse views and low texture, which leads to geometric ambiguity and floating artifacts. To address this, we adopt structural prior initialization that anchors Gaussian centers near the object surface obtained by RGB-D depth back pro-jection, making the initial 3DGS better aligned with the true object geometry and suppressing shape and appearance am-biguity and floating artifacts at the source. Specifically, we build a robust back-projection pipeline and suppress stray and floating points caused by sensor noise and mixed boundary pixels. For the i-th input view, we back-project the mask Mi to the world frame to obtain the 3D point set 
+
+Pi =
+
+n
+
+T −1
+
+> i
+
+ Di(u, v ) K−1[u, v, 1] ⊤ (u, v ) ∈ Mi
+
+o
+
+,
+
+(2) 4700 and the aggregated point cloud is 
+
+Pt =
+
+> N
+
+[
+
+> i=1
+
+Pi. (3) Here K is the camera intrinsic matrix, Di(u, v ) is the depth at pixel (u, v ) in view i, and Ti ∈ SE (3) is the camera pose of reference image i.To alleviate pixel misalignment and mixed depths at RGB–depth boundaries, we first apply a slight erosion on the mask boundary to remove edge artifacts and reduce depth bleeding. We then perform robust outlier removal us-ing KNN. For each 3D point xi, we compute the mean dis-tance ¯di to its k nearest neighbors and construct an adaptive threshold τ from the global mean μd and standard devia-tion σd. Points with ¯di > τ are classified as outliers and removed. This step removes residual floaters in the geomet-ric domain and further improves point-cloud uniformity and boundary cleanliness. We initialize 3DGS from the cleaned depth back-projected point cloud. Each 3D point serves as a Gaussian center μ, its RGB is mapped to spherical-harmonic color 
+
+c, the local mean neighbor spacing sets the initial isotropic scale in Σ. The rotation is set to a unit quaternion as default, and the opacity uses a constant value. This structural prior initialization anchors seeds to the object surface, and al-lows subsequent optimization to focus on fine-tuning rather than building geometry from scratch, resulting in stable and high-quality reconstructions. 
+
+3.2.2 Sparse Training Strategy 
+
+To mitigate redundancy and overfitting under sparse views, we adopt a sparse training strategy that combines adaptive density control with depth-based view-warping augmenta-tion. 
+
+Adaptive Density Control. Unlike other 3DGS [38], which removes splats using a fixed opacity threshold, we perform a more stable shrink. After a fixed number of train-ing steps, we accumulate volumetric rendering weights to obtain each Gaussian’s long-term average contribution and prune a splat only when its opacity lies in the bottom 5% 
+
+and its contribution is also in the bottom range, which pre-serves high-quality splats while steadily reducing redun-dancy. In parallel, we apply directional densification rather than global densification in vanilla 3DGS [19]. We period-ically compute the position-gradient norm and trigger split-ting only when it exceeds a threshold, duplicating a Gaus-sian along its dominant principal axis to better cover thin structures and boundaries. 
+
+View-warping Augmentation. For each real RGB-D reference image, we apply a small pose perturbation δT 
+
+for view warping augmentation. Using the depth forward projection, we synthesize warped pseudo views and train them together with the original views. This augmentation expands the data in camera-pose space, encourages view-consistent geometry and appearance rather than memoriz-ing a few inputs, and alleviates overfitting under sparse views. 
+
+3.2.3 Model Reconstruction Loss Function 
+
+We train 3DGS with joint photometric and depth supervi-sion. The rendered color ˆI and rendered depth ˆD are pro-duced by alpha compositing and are fully differentiable. To balance pixel fidelity and structural consistency, the photo-metric term combines an L1 loss with D-SSIM: 
+
+Lrgb = λ1∥ ˆI − I∥1 + λ2 LD-SSIM ( ˆI, I ). (4) Under sparse views, using only the photometric term can overfit the training images and lead to unstable geometry. We therefore introduce depth to provide an additional geo-metric constraint via L1 loss: 
+
+Ldepth = ∥ ˆD − D∥1. (5) The overall loss is 
+
+Ltotal = λ1∥ ˆI − I∥1 + λ2 LD-SSIM ( ˆI, I ) + λd Ldepth . (6) Training follows a front-high then back-low annealing schedule: during the first 30% of iterations we increase λd
+
+to stabilize geometry and restrict the spherical harmonics order to 0–1 to suppress high-frequency overfitting; later we gradually raise the photometric weights λ1, λ 2 and increase the SH order to 2–3 to refine textures and boundaries. 
+
+3.3. Two-Stage Learning-Guided ICP Initializer 
+
+After obtaining the target object 3DGS set Gtarget , we de-sign a two-stage, learning-guided ICP pose initialization. Following prior work [5] on registering Gaussian–point rep-resentations, we first construct two point cloud representa-tions from the 3DGS model and the query RGB-D view, respectively. The 3DGS model point cloud is defined as: 
+
+P G = {μi ∈ R3 | i ∈ Gtarget & αi ≥ 0.7} (7) where μi denotes the Gaussian center and αi is the opacity. The threshold 0.7 is empirically chosen since points with low opacity contribute little to rendering and are often out-liers. The query point cloud is constructed via back-projection using the depth information and 2D mask from the query image: 
+
+P Q = {di · K−1 · (ui, v i, 1) T | (ui, v i) ∈ Mtar } (8) where Mtar denotes the 2D mask and K is the camera in-trinsics. 4701 KPConv -FPN         
+
+> ෡𝐹 t
+> ෡𝐹 p
+> Features Enhancement
+> …
+> …
+> …
+> …
+> Structure Encoding
+> Self-Attention Cross -Attention
+> ×
+> ෩𝐹 𝑡
+> ෩𝐹 𝑝
+> Top -k
+> Coarsepoint Matching
+> Module
+> …
+> …
+> …
+> Correlation Matrix
+> Local Superpoint
+> Matching
+> … ICP ,,init init s R t
+> (i,j )
+> Optimal
+> Transport Layer
+> Top-
+> k
+> …
+> Point Correspondences
+> Point Correspondence
+> Confidence Matrix
+> Local Superpoint Matching Coarsepoint Matching Module
+> 𝐹 𝑙𝑜𝑤 𝑄
+> 𝐹 𝑙𝑜𝑤 𝐺
+> 𝐹 ℎ𝑖𝑔ℎ 𝑄
+> 𝐹 ℎ𝑖𝑔ℎ 𝐺
+> Local Correlation
+> 𝑃 𝐺
+> 𝑃 𝑄
+
+Figure 3. Two-stage learning-guided ICP pose initialization pipeline. This process extracts multi-scale point cloud features, performs coarse-to-fine correspondence matching, and estimates the initial pose via ICP. 
+
+As illustrated in Figure 3, we feed the two point clouds into the KPConv-FPN [32] to extract multi-scale features, where low-resolution features are used for coarse global matching and high-resolution features preserve fine local geometry. Coarse correspondences are first established in the low-resolution domain using Coarsepoint Matching Module to ensure global geometric consistency. Local Su-perpoint Matching is then applied in the high-resolution domain for dense correspondences, and the optimal trans-port layer [30] is employed to improve local patch matching quality. Finally, we run ICP on all retained correspondences to solve similarity transform as the initial pose alignment: 
+
+{s, R init , t init } = arg min 
+
+> s,R,t
+
+X 
+
+> (p,q )∈ˆCp
+
+∥sRp + t − q∥2. (9) 
+
+3.4. 3DGS-based Iterative Pose Refiner 
+
+After obtaining a robust initial pose, we introduce a 3DGS-based iterative pose refiner that directly uses the 3DGS splatting renderer for differentiable ren-der–compare–backprop optimization. Unlike methods [24, 36] that require an additional CNN or Transformer refiner, our approach does not rely on task-specific trainable param-eters and thus generalizes better to unseen instances. As shown in Figure 4, the refiner takes the current pose 
+
+T 0 = [ Rinit , t init ] and the object 3DGS as input, and updates the pose at each iteration by 
+
+T k+1 = ∆ T k T k, ∆T k = ∆Rk, ∆tk. (10) Following FoundationPose[36], we decompose the in-cremental transform into translation ∆tk and rotation ∆Rk,and apply the rotation around the object centroid to avoid drift caused by translation–rotation coupling. Let Gobject 
+
+denote the object 3DGS model and Rgs the 3DGS renderer. Given intrinsics K, the rendered image at pose T is 
+
+C(T ) = Rgs (Gobject , K, T ). (11) 
+
+Optimization objective. The renderer is optimized in a differentiable render-compare-backpropagation manner, us-ing the following loss terms as supervision: 
+
+
+
+Lpose = Lt + LR,Lt(T ) = λt LSSIM (C(T ), I que ) + λd LSNDA ,LR(T ) = λr LSSIM (C(T ), I que )+ λr LMS -SSIM (C(T ), I que )
+
+(12) where Ique is the query image, λt and λd are weights, and 
+
+LSNDA denotes the scale-normalized depth alignment loss. We take appearance consistency as the main supervision and adopt SSIM [35] and MS-SSIM [34] to compare the rendered image with the query. Since appearance alone is insensitive to pure translation along the z axis, we add a 
+
+scale-normalized depth alignment term that aligns the ren-dered depth with the sensor depth within a target region Ω:
+
+LSNDA = 1
+
+|Ω|
+
+X
+
+> u∈Ω
+
+vuut ˆD(u; T )ˆs − D(u)
+
+sz
+
+!2
+
++ ε2, (13) where ˆD(u; T ) is the depth rendered by the 3DGS renderer at pose T , and D(u) is the sensor depth. ˆs and sz are nor-malization scale factors for the two depth maps, typically 4702 3DGS Model 
+
+> Iterative Optimization
+
+3DGS Render ,1 CO T,2 CO T,init init R t
+
+> …
+> …
+> Query
+> image
+
+## ⊕( )iC T que I Pose Loss 1                                     
+
+> arg min ([ ]); kkkkkkTt
+> tLRttttt+
+> =+  =+  11
+> arg min (); kkkkkkRR
+> RLRR tRR R ++
+> ==  ,init init Rt,1 CO T,2 CO T,3 CO T
+
+Figure 4. Optimization process of 3DGS-based iterative pose refiner. 
+
+computed using their median depths. ε is the Charbonnier constant to improve robustness and differentiability. 
+
+Decoupled update. We optimize the pose in a transla-tion–then–rotation manner using the above losses as super-vision and the fast differentiable rendering of 3DGS. The translation step updates t by 
+
+tk+1 = tk+∆ tk, ∆tk = arg min  
+
+> ∆t
+
+Lt
+
+  [Rk | tk + ∆ t]  .
+
+(14) The rotation step updates R by 
+
+Rk+1 = ∆ RkRk, ∆Rk = arg min  
+
+> ∆R
+
+LR
+
+  ∆R R k | tk+1  .
+
+(15) 
+
+## 4. Experiments 
+
+4.1. Datasets 
+
+To strengthen generalization to real-world objects, we train on synthetic datasets, namely MegaPose [20] and the Google Scanned Objects dataset [10]. For evaluation, we use the Linemod [14] and GenMOP [24] benchmarks. Linemod contains 13 objects and is a standard benchmark for 6D pose estimation. GenMOP includes 10 different ob-jects, with about 200 images per object captured under var-ied backgrounds and lighting. 
+
+4.2. Implementation Details and Metrics 
+
+Metrics: For fair evaluation, we follow standard proto-cols [24, 28] and use the recall of ADD that is less than 0.1 of the object diameter (ADD-0.1d), the recall rate at 5 pixels (Prj-5) for the projection error. The details about the AR for the VSD, MSSD, and MSPD metrics are provided in the BOP challenge[16]. 
+
+Implementation details: All experiments run on a server with Intel Xeon Gold 6226R CPU and two Gt.Model 3DGS Gen6D Ours Ours Gen6D Onepose++ Onepose++ 
+
+Figure 5. Qualitative comparison results of the main baseline methods on the Linemod dataset. The ground-truth poses are drawn in green, while estimated poses are drawn in blue. 
+
+RTX 3090 Ti GPUs using PyTorch 2.0.0 and CUDA 11.8. To ensure a fair comparison, our evaluations on the Linemod and GenMOP datasets adhere to the Gen6D eval-uation settings for unseen objects and utilize the CNOS method to generate instance masks. ZoeDepth[1] was used for depth map estimation. Optimization uses Adam for 10,000 iterations with cosine learning–rate annealing. Adaptive density control starts at iteration 500 and ends at 6k: densification is performed every 500 steps (probability linearly decayed to zero by 6k) and pruning every 100 steps. For each object we select 8 RGB–D reference views by ranking viewpoint coverage, and apply depth–based view warping: every real view is perturbed by two small pose jit-ters (rotation 1–3 ◦, translation 0.5%–1.5% of object scale). 
+
+4.3. Pose Estimation Comparison Results 
+
+On Linemod, we compare against two lines of approaches: 3DGS-based pose estimation methods such as SG-Pose [25] and IG-6DoF [4], and typical model-free methods for un-seen objects such as Gen6D [24], OnePose++ [12], and Cas6D [28]. The results are summarized in Table 1. We 4703 Gt.Model 3DGS Ours Gen6D Onepose++ Ours Gen6D Onepose++ Figure 6. Qualitative results on the GenMOP dataset. The ground-truth poses are drawn in green,while estimated poses are drawn in blue. Table 1. Quantitative pose estimation results on the Linemod dataset measured by ADD(S)-0.1d.                                                                                                                                                          
+
+> Linemod SG-Pose Gen6D OnePose++ IG-6DoF Ours Gen6D Cas6D OnePose++ Ours Ref.Image >200 >200 >200 >200 >200 16 16 16 8
+> Unseen ×√√√√√√√√
+> Ape 82.57 –31.2 64.3 78.5 ––21.58 47.82 Benchvise 99.32 77.13 97.3 96.3 95.8 41.76 45.83 57.61 61.4 Cam 96.18 66.07 88.0 98.6 90.1 28.3 29.7 23.43 38.7 Can 99.11 –89.8 92.1 93.7 ––34.53 63.47 Cat 95.71 60.38 70.4 83.2 81.4 23.55 27.58 20.0 51.1 Driller 98.91 67.09 92.5 88.6 79.4 35.67 39.54 50.8 47.8 Duck 85.26 40.28 42.3 73.3 82.6 15.96 19.25 5.07 27.7 Eggbox 99.81 98.31 99.7 99.6 99.8 92.39 93.95 81.4 91.5 Glue 99.52 87.83 48.0 81.3 82.7 58.6 62.64 28.5 47.8 Holep. 91.91 –69.7 94.3 91.4 ––25.74 57.42 Iron 98.47 –97.4 81.3 85.6 ––67.18 50.42 Lamp 99.71 89.8 97.4 88.6 87.4 60.74 63.84 63.6 68.4 Phone 93.86 –76.0 73.1 85.7 ––44.21 52.58
+> Mean 95.41 73.3 76.9 85.1 87.2 44.62 47.83 40.30 54.30
+
+The bold values and underlined values emphasize the best and second-best results. 
+
+can see that when using sufficient reference views ( >200), PoseGaussian achieves an improvement of about 2.1% over the latest baseline IG-6DoF. Under a sparse setting with only 8 reference views, our method even surpasses baselines that use 16 views, which indicates stronger robustness to view sparsity. The performance of Gen6D and OnePose++ drops markedly because dense templates and a complete SfM reconstruction are difficult to obtain, leading to un-stable matching and initialization. Qualitative examples in Figure 5 further show that in low-texture and occluded scenes our depth-guided localization is more stable and the final pose alignment is more accurate. For further comparison, we report two metrics on Gen-MOP, as shown in Table 2. With abundant reference views, the full PoseGaussian pipeline attains the best average per-formance on both metrics. Under the 8-view (sparse) set-ting, our method nearly matches the performance of other baselines using 16 views. Qualitative results in Figure 6 fur-ther show that our approach reconstructs high-quality mod-els and delivers more accurate pose estimates. We captured multi-view data in real scenes using In-tel RealSense D435i and performed few view qualitative 
+
+Table 2. Performance on the GenMOP dataset. 
+
+Metrics Methods Ref. Images Objects Avg. Chair PlugEN Piggy Scissors Tformer ADD-0.1d 
+
+Gen6D 200 60.24 18.89 72.86 32.33 63.41 49.54 Cas6D 200 64.00 23.36 77.87 36.88 65.47 53.52 OnePose++ 200 57.66 4.85 69.42 32.48 58.60 44.60 IG-6DoF 200 66.83 32.61 79.84 40.35 60.81 56.10 Ours 200 74.19 38.82 75.27 42.84 66.52 59.53 
+
+Cas6D 16 52.87 12.58 64.09 26.80 28.74 37.01 OnePose++ 16 25.00 1.87 47.24 25.43 21.42 24.19 Gen6D 16 48.50 10.54 59.80 24.57 26.59 34.00 Ours 8 43.70 10.84 42.10 19.80 21.40 27.56 
+
+Metrics Methods Ref. Images Objects Avg. Chair PlugEN Piggy Scissors Tformer Prj-5 
+
+Gen6D 200 54.00 71.93 95.98 93.23 98.74 82.77 Cas6D 200 62.50 78.67 99.50 97.43 99.50 87.52 OnePose++ 200 60.49 72.54 95.62 80.45 90.57 79.87 IG-6DoF 200 66.83 79.64 95.11 92.18 97.92 86.34 Ours 200 70.51 82.17 96.84 94.07 98.51 88.42 
+
+Cas6D 16 39.58 73.11 95.49 84.74 93.50 77.28 OnePose++ 16 40.00 11.21 19.60 44.83 63.10 35.75 Gen6D 16 33.50 66.43 90.45 79.31 90.87 72.11 Ours 8 35.40 61.70 92.40 81.54 87.41 71.69 
+
+evaluation on unseen objects without CAD models us-ing PoseGaussian. As shown in Figure 7, our method preserves reconstruction quality and accurate poses under sparse views. 
+
+4.4. Ablation Studies 
+
+Impact of the Number of Reconstruction Images: We evaluate the robustness of PoseGaussian under sparse views by gradually reducing the number of Linemod reference im-ages to 8. Figure 8 (a) shows the performance as a function of the number of references. The results show that per-formance improves steadily with more references and re-mains consistently superior. Compared with the unmodified 
+
+3DGS+ours* , our method is markedly more stable in the 8–32 view range, indicating that the structural depth prior and the sparse training strategy effectively mitigate recon-struction instability under few views. 4704 Object 3DGS Predict Pose Query Image Query Image Predict Pose Figure 7. Qualitative results in our real-world scenes.   
+
+> (a) 3DGS Ours
+> 200-view 200-view 8-view 8-view (b)
+
+Figure 8. Impact of the number of reconstruction images. (a) The impact for pose accuracy. (b) The impact for object reconstruction. 
+
+Figure 8 (b) presents the 3DGS initialization points and reconstruction results before and after our improvements. Under the 8-view setting, vanilla 3DGS exhibits appearance blur and floating artifacts, with a sparse and fragmented ini-tialization point cloud. In contrast, our object-level 3DGS, initialized with a depth structural prior and coupled with adaptive density control, produces denser geometry with cleaner boundaries and significantly suppresses floaters. 
+
+Impact of Pose Estimation Submodules: We analyze the impact of submodule by evaluating variant configura-tions on Linemod, shown in Table 3. Removing adap-tive density control or view-warping augmentation (A0, A1) both leads to clear degradation. Replacing our im-proved 3DGS directly with vanilla 3DGS (A2) further re-duces accuracy, showing the importance of structural-prior and sparse-view training strategies for reliable reconstruc-tion and pose inference. Moreover, substituting our initial-izer with similarity-based selectors from Gen6D or Cas6D (A3, A4) increases initialization bias and degrades accu-racy. Replacing the 3DGS differentiable rendering refiner with learning-based refiners (A5) also reduces performance, indicating that 3DGS-based iterative optimization may gen-
+
+Table 3. Ablation studies about pose estimator component.                                  
+
+> Method Pose ACC AR mean
+> AR MSPD ↑AR MSSD ↑AR VSD ↑
+> A: Ours 87.5 71.4 55.4 71.4 A0: w/o Adaptive Density Ctrl 85.0 67.3 48.9 67.1 A1: w/o View-warping Aug 85.9 68.9 50.6 68.5 A2: Improved 3DGS →Vanilla 3DGS 82.1 64.2 45.2 63.8 A3: Ours Initializer →Gen6D Selector 68.7 53.7 44.8 55.7 A4: Ours Initializer →Cas6D Selector 71.4 55.6 45.3 57.4 A5: Ours 3DGS Refiner →Gen6D Refiner 79.2 67.4 52.1 66.2
+
+eralizes better to unseen objects across instances. 
+
+Runtime: On single RTX 3090 Ti, our pose estimation pipeline runs in about 0.67 s per 640×480 image: 0.25 s for the two-stage learning-guided ICP initialization and 0.42 s for 3DGS-based iterative refinement. For each object-level 3DGS reconstruction, we train 10k iterations with 8 refer-ence images, averaging 2.21 minutes per object. 
+
+## 5. Conclusion 
+
+This paper presents PoseGaussian, which reconstructs an object-level 3DGS and achieves high-accuracy 6D pose es-timation for unseen objects under model-free and sparse-view settings. To address geometric artifacts and appear-ance overfitting that arise under few views, we inject depth-structured priors for 3DGS initialization and adopt a sparse training strategy to obtain a robust target 3DGS model. For pose estimation, we first perform a pose initialization via a two-stage learning-guided ICP, and then conduct iterative optimization with 3DGS rendering that enforces appear-ance and geometric consistency, improving accuracy on un-seen objects. Experiments on Linemod, GenMOP, and real scenes show that, under the model-free, sparse-view setting, PoseGaussian achieves competitive results compared with existing methods, and ablations confirm the effectiveness of each component. 4705 Acknowledgments 
+
+This work was supported by the National Natural Sci-ence Foundation of China (62573119), Major Science and Technology Project of Jiangsu Province (BG2024003), and The Special Project on Basic Research of Fron-tier Leading Technology of Jiangsu Province of China (BK20192004C). 
+
+## References 
+
+[1] Shariq Farooq Bhat, Reiner Birkl, Diana Wofk, Peter Wonka, and Matthias M¨ uller. Zoedepth: Zero-shot trans-fer by combining relative and metric depth. arXiv preprint arXiv:2302.12288 , 2023. 6 [2] A-M Boutsi, N Bakalos, and C Ioannidis. Pose estimation through mask-rcnn and vslam in large-scale outdoors aug-mented reality. ISPRS Annals of the Photogrammetry, Re-mote Sensing and Spatial Information Sciences , 4:197–204, 2022. 1 [3] Dingding Cai, Janne Heikkil¨ a, and Esa Rahtu. Gs-pose: Generalizable segmentation-based 6d object pose estimation with 3d gaussian splatting. arXiv preprint arXiv:2403.10683 ,2024. 1, 2 [4] Tuo Cao, Fei Luo, Jiongming Qin, Yu Jiang, Yusen Wang, and Chunxia Xiao. ig-6dof: Model-free 6dof pose estima-tion for unseen object via iterative 3d gaussian splatting. In 
+
+Proceedings of the Computer Vision and Pattern Recognition Conference , pages 6436–6446, 2025. 1, 2, 6 [5] Jiahao Chang, Yinglin Xu, Yihao Li, Yuantao Chen, Wensen Feng, and Xiaoguang Han. Gaussreg: Fast 3d registration with gaussian splatting. In European Conference on Com-puter Vision , pages 407–423. Springer, 2024. 4 [6] David Charatan, Sizhe Lester Li, Andrea Tagliasacchi, and Vincent Sitzmann. pixelsplat: 3d gaussian splats from image pairs for scalable generalizable 3d reconstruction. In Pro-ceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 19457–19467, 2024. 1 [7] Hansheng Chen, Pichao Wang, Fan Wang, Wei Tian, Lu Xiong, and Hao Li. Epro-pnp: Generalized end-to-end prob-abilistic perspective-n-points for monocular object pose es-timation. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 2781–2790, 2022. 1 [8] Kangle Deng, Andrew Liu, Jun-Yan Zhu, and Deva Ra-manan. Depth-supervised nerf: Fewer views and faster train-ing for free. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 12882– 12891, 2022. 3 [9] Xinke Deng, Yu Xiang, Arsalan Mousavian, Clemens Epp-ner, Timothy Bretl, and Dieter Fox. Self-supervised 6d object pose estimation for robot manipulation. In 2020 IEEE In-ternational Conference on Robotics and Automation (ICRA) ,pages 3665–3671. IEEE, 2020. 1 [10] Laura Downs, Anthony Francis, Nate Koenig, Brandon Kin-man, Ryan Hickman, Krista Reymann, Thomas B McHugh, and Vincent Vanhoucke. Google scanned objects: A high-quality dataset of 3d scanned household items. In 2022 In-ternational Conference on Robotics and Automation (ICRA) ,pages 2553–2560. IEEE, 2022. 6 [11] Zhiwen Fan, Panwang Pan, Peihao Wang, Yifan Jiang, De-jia Xu, and Zhangyang Wang. Pope: 6-dof promptable pose estimation of any object in any scene with one reference. In 
+
+Proceedings of the IEEE/CVF Conference on Computer Vi-sion and Pattern Recognition , pages 7771–7781, 2024. 2 [12] Xingyi He, Jiaming Sun, Yuang Wang, Di Huang, Hujun Bao, and Xiaowei Zhou. Onepose++: Keypoint-free one-shot object pose estimation without cad models. Advances in Neural Information Processing Systems , 35:35103–35115, 2022. 1, 2, 6 [13] Yisheng He, Yao Wang, Haoqiang Fan, Jian Sun, and Qifeng Chen. Fs6d: Few-shot 6d pose estimation of novel objects. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 6814–6824, 2022. 2 [14] Stefan Hinterstoisser, Vincent Lepetit, Slobodan Ilic, Ste-fan Holzer, Gary Bradski, Kurt Konolige, and Nassir Navab. Model based training, detection and pose estimation of texture-less 3d objects in heavily cluttered scenes. In Asian conference on computer vision , pages 548–562. Springer, 2012. 6 [15] Tomas Hodan, Frank Michel, Eric Brachmann, Wadim Kehl, Anders GlentBuch, Dirk Kraft, Bertram Drost, Joel Vidal, Stephan Ihrke, Xenophon Zabulis, et al. Bop: Benchmark for 6d object pose estimation. In Proceedings of the European conference on computer vision (ECCV) , pages 19–34, 2018. 1[16] Tom´ aˇ s Hodaˇ n, Martin Sundermeyer, Bertram Drost, Yann Labb´ e, Eric Brachmann, Frank Michel, Carsten Rother, and Jiˇ r´ ı Matas. Bop challenge 2020 on 6d object localization. In Computer Vision–ECCV 2020 Workshops: Glasgow, UK, August 23–28, 2020, Proceedings, Part II 16 , pages 577– 594. Springer, 2020. 6 [17] Sabera Hoque, Shuxiang Xu, Ananda Maiti, Yuchen Wei, and Md Yasir Arafat. Deep learning for 6d pose estimation of objects—a case study for autonomous driving. Expert Sys-tems with Applications , 223:119838, 2023. 1 [18] Hanwen Jiang, Zhenyu Jiang, Kristen Grauman, and Yuke Zhu. Few-view object reconstruction with unknown cate-gories and camera poses. In 2024 International Conference on 3D Vision (3DV) , pages 31–41. IEEE, 2024. 1 [19] Bernhard Kerbl, Georgios Kopanas, Thomas Leimk¨ uhler, and George Drettakis. 3d gaussian splatting for real-time radiance field rendering. ACM Trans. Graph. , 42(4):139–1, 2023. 1, 4 [20] Yann Labb´ e, Lucas Manuelli, Arsalan Mousavian, Stephen Tyree, Stan Birchfield, Jonathan Tremblay, Justin Carpentier, Mathieu Aubry, Dieter Fox, and Josef Sivic. Megapose: 6d pose estimation of novel objects via render & compare. arXiv preprint arXiv:2212.06870 , 2022. 6 [21] Fu Li, Shishir Reddy Vutukur, Hao Yu, Ivan Shugurov, Benjamin Busam, Shaowu Yang, and Slobodan Ilic. Nerf-pose: A first-reconstruct-then-regress approach for weakly-supervised 6d object pose estimation. In Proceedings of the IEEE/CVF International Conference on Computer Vision ,pages 2123–2133, 2023. 1, 2 4706 [22] Chen-Hsuan Lin, Wei-Chiu Ma, Antonio Torralba, and Si-mon Lucey. Barf: Bundle-adjusting neural radiance fields. In Proceedings of the IEEE/CVF international conference on computer vision , pages 5741–5751, 2021. 2 [23] Haitao Lin, Zichang Liu, Chilam Cheang, Yanwei Fu, Guodong Guo, and Xiangyang Xue. Sar-net: Shape align-ment and recovery network for category-level 6d object pose and size estimation. In Proceedings of the IEEE/CVF con-ference on computer vision and pattern recognition , pages 6707–6717, 2022. 1 [24] Yuan Liu, Yilin Wen, Sida Peng, Cheng Lin, Xiaoxiao Long, Taku Komura, and Wenping Wang. Gen6d: Generalizable model-free 6-dof object pose estimation from rgb images. In 
+
+European Conference on Computer Vision , pages 298–315. Springer, 2022. 2, 5, 6 [25] Luqing Luo, Shichu Sun, Jiangang Yang, Linfang Zheng, Jinwei Du, and Jian Liu. Object gaussian for monocu-lar 6d pose estimation from sparse views. arXiv preprint arXiv:2409.02581 , 2024. 6 [26] Ben Mildenhall, Pratul P Srinivasan, Matthew Tancik, Jonathan T Barron, Ravi Ramamoorthi, and Ren Ng. Nerf: Representing scenes as neural radiance fields for view syn-thesis. Communications of the ACM , 65(1):99–106, 2021. 1[27] Michael Niemeyer, Jonathan T Barron, Ben Mildenhall, Mehdi SM Sajjadi, Andreas Geiger, and Noha Radwan. Reg-nerf: Regularizing neural radiance fields for view synthesis from sparse inputs. In Proceedings of the IEEE/CVF con-ference on computer vision and pattern recognition , pages 5480–5490, 2022. 3 [28] Panwang Pan, Zhiwen Fan, Brandon Y Feng, Peihao Wang, Chenxin Li, and Zhangyang Wang. Learning to estimate 6dof pose from limited data: A few-shot, generalizable ap-proach using rgb images. In 2024 International Conference on 3D Vision (3DV) , pages 1059–1071. IEEE, 2024. 6 [29] Malte Prinzler, Otmar Hilliges, and Justus Thies. Diner: Depth-aware image-based neural radiance fields. In Pro-ceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 12449–12459, 2023. 3 [30] Paul-Edouard Sarlin, Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabinovich. Superglue: Learning feature matching with graph neural networks. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 4938–4947, 2020. 5 [31] Jiaming Sun, Zihao Wang, Siyu Zhang, Xingyi He, Hongcheng Zhao, Guofeng Zhang, and Xiaowei Zhou. Onepose: One-shot object pose estimation without cad mod-els. In Proceedings of the IEEE/CVF Conference on Com-puter Vision and Pattern Recognition , pages 6825–6834, 2022. 2 [32] Hugues Thomas, Charles R Qi, Jean-Emmanuel Deschaud, Beatriz Marcotegui, Franc ¸ois Goulette, and Leonidas J Guibas. Kpconv: Flexible and deformable convolution for point clouds. In Proceedings of the IEEE/CVF international conference on computer vision , pages 6411–6420, 2019. 5 [33] He Wang, Srinath Sridhar, Jingwei Huang, Julien Valentin, Shuran Song, and Leonidas J Guibas. Normalized object coordinate space for category-level 6d object pose and size estimation. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 2642– 2651, 2019. 1 [34] Zhou Wang, Eero P Simoncelli, and Alan C Bovik. Multi-scale structural similarity for image quality assessment. In 
+
+The thrity-seventh asilomar conference on signals, systems & computers, 2003 , pages 1398–1402. Ieee, 2003. 5 [35] Zhou Wang, Alan C Bovik, Hamid R Sheikh, and Eero P Si-moncelli. Image quality assessment: from error visibility to structural similarity. IEEE transactions on image processing ,13(4):600–612, 2004. 5 [36] Bowen Wen, Wei Yang, Jan Kautz, and Stan Birchfield. Foundationpose: Unified 6d pose estimation and tracking of novel objects. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 17868– 17879, 2024. 1, 2, 5 [37] Yanmin Wu, Jiarui Meng, Haijie Li, Chenming Wu, Yahao Shi, Xinhua Cheng, Chen Zhao, Haocheng Feng, Errui Ding, Jingdong Wang, et al. Opengaussian: Towards point-level 3d gaussian-based open vocabulary understanding. Advances in Neural Information Processing Systems , 37:19114–19138, 2024. 1 [38] Chen Yang, Sikuang Li, Jiemin Fang, Ruofan Liang, Lingxi Xie, Xiaopeng Zhang, Wei Shen, and Qi Tian. Gaussianob-ject: Just taking four images to get a high-quality 3d object with gaussian splatting. CoRR , 2024. 4 [39] Michela Zaccaria, Fabian Manhardt, Yan Di, Federico Tombari, Jacopo Aleotti, and Mikhail Giorgini. Self-supervised category-level 6d object pose estimation with op-tical flow consistency. IEEE Robotics and Automation Let-ters , 8(5):2510–2517, 2023. 1 [40] Chen Zhao, Yinlin Hu, and Mathieu Salzmann. Locposenet: Robust location prior for unseen object pose estimation. 
+
+arXiv preprint arXiv:2211.16290 , 2022. 2 [41] Yuhang Zheng, Xiangyu Chen, Yupeng Zheng, Songen Gu, Runyi Yang, Bu Jin, Pengfei Li, Chengliang Zhong, Zeng-mao Wang, Lina Liu, et al. Gaussiangrasper: 3d lan-guage gaussian splatting for open-vocabulary robotic grasp-ing. IEEE Robotics and Automation Letters , 2024. 1 4707

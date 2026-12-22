@@ -1,0 +1,476 @@
+Title: AeroGS: Scale-Aware Gaussian Splatting for Pose-Free Dynamic UAV Scene Reconstruction
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Li_AeroGS_Scale-Aware_Gaussian_Splatting_for_Pose-Free_Dynamic_UAV_Scene_Reconstruction_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:54:08 GMT
+
+Number of Pages: 11
+
+Markdown Content:
+# AeroGS: Scale-Aware Gaussian Splatting for Pose-Free Dynamic UAV Scene Reconstruction 
+
+## Tingyun Li 1 Xinyi Liu 1,2,3* Yongjun Zhang 1,2,3 Yi Wan 1,2,3 Xiaoan Liu 1 Weiwei Fan 1 Jiahao Liu 11Wuhan University 
+
+> 2
+
+## Technology Innovation Center for Collaborative Applications of Natural Resources Data in GBA, MNR 
+
+> 3
+
+## Hubei Luojia Laboratory 
+
+{tingyunli, liuxy0319, zhangyj, yi.wan, xiaoanliu, fanweiwei, liu.jiahao }@whu.edu.cn . . .        
+
+> Input Monocular
+> UAV Video
+> Ego-Object Motion Decoupling
+> Appearance-Deformation Decoupling
+> Scale-Complexity Decoupling
+> Camera Poses
+> Apparent Motion
+> Obj Motion Ego Motion
+> High Altitude Low Altitude
+> Rigid Motion Complex Deformation
+> PVG + Colmap AeroGS(Ours) Ground Truth
+
+Figure 1. Given a long monocular UAV video of a dynamic scene with unknown camera poses, AeroGS reconstructs high-fidelity 3D geometry, estimates accurate camera trajectories, and decomposes static and dynamic components across varying scales. 
+
+## Abstract 
+
+Monocular UAV videos pose a fundamental challenge for 3D reconstruction: dynamic scene modeling requires ac-curate camera poses, yet recovering poses from long UAV trajectories often fails in texture-sparse regions and in the presence of moving objects. Existing approaches typically handle either pose-free static reconstruction or dynamic reconstruction with known poses, but jointly solving both from casual aerial footage remains difficult due to mo-tion coupling and severe scale variation. We introduce AeroGS, a scale-aware Gaussian splatting framework that jointly recovers camera trajectories and reconstructs dy-namic scenes from pose-free monocular videos. Central to our method are scale-aware spatio-temporal anchors (S 2A-Anchors), which enable a unified optimization via three key decoupling mechanisms: (i) separating ego-motion from object motion, (ii) isolating static geometry from tempo-ral deformation, and (iii) adapting to scale variation be-
+
+> *Corresponding authors.
+
+tween distant terrain and nearby objects. This design ef-fectively stabilizes optimization under large motion and scale imbalance. Extensive experiments on UAV and driv-ing benchmarks show that AeroGS achieves state-of-the-art rendering quality (PSNR/LPIPS), precise trajectory recov-ery (ATE/RPE), and faithful motion reconstruction, consis-tently surpassing recent pose-free baselines. 
+
+## 1. Introduction 
+
+Reconstructing dynamic 3D scenes from monocular video is a core problem with applications ranging from VR/AR to robotic perception. UAV imagery, with its aerial viewpoints and large-area coverage, is particularly valuable for large-scale reconstruction but introduces unique difficulties: (i) monocular capture is severely under-constrained for depth and geometry without synchronized multi-view or LiDAR data; (ii) many small moving agents (e.g., pedestrians, ve-hicles) occupy only a few pixels, leading to extreme scale variation (Fig. 2(a)); and (iii) SfM/SLAM often fail under This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 40907 low texture, rolling-shutter, and long trajectories, producing drifting or inaccurate poses. This coupling between camera ego-motion and object motion (Fig. 2(b)) corrupts geometry learning. These constraints motivate methods that jointly recover camera trajectories and robust dynamic scene rep-resentations from pose-free UAV videos. High Altitude (Coarse Scale)  Low Altitude (Fine Scale)        
+
+> Static Background
+> (Consistent Motion =Ego Motion)
+> 𝑡𝑡
+> Static Background
+> (Consistent Motion =Ego Motion)
+> 𝑡𝑡 + 1
+> Dynamic Objects
+> (Inconsistent Motion ≠Ego Motion)
+> Obj Motion
+> Ego Motion
+> (a) Scale Variation
+> (b) Camera-Object Motion Coupling
+
+Figure 2. Challenges in Dynamic UAV Scene Reconstruction. 
+
+(a) Scale Variation: UAVs capture imagery at diverse altitudes, leading to large variations in object scale, from coarse (high alti-tude) to fine (low altitude). (b) Camera-Object Motion Coupling: In a monocular video, the observed pixel motion of a dynamic object (red arrow) is a complex mixture of its independent Obj Motion and the camera’s Ego Motion (green arrow, shared by the static background). 
+
+Existing approaches can be broadly categorized into three main types: pose-free static reconstruction, known-pose dynamic reconstruction, and dynamic SLAM. How-ever, none effectively address the joint challenge of long, casually captured UAV videos containing numerous small rigid and non-rigid objects. Pose-free methods that jointly recover camera poses and static geometry can handle un-posed sequences but assume scene rigidity, treating dy-namic objects as outliers, which biases both pose and ge-ometry estimation [14, 15, 21, 27]. Methods that model dynamics in detail achieve high photometric and temporal fidelity but rely on accurate SfM/SLAM poses, which of-ten fail in low-texture, long-baseline UAV sequences [34, 36, 50]. Dynamic SLAM and online systems provide real-time tracking and motion separation but typically depend on short-baseline feature matching, RGB-D, or other sen-sor priors, compromising rendering fidelity and robustness in large-scale, low-texture aerial environments [1, 5, 18, 19, 62]. Thus, a critical gap remains: a unified framework that jointly estimates camera trajectories and reconstructs com-plex rigid and non-rigid dynamics directly from pose-free UAV videos, which is the problem our work addresses. We address the problem of reconstructing dynamic 3D scenes from long, pose-free UAV videos by explicitly dis-entangling camera ego-motion, object motion, and scene scale. To this end, we propose AeroGS, a scale-aware Gaussian splatting framework built on scale-aware spatio-temporal anchors (S 2A-Anchors) that systematically de-couples ego-motion from object motion, static geometry from temporal deformation, and scale variation from defor-mation complexity. AeroGS processes input frames incrementally with a sliding window that jointly optimizes camera trajectories and an anchor-based scene representation. To decouple ego-motion from object motion, each anchor predicts whether it belongs to static or dynamic regions and routes gradients accordingly. Static anchors support pose estimation, while dynamic anchors capture motion using self-supervised flow guidance. To address scale variation, anchors adjust their deformation capacity based on spatial scale, using lighter models for distant coarse structures and more expressive models for nearby fine details. To the best of our knowl-edge, AeroGS is the first framework to jointly estimate cam-era trajectories and reconstruct complex rigid and non-rigid dynamics across UAV scales. Our contributions are summarized as follows: • We propose scale-aware spatio-temporal anchors (S 2A-Anchors) that jointly optimize camera poses and scene dynamics, effectively decoupling ego-motion from object motion in pose-free UAV videos. • We introduce a hierarchical spatio-temporal deformation (HSTD) module that adapts motion modeling capacity to varying spatial scales and deformation complexities. • Extensive experiments on multiple benchmarks demon-strate that AeroGS achieves state-of-the-art performance in both scene reconstruction and novel view synthesis, significantly improving PSNR, LPIPS, and trajectory ac-curacy over prior methods. 
+
+## 2. Related Work 
+
+2.1. Pose-free 3D Gaussian Splatting 
+
+Conventional 3D Gaussian Splatting (3DGS) [24] relies on accurate camera poses from Structure-from-Motion (SfM), which becomes unreliable in texture-sparse or long UAV sequences. Recent pose-free 3DGS methods [8, 10, 15, 27, 31, 48, 57, 58] jointly optimize camera poses and Gaus-sian fields using incremental strategies with depth priors or geometric alignment. Alternatively, foundation models (DUSt3R [45], MASt3R [25], VGGT [42]) enable feed-forward pose initialization [3, 7, 14, 28], yet struggle with scalability and global consistency in long sequences. Crit-ically, all existing pose-free 3DGS methods assume static scenes. When applied to dynamic UAV footage containing moving pedestrians or vehicles, they misinterpret dynamic content as outliers [41], leading to coupled failures in both pose estimation and reconstruction [9, 60]. 40908 2.2. Dynamic 3D Reconstruction 
+
+Dynamic 3D reconstruction methods predominantly as-sume known camera poses from SfM or SLAM, enabling focus on modeling complex deformations. Early implicit representations [32, 34, 36] use time-conditioned MLPs but suffer from slow rendering. Recent 4D Gaussian Splatting (4DGS) approaches achieve real-time performance via: (i) deformation fields with temporal networks or hash-based features [38, 50–52, 56]; (ii) explicit trajectory modeling using polynomials or splines [29, 53]; (iii) sparse control points for efficient motion propagation [4, 22]; and (iv) dynamic-static decomposition to separate moving objects from backgrounds [35, 43, 55, 63]. Despite these advances, when SfM fails in texture-sparse UAV sequences, these methods become inapplicable. Jointly optimizing camera trajectories and reconstructing scenes with both rigid and non-rigid dynamics under unknown poses remains an open challenge. 
+
+2.3. Dynamic Dense SLAM 
+
+Dynamic SLAM aims to track cameras and reconstruct scenes amid moving objects. Existing methods either suppress dynamic regions using motion masks from op-tical flow or semantics [49, 54, 61, 62], or explicitly track and reconstruct moving objects via 3DGS-based on-line pipelines [5, 26, 30]. While successful in controlled indoor/RGB-D settings, most approaches rely on high-quality sensors and struggle with photometric fidelity com-pared to offline methods. For instance, ProDyG [5] pro-gressively builds dynamic 3DGS maps from monocular video but faces trade-offs under occlusions and re-entries. In pose-free UAV scenarios, challenges intensify: large-scale variations, distant small objects, texture-sparse re-gions, rolling-shutter effects, and platform jitter all under-mine feature matching and pose tracking. Dynamic objects occupying few pixels further corrupt motion estimation and map updates. A unified framework delivering high-fidelity rendering and robust trajectory estimation for long, unposed UAV sequences remains absent—motivating our work. 
+
+## 3. Methods 
+
+3.1. Overview 
+
+We present AeroGS, a pose-free framework for jointly re-covering camera trajectories {Pt} and high-fidelity 4D dy-namic scenes from monocular UAV video {It}Tt=1 . Built on incremental octree anchors, AeroGS introduces the S2A-Anchors as its core primitive. As illustrated in Fig. 3, our framework integrates three systematic decoupling mechanisms into an incremental op-timization pipeline that processes UAV videos frame-by-frame. The pipeline consists of three main stages: (i) Ini-tialization stage uses MASt3R [25] to estimate poses for the first Ninit frames and initialize S 2A-Anchors from its point cloud and depth priors; (ii) The incremental process-ing stage handles new frames It (t > N init ) by estimating poses (PnP-RANSAC), expanding anchors, and optimizing poses and scene within a local sliding window W ; (iii) Final refinement stage optimizes all poses and anchors globally to ensure consistency and correct drift. The pipeline’s core relies on three key decoupling mech-anisms: (i) Ego-motion and object-motion (Sec. 3.2), which optimizes poses and dynamics in parallel via soft gradi-ent routing using static confidence αi; (ii) Appearance-deformation (Sec. 3.3), which separates canonical fea-tures fi from deformation ∆μi(t) to prevent cross-contamination; and (iii) Scale-complexity (Sec. 3.4), which adapts deformation capacity to scale γ(si) and densifies an-chors based on motion complexity. These mechanisms are unified by a joint loss function, detailed in the following sections. 
+
+3.2. Ego-Motion and Object-Motion Decoupling 
+
+Pose-free dynamic reconstruction faces a fundamental chal-lenge: pixel displacements confound camera ego-motion with scene dynamics, causing optimizers to converge to de-generate solutions that misattribute motion. We address this through an intrinsic anchor dynamics model that en-ables decoupled supervision within local spatio-temporal windows. 
+
+Intrinsic anchor dynamics. Each S 2A-Anchor Ai main-tains two core components: a time-invariant canonical fea-ture fi ∈ R32 encoding appearance and geometry (detailed in Sec. 3.3), and motion parameters θdyn ,i parameterizing velocity vi(t).
+
+Dynamic-static decomposition. To differentiate motion, we introduce a learnable static confidence αi ∈ [0 , 1] for each anchor, predicted by a lightweight Anchor Filter net-work that takes the canonical feature fi, positional encoding 
+
+γ(μi), and temporal encoding γ(t) as input: 
+
+αi = MLP f ilter (fi, γ (μi), γ (t)) . (1) This formulation enables the model to learn which anchors belong to the static background based on their appearance and spatio-temporal context, while the entropy regulariza-tion Lentropy encourages confident, binary assignments. 
+
+Decoupled supervision. We employ soft gradient routing via this predicted confidence αi to optimize poses and dy-namics in parallel. Poses {Pt} are constrained by static scene structure through reconstruction loss combining pho-tometric and geometric terms, 
+
+Lrecon (t, A i) = Lphoto (It, ˆIt) + λdLd( ˆDt, D prior  
+
+> t
+
+), (2) weighted by static confidence to construct 
+
+Lstatic = X
+
+> t∈W
+
+X
+
+> i∈A
+
+αi · L recon (t, A i). (3) 40909 Ego & Object Motion Decoupling(sec 3.2)                  
+
+> forward
+> flow
+> 𝑡𝑡 𝑡𝑡 + 1
+> backward
+> flow
+> 𝑡𝑡 + 1 𝑡𝑡
+> 𝐿𝐿𝑐𝑐𝑐𝑐𝑐𝑐𝑐𝑐𝑐𝑐 ∇{𝛼𝛼 𝑖𝑖 ,𝜃𝜃 𝑑𝑑 𝑐𝑐 𝑑𝑑 ,𝑖𝑖 }
+> 𝐿𝐿𝑚𝑚𝑚𝑚𝑚𝑚 𝑖𝑖 𝑚𝑚 𝑑𝑑 dyn, i
+> θ
+> 𝐿𝐿𝑠𝑠 𝑚𝑚 𝑠𝑠 𝑚𝑚𝑖𝑖𝑐𝑐 {}tP
+> ∇
+> ∇
+> 𝐿𝐿 𝑐𝑐𝑑𝑑𝑚𝑚 𝑒𝑒 𝑚𝑚 𝑒𝑒 𝑐𝑐 i
+> α∇i
+> α
+> 𝛼𝛼 𝑖𝑖
+> S2A-Anchor
+> Motion Anchor
+> Static Anchor
+> Anchor Velocity
+> S2A-Anchor
+> {𝛼𝛼 𝑖𝑖 ,𝜃𝜃 𝑑𝑑 𝑐𝑐 𝑑𝑑 ,𝑖𝑖 ,𝑓𝑓 𝑖𝑖 ,𝑠𝑠𝑠𝑠 }
+
+Initialization  Pose Estimation for 𝑰𝑰𝒕𝒕 
+
+> Pose Refinement
+> PnP +
+> Ransac
+> weight
+
+Anchor Expansion 
+
+> unprojected
+> Input UAV Video
+> 3D
+> Foundation
+> Model
+> Octree Anchor Initialization
+
+Incremental Frame Processing Loop 
+
+For each new frame 𝐼𝐼 𝑚𝑚 (𝑡𝑡 > 𝑁𝑁𝑖𝑖 𝑑𝑑 𝑖𝑖 𝑚𝑚 )
+
+Ego-Motion & Object-Motion Decoupling 
+
+Appearance Deformation Decoupling 
+
+Scale-Complexity Decoupling 
+
+> Local Window
+
+Pipeline      
+
+> Depth Correspondence Static Conf
+> Final Refinement
+> 𝑓𝑓 𝑖𝑖
+> 𝜇𝜇 𝑖𝑖 (1 −𝛼𝛼 𝑖𝑖 )
+
+MLP 𝐹𝐹 𝑐𝑐 𝑚𝑚𝑒𝑒 𝑐𝑐 
+
+> (𝑐𝑐 )
+> 𝑡𝑡
+> 𝑃𝑃 𝑖𝑖
+> (𝑐𝑐 )
+
+MLP 𝐹𝐹𝑚𝑚𝑚𝑚 𝑑𝑑 
+
+> base
+
+( ) t
+
+μ∆   
+
+> B-spline 𝐵𝐵 (𝑡𝑡 )Deformation
+> 𝑓𝑓 𝑖𝑖
+> 𝑣𝑣𝑖𝑖
+> 𝑚𝑚𝑖𝑖
+
+
+
+> mod
+
+( ) ( ) it t
+
+μμ∆ = ⋅+
+
+> 𝜇𝜇 𝑖𝑖
+
+Motion 
+
+Complexity 
+
+> mod
+
+( ) t
+
+μ∆
+
+> Split (> 𝜏𝜏 𝑐𝑐 𝑚𝑚𝑚𝑚𝑒𝑒 𝑐𝑐𝑐𝑐𝑐𝑐 )
+> No Split (< 𝜏𝜏 𝑐𝑐 𝑚𝑚𝑚𝑚𝑒𝑒 𝑐𝑐𝑐𝑐𝑐𝑐 )
+
+(b) Complexity-Aware Densification (a) Scale-Conditioned Deformation     
+
+> 𝑡𝑡 𝑡𝑡 + 1
+> 𝑡𝑡 𝑡𝑡 + 1
+
+HSTD 
+
+𝑠𝑠 𝑠𝑠 
+
+Appearance Deformation Decoupling(sec 3.3)  Scale-Complexity Decoupling(sec 3.4) Figure 3. The pipeline of AeroGS. The pipeline begins with an Initialization stage (left), estimating poses and initializing octree anchors for the initial frames. It then enters an Incremental Frame Processing Loop (center), which jointly optimizes poses and the scene using our three core decoupling mechanisms: Ego-Motion & Object-Motion Decoupling (Sec. 3.2), Appearance-Deformation Decoupling (Sec. 3.3), and Scale-Complexity Decoupling (Sec. 3.4). After processing all frames, a Final Refinement stage (right) ensures global consistency. The sub-figures illustrate the details of each core decoupling component. 
+
+High-αi anchors dominate ∇Pt Lstatic , yielding dynamics-free pose gradients. This weighting strategy achieves ego-object decoupling through soft gradient routing . For pose variables Pt, the gradient is: 
+
+∇Pt Lstatic = X
+
+i∈A 
+
+αi · ∇ Pt Lrecon( t, A i), (4) Conversely, the dynamic 3D motion flow vi(t) is regular-ized using self-supervised flow guidance via a temporal cycle consistency loss, Lcycle ,i , which enforces forward-backward coherence. This loss penalizes the reconstruction error when advecting the canonical position μi forward us-ing its velocity vi(t) and then backward using the velocity 
+
+v′
+
+pred queried at the new (advected) location: 
+
+Lcycle ,i (t, ∆t) = μi − μi + vi(t)∆ t − v′
+
+pred ∆t 22.
+
+(5) This loss acts as a self-supervision signal on the 3D flow field, ensuring temporal coherence between vi(t) and the velocity field at advected locations. This mechanism is in-spired by induced flow-guided approaches [40] but applies directly to the 3D anchor velocities. Weighting by dynamic confidence yields 
+
+Lmotion = X
+
+t∈W
+
+X
+
+i∈A 
+
+(1 − αi) · E∆t[Lcycle ,i (t, ∆t)] , (6) with ∇θdyn ,i Lmotion detached from pose variables. To en-force binary confidence assignments, we add entropy regu-larization 
+
+Lentropy = Ei[αi(1 − αi)] . (7) 
+
+3.3. Appearance-Deformation Decoupling 
+
+Building upon the decoupled pose-motion optimization in Sec. 3.2, we achieve representation-level separation of ap-pearance and deformation. Existing approaches blend static and dynamic information at the feature level [50, 52], caus-ing dynamic deformations to contaminate static appear-ance learning and constraining dynamic expressiveness. We completely separate appearance representation from spatio-temporal deformation. The canonical feature fi introduced in Sec. 3.2 serves dual purposes: it provides input to the Anchor Filter for static-dynamic classification, and encodes appearance for rendering via lightweight MLP decoder D
+
+that maps canonical features to per-frame Gaussian at-tributes: 
+
+{ct, o t, s t, q t} = D(fi, t ), (8) where ct, ot, st, qt denote color, opacity, scale, and rotation. All temporal dependencies are modeled as spatial deforma-tions. 
+
+Hierarchical spatio-temporal deformation. Time-dependent variations are captured via deformation field 
+
+∆μi(t) ∈ R3, predicted by a Hierarchical Spatio-Temporal 40910 Ground Truth 4DGS  PVG  DeSiRe-GS  AD-GS  AeroGS(Ours) Figure 4. Qualitative comparisons on the VisDrone [64] dataset. 
+
+Deformation (HSTD) module. The motion trends vi from Sec. 3.2 provide robust priors but cannot capture com-plex non-rigid motions. We design HSTD to learn high-frequency deformations under the guidance of vi, compris-ing three components: • Spatio-temporal basis. We adopt B-spline temporal ba-sis B(tnorm ) = {bj (tnorm )}Nc 
+
+> j=1
+
+to avoid frequency encod-ing degradation [13]. • Multi-scale control points. HSTD employs L-level multi-scale architecture [33]. At each level l, MLP F (l)
+
+> ctrl
+
+predicts control points P(l) 
+
+> i
+
+= {p(l) 
+
+> i,j
+
+}Nc
+
+> j=1
+
+. Through B-spline interpolation, level-l deformation is 
+
+∆μ(l)
+
+> base
+
+(t) = 
+
+> Nc
+
+X
+
+> j=1
+
+bj (tnorm ) · p(l) 
+
+> i,j
+
+. (9) Total deformation ∆μbase (t) aggregates all levels, form-ing the base deformation field. • Motion-guided modulation. To integrate motion prior vi, modulation network Fmod predicts mi =
+
+Fmod (fi, v i) ∈ [−1, 1] 3, which scales the base deforma-tion: 
+
+∆μmod (t) = ∆ μbase (t) ⊙ (1 .0 + λmod · mi), (10) where ⊙ denotes element-wise multiplication. This en-ables the motion prior to gate high-frequency deforma-tions, preventing overfitting. 
+
+Static-confidence gating. We leverage static confidence αi
+
+to perform differentiable soft blending between canonical and deformed positions. The final anchor position at time t
+
+is 
+
+˜μi(t) = μi + (1 − αi) · ∆μmod (t). (11) This ensures: (1) static anchors ( αi → 1) undergo mini-mal deformation, remaining at μi; and (2) dynamic anchors (αi → 0) fully adopt the deformed position. This design achieves dual-level decoupling: supervision-level through separate losses, and representation-level through explicit feature-motion separation. 
+
+3.4. Scale-Complexity Decoupling 
+
+The previous sections establish decoupled optimization (Sec. 3.2) and separated static-dynamic representation (Sec. 3.3). However, UAV imagery presents a fundamen-tal challenge: scale variation spanning multiple orders of magnitude. At high altitude, pedestrians occupy few pixels; at low altitude, fine-grained articulations require detailed modeling. The HSTD module has a fixed network capacity. Apply-ing it uniformly across scales introduces two issues: (1) for coarse-scale anchors, excessive capacity tends to overfit noise as spurious non-rigid motions; (2) for fine-scale an-chors, insufficient capacity cannot capture intricate defor-mations. Moreover, even at the same scale, static and dy-namic regions require vastly different modeling complex-ity. We introduce dual adaptation mechanisms to address this scale-complexity coupling. 
+
+Scale-conditioned deformation. Each anchor Ai at octree level li has spatial scale si = 2 −li · sroot . We make the HSTD module scale-aware by conditioning its control point network F (l) 
+
+> ctrl
+
+on the positional encoding of scale γ(si) and time γ(tnorm ), in addition to fi:
+
+P(l) 
+
+> i
+
+= F (l) 
+
+> ctrl
+
+(fi, γ (tnorm ), γ (si)) . (12) This allows the network to learn scale-dependent behav-iors, implicitly suppressing non-rigid components at coarse scales while unlocking full capacity for complex deforma-tions at fine scales, thus preventing overfitting. 
+
+Complexity-aware densification. Regions at the same scale may exhibit drastically different motion complexities. We introduce an adaptive densification strategy based on motion complexity, defined as temporal deformation vari-ance, complexity (Ai) = 1
+
+|Wt|
+
+X
+
+> t∈Wt
+
+∆μmod ,i (t) − ¯∆μmod ,i  
+
+> 22
+
+,
+
+(13) 40911 where ¯∆μmod ,i is the mean deformation. When complexity exceeds a threshold τcomplex , we spawn eight child anchors at level li + 1 . These children inherit the parent’s fi and 
+
+αi but reinitialize dynamic parameters to learn fine-grained residual deformations. 
+
+Synergistic Adaptation. These two mechanisms work syn-ergistically: scale conditioning (top-down) constrains de-formation priors via γ(si), while complexity densification (bottom-up) dynamically allocates capacity based on ob-served motion. This dual adaptation enables AeroGS to efficiently accommodate vast scale spans, using sparse an-chors for static regions and hierarchical densification for motion-complex regions. 
+
+Joint Loss Function. The entire process is optimized end-to-end by minimizing a total loss function Ltotal , which uni-fies all three decoupling mechanisms. 
+
+Ltotal =Lstatic + λmotion Lmotion +
+
+λentropy Lentropy + λsparse Lsparse , (14) where λ are the weight hyperparameters for each loss term. 
+
+Lstatic , Lmotion , and Lentropy are defined in Sec. 3.2. The spar-sity loss Lsparse = P
+
+> i∈A
+
+(1 − αi) encourages minimal use of dynamic anchors, promoting a parsimonious representa-tion. During the incremental loop, this loss is applied within local windows, and in the final stage, it is applied globally to ensure consistency. In the final refinement stage, we adapt 
+
+Lmotion by detaching base velocity gradients ( θdyn ,i fixed) and redefining it as a cycle consistency loss based on the forward and backward flows derived from the HSTD mod-ule’s predicted positions ˜μi(t).
+
+## 4. Experiments 
+
+4.1. Setup 
+
+Implementation Details. AeroGS is implemented in Py-Torch on top of LongSplat [27]. Each S 2A-Anchor holds a 32D canonical feature; HSTD uses 3 levels with 5 B-spline control points per level. We bootstrap with Ninit = 3 
+
+frames. For each incoming frame we estimate the pose via PnP-RANSAC then refine photometrically, and run local optimization for Kℓ = 400 iterations inside a visibility-adapted sliding window. Global synchronization is trig-gered every Nsync = 10 frames for Kg = 900 itera-tions. A final refinement of Kr = 10 ,000 iterations opti-mizes all poses and anchor parameters. Loss weights are 
+
+λmotion = 0 .1, λentropy = 0 .1, λd = 0 .01 , λsparse = 0 .3. All experiments use a single RTX 3090 GPU. 
+
+Datasets. We evaluate on four datasets: VisDrone [64] (8 urban UAV sequences) and UAVDT [11] (6 sequences) with poses from COLMAP [37] and PI3 [46] respectively; Au-air [2] (multi-altitude aerial videos with diverse moving objects); and KITTI Odometry [17] (4 driving sequences following PVG [6]) for trajectory accuracy under dynamic scenes. 
+
+Baselines. We compare against two categories: (i) Dynamic reconstruction with known poses: 4DGS [50], Grid4D [52], Deform-GS [12], S3Gaussian [20], PVG [6], DeGauss [44], AD-GS [53], and DeSiRe-GS [35]. For the VisDrone dataset, we use COLMAP to compute camera poses; for the UAVDT dataset, we use PI3 [46] to predict camera poses. (ii) Pose-free reconstruction: CF-3DGS [15], HT-3DGS [23], LongSplat [27], and CF-3DGS+4DGS (com-bining CF-3DGS poses with 4DGS reconstruction). Cam-era pose accuracy is evaluated on KITTI against these pose-free methods. 
+
+Metrics. We evaluate image reconstruction and novel view synthesis quality using PSNR, SSIM [47], and LPIPS [59]. For camera pose evaluation on the KITTI dataset, we adopt the standard odometry metrics, including the Absolute Tra-jectory Error (ATE) and Relative Pose Error (RPE) as de-fined in [16, 39]. 
+
+4.2. Comparisons 
+
+Rendering Quality. Tab. 1 shows that AeroGS delivers superior performance across all metrics despite operating without ground-truth poses. On VisDrone [64], we sur-pass the strongest pose-required baseline DeSiRe-GS by +1.09 dB in reconstruction PSNR and +1.57 dB in NVS PSNR, indicating that the joint optimization effectively mit-igates pose uncertainty. On UAVDT [11], the gains become even larger, reaching +2.71 dB over PVG for reconstruc-tion and +2.16 dB over DeSiRe-GS for NVS, which sug-gests that our scale-adaptive design is particularly effec-tive in altitude-varying scenes. Consistent improvements in perceptual metrics, with SSIM increasing by 0.033 on VisDrone and 0.095 on UAVDT and LPIPS decreasing by 0.034 and 0.100 respectively, confirm that the benefits ex-tend beyond pixel-level accuracy. Qualitative comparisons (Fig. 4, 5, 6) further demonstrate that AeroGS recovers sharper details on small dynamic objects while preserving geometric stability in texture-sparse regions. 
+
+Static-Dynamic Decomposition. Fig. 8 validates our ego-object decoupling mechanism (Sec. 3.2). Competing meth-ods suffer from severe contamination: PVG and DeSiRe-GS exhibit dynamic ghosting in static layers (moving cars bleeding into the background) and incorrectly incorporate static elements (such as parking lines) into dynamic lay-ers. In contrast, AeroGS achieves clean separation, with dynamic layers isolating only moving vehicles and static layers remaining uncontaminated. This provides direct ev-idence that our soft gradient routing successfully disentan-gles camera motion from scene dynamics, addressing a key failure mode of existing approaches. 
+
+Pose Estimation Accuracy. Tab. 2 reports the quantita-tive results for trajectory recovery on KITTI Odometry. 40912 Table 1. Quantitative comparison on VisDrone and UAVDT datasets. The color of each cell shows the best and the second best. Preq 
+
+denotes whether the method requires input camera poses. In the Type column, S denotes Static models and D denotes Dynamic models. 
+
+Model Type Preq 
+
+VisDrone UAVDT 
+
+Scene Recon. Novel View Syn. Scene Recon. Novel View Syn. PSNR ↑ SSIM ↑ LPIPS ↓ PSNR ↑ SSIM ↑ LPIPS ↓ PSNR ↑ SSIM ↑ LPIPS ↓ PSNR ↑ SSIM ↑ LPIPS ↓
+
+HT-3DGS [23] S × 24.72 0.768 0.334 23.91 0.753 0.352 23.17 0.698 0.393 22.28 0.675 0.394 LongSplat [27] S × 24.16 0.740 0.370 23.23 0.714 0.386 22.39 0.708 0.304 21.09 0.607 0.360 4D-GS [50] D ✓ 25.70 0.772 0.333 24.46 0.739 0.345 22.44 0.643 0.383 21.70 0.603 0.396 Grid4D [52] D ✓ 27.49 0.834 0.268 25.78 0.789 0.275 21.81 0.638 0.398 20.58 0.576 0.414 DeGauss [44] D ✓ 25.89 0.813 0.287 25.01 0.802 0.309 21.23 0.590 0.383 20.67 0.576 0.414 S3Gaussian [20] D ✓ 21.27 0.613 0.417 21.04 0.604 0.412 20.42 0.564 0.351 20.04 0.536 0.418 PVG [6] D ✓ 27.94 0.820 0.278 26.66 0.783 0.299 25.06 0.757 0.285 23.75 0.693 0.307 AD-GS [53] D ✓ 24.01 0.735 0.382 22.26 0.673 0.426 20.73 0.561 0.486 20.07 0.511 0.503 DeSiRe-GS [35] D ✓ 28.31 0.832 0.262 26.99 0.796 0.282 24.98 0.752 0.289 23.91 0.700 0.306 
+
+Ours D × 29.40 0.865 0.228 28.56 0.852 0.240 27.77 0.852 0.185 26.07 0.786 0.223 Ground Truth 4DGS  PVG  DeSiRe-GS  AD-GS  AeroGS(Ours) 
+
+Figure 5. Qualitative comparisons on the UAVDT [11] dataset. Table 2. Quantitative Evaluation on KITTI [17] Dataset                                      
+
+> Method PSNR ↑SSIM ↑LPIPS ↓RPE t↓RPE r↓ATE ↓
+> CF-3DGS [15] 21.76 0.787 0.239 1.790 2.824 0.017 CF-3DGS+4DGS [50] 19.03 0.648 0.410 1.333 5.306 0.060 HT-3DGS [23] 24.94 0.860 0.166 1.828 1.150 0.009 LongSplat [27] 23.43 0.800 0.220 0.512 1.966 0.014 Ours 26.10 0.878 0.139 0.143 0.292 0.006
+
+AeroGS outperforms all baselines, achieving a 57% reduc-tion in ATE and a 72% reduction in RPE t compared with LongSplat, while also improving rendering quality by +2.67 dB in PSNR. In contrast, the naive combination baseline, CF-3DGS+4DGS, shows clear optimization failure, with PSNR dropping to 19.03 dB and ATE increasing to 0.060. This highlights the difficulty of joint pose-dynamics opti-mization and shows that explicit decoupling is critical for stable and robust optimization. 
+
+4.3. Ablation Studies 
+
+Ablation of Losses. We ablate our loss components on the Au-air dataset to verify the contributions defined in Sec. 3.2 Ground Truth PVG  AeroGS(Ours) 
+
+Figure 6. Novel view synthesis results on the UAVDT [11] dataset. 
+
+and Sec. 3.4. As shown in Tab. 3 and Figure 7, we progres-sively add each term to our baseline photometric loss Lstatic .The motion regularization term Lmotion provides essential supervision for dynamic anchors, which significantly clari-fies the reconstruction of moving elements. Subsequently, 
+
+Lentropy contributes by encouraging the Anchor Filter to 40913 Ground Truth Raw  motion + sparse + (full) entropy +Figure 7. Visualization of loss ablation on the Au-air [2] dataset by gradually adding the losses. 
+
+make confident, binary decisions regarding the static or dy-namic nature of anchors, leading to a cleaner static-dynamic separation. Finally, the inclusion of Lsparse validates our hypothesis that promoting a parsimonious representation, which penalizes an excessive number of dynamic anchors, effectively regularizes the optimization and prevents over-fitting. 
+
+Table 3. Loss ablation on the Au-air [2] dataset. The color of each cell shows the best and the second best. 
+
+Lsparse Lmotion Lentropy PSNR ↑ SSIM ↑ LPIPS ↓
+
+28.14 0.821 0.263 
+
+✓ 30.21 0.862 0.192 
+
+✓ ✓ 30.83 0.874 0.186 
+
+✓ ✓ ✓ 31.35 0.896 0.175 Table 4. Module ablation on the UAVDT [11] dataset. The color of each cell shows the best and the second best. Ego-Obj HSTD Scale-Comp PSNR ↑ SSIM ↑ LPIPS ↓
+
+24.59 0.824 0.216 
+
+✓ 26.16 0.829 0.209 
+
+✓ ✓ 27.37 0.841 0.198 
+
+✓ ✓ ✓ 27.77 0.852 0.185 
+
+Ablation of Modules. We perform a similar cumula-tive ablation on the UAVDT dataset to assess the impact of each core decoupling mechanism. As presented in Tab. 4 and visually confirmed in Figure 9, our baseline, which incorporates only Ego-Object Motion Decoupling from Sec. 3.2, successfully separates camera and object mo-tion, though the dynamic objects themselves lack sharp def-inition. Adding the HSTD module, corresponding to our Appearance-Deformation Decoupling in Sec. 3.3, substan-tially enhances geometric fidelity. This supports our claim that separating time-invariant canonical appearance from time-varying deformation is crucial for high-quality recon-struction. Incorporating the Scale-Complexity Decoupling module from Sec. 3.4 yields the best performance. This result confirms that addressing the fundamental challenge of extreme scale variation in UAV data is critical, and that the synergistic combination of scale-conditioned deforma-tion and complexity-aware densification allows the model to suppress coarse-scale overfitting while accurately captur-ing fine-scale motion details. DeSiRe-GS PVG  AeroGS(Ours) 
+
+> Render Static Dynamic
+
+Figure 8. Visualization of static and dynamic decomposition. Ground Truth Ego-Obj  + Scale-Comp (full) + HSTD 
+
+Figure 9. Visualization of module ablation on the UAVDT [11] dataset by gradually adding the modules. 
+
+## 5. Conclusion 
+
+In this paper, we introduced AeroGS, a scale-aware Gaus-sian splatting framework for pose-free UAV dynamic scene reconstruction. By modeling multi-scale structures and dis-entangling static and moving elements, AeroGS achieves high-fidelity reconstruction and novel-view synthesis with-out requiring known camera poses. Extensive experiments on challenging UAV datasets show that our method consis-tently outperforms state-of-the-art alternatives in both quan-titative and qualitative evaluations. Future work will investi-gate real-time performance and extensions to more complex dynamic environments. 
+
+Limitations. Although AeroGS demonstrates strong ro-bustness, it assumes relatively smooth motion and may un-derperform under extremely fast dynamics or highly clut-tered scenes. In addition, the non-trivial computational cost of Gaussian splatting remains substantial, hindering real-time or large-scale deployment. 40914 Acknowledgements. This work was supported in part by the National Natural Science Foundation of China under Grant No. 42530106 and 42571507, and in part by the State Key Laboratory of Micro-Spacecraft Rapid De-sign and Intelligent Cluster under Grant No. MS01240125. 
+
+## References 
+
+[1] Berta Bescos, Jos´ e M F´ acil, Javier Civera, and Jos´ e Neira. DynaSLAM: Tracking, mapping, and inpainting in dynamic scenes. IEEE robotics and automation letters , 3(4):4076– 4083, 2018. 2 [2] Ilker Bozcan and Erdal Kayacan. Au-air: A multi-modal un-manned aerial vehicle dataset for low altitude traffic surveil-lance. In 2020 IEEE International Conference on Robotics and Automation (ICRA) , pages 8504–8510. IEEE, 2020. 6, 8 [3] David Charatan, Sizhe Lester Li, Andrea Tagliasacchi, and Vincent Sitzmann. pixelsplat: 3d gaussian splats from image pairs for scalable generalizable 3d reconstruction. In Pro-ceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 19457–19467, 2024. 2 [4] Jianing Chen, Zehao Li, Yujun Cai, Hao Jiang, Chengxuan Qian, Juyuan Kang, Shuqin Gao, Honglong Zhao, Tianlu Mao, and Yucheng Zhang. HAIF-GS: Hierarchical and in-duced flow-guided gaussian splatting for dynamic scene. In 
+
+Advances in Neural Information Processing Systems , 2025. 3[5] Shi Chen, Erik Sandstr¨ om, Sandro Lombardi, Siyuan Li, and Martin R Oswald. ProDyG: Progressive dynamic scene re-construction via gaussian splatting from monocular videos. 
+
+arXiv preprint arXiv:2509.17864 , 2025. 2, 3 [6] Yurui Chen, Chun Gu, Junzhe Jiang, Xiatian Zhu, and Li Zhang. Periodic vibration gaussian: Dynamic urban scene reconstruction and real-time rendering. arXiv:2311.18561 ,2023. 6, 7 [7] Yuedong Chen, Haofei Xu, Chuanxia Zheng, Bohan Zhuang, Marc Pollefeys, Andreas Geiger, Tat-Jen Cham, and Jianfei Cai. Mvsplat: Efficient 3d gaussian splatting from sparse multi-view images. In European Conference on Computer Vision , pages 370–386. Springer, 2024. 2 [8] Chong Cheng, Yu Hu, Sicheng Yu, Beizhen Zhao, Zijian Wang, and Hao Wang. Reggs: Unposed sparse views gaus-sian splatting with 3dgs registration. In Proceedings of the IEEE/CVF International Conference on Computer Vision ,pages 8100–8109, 2025. 2 [9] Jaehoon Choi, Dongki Jung, Christopher Maxey, Yong-han Lee, Sungmin Eum, Dinesh Manocha, and Heesung Kwon. UAV4D: Dynamic neural rendering of human-centric UAV imagery using gaussian splatting. arXiv preprint arXiv:2506.05011 , 2025. 2 [10] Wenyan Cong, Hanqing Zhu, Kevin Wang, Jiahui Lei, Colton Stearns, Yuanhao Cai, Leonidas Guibas, Zhangyang Wang, and Zhiwen Fan. Videolifter: Lifting videos to 3d with fast hierarchical stereo alignment. arXiv preprint arXiv:2501.01949 , 2025. 2 [11] Dawei Du, Yuankai Qi, Hongyang Yu, Yifan Yang, Kaiwen Duan, Guorong Li, Weigang Zhang, Qingming Huang, and Qi Tian. The unmanned aerial vehicle benchmark: Object detection and tracking. In European Conference on Com-puter Vision , pages 370–386, 2018. 6, 7, 8 [12] Bardienus P Duisterhof, Zhao Mandi, Yunchao Yao, Jia-Wei Liu, Jenny Seidenschwarz, Mike Zheng Shou, Deva Ramanan, Shuran Song, Stan Birchfield, Bowen Wen, et al. Deformgs: Scene flow in highly deformable scenes for deformable object manipulation. arXiv preprint arXiv:2312.00583 , 2023. 6 [13] Bardienus P. Duisterhof, Zhao Mandi, Yunchao Yao, Jia-Wei Liu, Jenny Seidenschwarz, Mike Zheng Shou, Deva Ra-manan, Shuran Song, Stan Birchfield, Bowen Wen, and Jef-frey Ichnowski. Deformgs: Scene flow in highly deformable scenes for deformable object manipulation. In The 16th International Workshop on the Algorithmic Foundations of Robotics (WAFR) , 2024. 5 [14] Zhiwen Fan, Wenyan Cong, Kairun Wen, Kevin Wang, Jian Zhang, Xinghao Ding, Danfei Xu, Boris Ivanovic, Marco Pavone, Georgios Pavlakos, Zhangyang Wang, and Yue Wang. InstantSplat: Unbounded sparse-view pose-free gaussian splatting in 40 seconds. arXiv preprint arXiv:2403.20309 , 2024. 2 [15] Yang Fu, Sifei Liu, Amey Kulkarni, Jan Kautz, Alexei A Efros, and Xiaolong Wang. Colmap-free 3d gaussian splat-ting. In Proceedings of the IEEE/CVF conference on com-puter vision and pattern recognition , pages 20796–20805, 2024. 2, 6, 7 [16] Andreas Geiger, Philip Lenz, and Raquel Urtasun. Are we ready for autonomous driving? the kitti vision benchmark suite. In 2012 IEEE conference on computer vision and pat-tern recognition , pages 3354–3361. IEEE, 2012. 6 [17] Andreas Geiger, Philip Lenz, Christoph Stiller, and Raquel Urtasun. Vision meets robotics: The KITTI dataset. The International Journal of Robotics Research , 32(11):1231– 1237, 2013. 6, 7 [18] Christian Homeyer, Leon Begiristain, and Christoph Schn¨ orr. Droid-splat combining end-to-end slam with 3d gaussian splatting. In Proceedings of the IEEE/CVF Inter-national Conference on Computer Vision , pages 2767–2777, 2025. 2 [19] Huajian Huang, Longwei Li, Hui Cheng, and Sai-Kit Yeung. Photo-slam: Real-time simultaneous localization and photo-realistic mapping for monocular stereo and rgb-d cameras. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 21584–21593, 2024. 2[20] Nan Huang, Xiaobao Wei, Wenzhao Zheng, Pengju An, Ming Lu, Wei Zhan, Masayoshi Tomizuka, Kurt Keutzer, and Shanghang Zhang. S3Gaussian: Self-supervised street gaussians for autonomous driving. arXiv preprint arXiv:2405.20323 , 2024. 6, 7 [21] Ranran Huang and Krystian Mikolajczyk. SPFSplatV2: Ef-ficient self-supervised pose-free 3d gaussian splatting from sparse views. arXiv preprint arXiv:2509.17246 , 2025. 2 [22] Yi-Hua Huang, Yang-Tian Sun, Ziyi Yang, Xiaoyang Lyu, Yan-Pei Cao, and Xiaojuan Qi. Sc-gs: Sparse-controlled gaussian splatting for editable dynamic scenes. In Proceed-40915 ings of the IEEE/CVF conference on computer vision and pattern recognition , pages 4220–4230, 2024. 3 [23] Bo Ji and Angela Yao. Sfm-free 3d gaussian splatting via hierarchical training. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 21654–21663, 2025. 6, 7 [24] Bernhard Kerbl, Georgios Kopanas, Thomas Leimk¨ uhler, and George Drettakis. c radiance field rendering. ACM Trans. Graph. , 42(4):139–1, 2023. 2 [25] Vincent Leroy, Yohann Cabon, and J´ erˆ ome Revaud. Ground-ing image matching in 3d with mast3r. In European confer-ence on computer vision , pages 71–91. Springer, 2024. 2, 3[26] Runfa Blark Li, Mahdi Shaghaghi, Keito Suzuki, Xinshuang Liu, Varun Moparthi, Bang Du, Walker Curtis, Martin Ren-schler, Ki Myung Brian Lee, Nikolay Atanasov, et al. Dy-naGSLAM: Real-time gaussian-splatting slam for online rendering, tracking, motion predictions of moving objects in dynamic scenes. arXiv preprint arXiv:2503.11979 , 2025. 3 [27] Chin-Yang Lin, Cheng Sun, Fu-En Yang, Min-Hung Chen, Yen-Yu Lin, and Yu-Lun Liu. Longsplat: Robust unposed 3d gaussian splatting for casual long videos. In Proceedings of the IEEE/CVF International Conference on Computer Vi-sion , pages 27412–27422, 2025. 2, 6, 7 [28] Jiahui Lu, Haihong Xiao, Xueyan Zhao, and Wenx-iong Kang. Gesplat: Robust pose-free 3d reconstruction via geometry-guided gaussian splatting. arXiv preprint arXiv:2510.10097 , 2025. 2 [29] Zipei Ma, Junzhe Jiang, Yurui Chen, and Li Zhang. B´ eziergs: Dynamic urban scene reconstruction with b´ ezier curve gaus-sian splatting. In Proceedings of the IEEE/CVF International Conference on Computer Vision , pages 25519–25528, 2025. 3[30] Hidenobu Matsuki, Riku Murai, Paul HJ Kelly, and An-drew J Davison. Gaussian splatting slam. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pat-tern Recognition , pages 18039–18048, 2024. 3 [31] Andreas Meuleman, Ishaan Shah, Alexandre Lanvin, Bern-hard Kerbl, and George Drettakis. On-the-fly reconstruction for large-scale novel view synthesis from unposed images. 
+
+ACM Transactions on Graphics (TOG) , 44(4):1–14, 2025. 2 [32] Ben Mildenhall, Pratul P Srinivasan, Matthew Tancik, Jonathan T Barron, Ravi Ramamoorthi, and Ren Ng. Nerf: Representing scenes as neural radiance fields for view syn-thesis. Communications of the ACM , 65(1):99–106, 2021. 3[33] Thomas M¨ uller, Alex Evans, Christoph Schied, and Alexan-der Keller. Instant neural graphics primitives with a mul-tiresolution hash encoding. ACM transactions on graphics (TOG) , 41(4):1–15, 2022. 5 [34] Keunhong Park, Utkarsh Sinha, Peter Hedman, Jonathan T. Barron, Sofien Bouaziz, Dan B Goldman, Ricardo Martin-Brualla, and Steven M. Seitz. Hypernerf: A higher-dimensional representation for topologically varying neural radiance fields. ACM Trans. Graph. , 40(6), 2021. 2, 3 [35] Chensheng Peng, Chengwei Zhang, Yixiao Wang, Chenfeng Xu, Yichen Xie, Wenzhao Zheng, Kurt Keutzer, Masayoshi Tomizuka, and Wei Zhan. Desire-gs: 4d street gaussians for static-dynamic decomposition and surface reconstruction for urban driving scenes. In Proceedings of the Computer Vi-sion and Pattern Recognition Conference , pages 6782–6791, 2025. 3, 6, 7 [36] Albert Pumarola, Enric Corona, Gerard Pons-Moll, and Francesc Moreno-Noguer. D-nerf: Neural radiance fields for dynamic scenes. In Proceedings of the IEEE/CVF con-ference on computer vision and pattern recognition , pages 10318–10327, 2021. 2, 3 [37] Johannes L Schonberger and Jan-Michael Frahm. Structure-from-motion revisited. In Proceedings of the IEEE con-ference on computer vision and pattern recognition , pages 4104–4113, 2016. 6 [38] Rui Song, Chenwei Liang, Yan Xia, Walter Zimmer, Hu Cao, Holger Caesar, Andreas Festag, and Alois Knoll. Coda-4dgs: Dynamic gaussian splatting with context and defor-mation awareness for autonomous driving. In Proceedings of the IEEE/CVF International Conference on Computer Vi-sion , pages 28031–28041, 2025. 3 [39] J¨ urgen Sturm, Nikolas Engelhard, Felix Endres, Wolfram Burgard, and Daniel Cremers. A benchmark for the evalua-tion of rgb-d slam systems. In 2012 IEEE/RSJ international conference on intelligent robots and systems , pages 573–580. IEEE, 2012. 6 [40] Su Sun, Cheng Zhao, Zhuoyang Sun, Yingjie Victor Chen, and Mei Chen. SplatFlow: Self-supervised dynamic gaus-sian splatting in neural motion flow field for autonomous driving. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 27487–27496, 2025. 4 [41] Jiadong Tang, Yu Gao, Dianyi Yang, Liqi Yan, Yufeng Yue, and Yi Yang. Dronesplat: 3d gaussian splatting for robust 3d reconstruction from in-the-wild drone imagery. In Proceed-ings of the Computer Vision and Pattern Recognition Con-ference , pages 833–843, 2025. 2 [42] Jianyuan Wang, Minghao Chen, Nikita Karaev, Andrea Vedaldi, Christian Rupprecht, and David Novotny. VGGT: Visual geometry grounded transformer. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , 2025. 2 [43] Nan Wang, Yuantao Chen, Lixing Xiao, Weiqing Xiao, Bo-han Li, Zhaoxi Chen, Chongjie Ye, Shaocong Xu, Saining Zhang, Ziyang Yan, et al. Unifying appearance codes and bilateral grids for driving scene gaussian splatting. arXiv preprint arXiv:2506.05280 , 2025. 3 [44] Rui Wang, Quentin Lohmeyer, Mirko Meboldt, and Siyu Tang. Degauss: Dynamic-static decomposition with gaus-sian splatting for distractor-free 3d reconstruction. In Pro-ceedings of the IEEE/CVF International Conference on Computer Vision , pages 6294–6303, 2025. 6, 7 [45] Shuzhe Wang, Vincent Leroy, Yohann Cabon, Boris Chidlovskii, and Jerome Revaud. Dust3r: Geometric 3d vi-sion made easy. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 20697– 20709, 2024. 2 [46] Yifan Wang, Jianjun Zhou, Haoyi Zhu, Wenzheng Chang, Yang Zhou, Zizun Li, Junyi Chen, Jiangmiao Pang, Chun-hua Shen, and Tong He. π3: Permutation-equivariant visual 40916 geometry learning. In International Conference on Learning Representations , 2026. 6 [47] Zhou Wang, Alan C Bovik, Hamid R Sheikh, and Eero P Si-moncelli. Image quality assessment: from error visibility to structural similarity. IEEE transactions on image processing ,13(4):600–612, 2004. 6 [48] Yu Wei, Jiahui Zhang, Xiaoqin Zhang, Ling Shao, and Shi-jian Lu. Pcr-gs: Colmap-free 3d gaussian splatting via pose co-regularizations. In Proceedings of the IEEE/CVF Interna-tional Conference on Computer Vision , pages 26499–26508, 2025. 2 [49] Long Wen, Shixin Li, Yu Zhang, Yuhong Huang, Jianjie Lin, Fengjunjie Pan, Zhenshan Bing, and Alois Knoll. Gassidy: Gaussian splatting slam in dynamic environments. In 2025 IEEE International Conference on Robotics and Automation (ICRA) , pages 8471–8477. IEEE, 2025. 3 [50] Guanjun Wu, Taoran Yi, Jiemin Fang, Lingxi Xie, Xiaopeng Zhang, Wei Wei, Wenyu Liu, Qi Tian, and Xinggang Wang. 4d gaussian splatting for real-time dynamic scene rendering. In Proceedings of the IEEE/CVF conference on computer vi-sion and pattern recognition , pages 20310–20320, 2024. 2, 3, 4, 6, 7 [51] Jiahao Wu, Rui Peng, Jianbo Jiao, Jiayu Yang, Luyang Tang, Kaiqiang Xiong, Jie Liang, Jinbo Yan, Runling Liu, and Ronggang Wang. Localdygs: Multi-view global dynamic scene modeling via adaptive local implicit feature decou-pling. In Proceedings of the IEEE/CVF International Con-ference on Computer Vision , pages 9519–9529, 2025. [52] Jiawei Xu, Zexin Fan, Jian Yang, and Jin Xie. Grid4d: 4d decomposed hash encoding for high-fidelity dynamic gaus-sian splatting. Advances in Neural Information Processing Systems , 37:123787–123811, 2024. 3, 4, 6, 7 [53] Jiawei Xu, Kai Deng, Zexin Fan, Shenlong Wang, Jin Xie, and Jian Yang. AD-GS: Object-aware b-spline gaus-sian splatting for self-supervised autonomous driving. In 
+
+Proceedings of the IEEE/CVF International Conference on Computer Vision , pages 24770–24779, 2025. 3, 6, 7 [54] Ziheng Xu, Jianwei Niu, Qingfeng Li, Tao Ren, and Chen Chen. Nid-slam: Neural implicit representation-based rgb-d slam in dynamic environments. In 2024 IEEE Interna-tional Conference on Multimedia and Expo (ICME) , pages 1–6. IEEE, 2024. 3 [55] Yunzhi Yan, Haotong Lin, Chenxu Zhou, Weijie Wang, Haiyang Sun, Kun Zhan, Xianpeng Lang, Xiaowei Zhou, and Sida Peng. Street gaussians: Modeling dynamic urban scenes with gaussian splatting. In European Conference on Computer Vision , pages 156–173. Springer, 2024. 3 [56] Ziyi Yang, Xinyu Gao, Wen Zhou, Shaohui Jiao, Yuqing Zhang, and Xiaogang Jin. Deformable 3d gaussians for high-fidelity monocular dynamic scene reconstruction. In Pro-ceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 20331–20341, 2024. 3 [57] Botao Ye, Sifei Liu, Haofei Xu, Xueting Li, Marc Pollefeys, Ming-Hsuan Yang, and Songyou Peng. No pose, no problem: Surprisingly simple 3d gaussian splats from sparse unposed images. arXiv preprint arXiv:2410.24207 , 2024. 2 [58] Chenhao Zhang, Yezhi Shen, and Fengqing Zhu. ICP-3DGS: Sfm-free 3d gaussian splatting for large-scale unbounded scenes. arXiv preprint arXiv:2506.21629 , 2025. 2 [59] Richard Zhang, Phillip Isola, Alexei A Efros, Eli Shecht-man, and Oliver Wang. The unreasonable effectiveness of deep features as a perceptual metric. In Proceedings of the IEEE conference on computer vision and pattern recogni-tion , pages 586–595, 2018. 6 [60] Saining Zhang, Baijun Ye, Xiaoxue Chen, Yuantao Chen, Zongzheng Zhang, Cheng Peng, Yongliang Shi, and Hao Zhao. Drone-assisted road gaussian splatting with cross-view uncertainty. arXiv preprint arXiv:2408.15242 , 2024. 2[61] Tianwei Zhang, Huayan Zhang, Yang Li, Yoshihiko Naka-mura, and Lei Zhang. Flowfusion: Dynamic dense rgb-d slam based on optical flow. In 2020 IEEE international conference on robotics and automation (ICRA) , pages 7322– 7328. IEEE, 2020. 3 [62] Jianhao Zheng, Zihan Zhu, Valentin Bieri, Marc Pollefeys, Songyou Peng, and Iro Armeni. Wildgs-slam: Monocular gaussian splatting slam in dynamic environments. In Pro-ceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 11461–11471, 2025. 2, 3 [63] Xiaoyu Zhou, Zhiwei Lin, Xiaojun Shan, Yongtao Wang, Deqing Sun, and Ming-Hsuan Yang. Drivinggaussian: Composite gaussian splatting for surrounding dynamic au-tonomous driving scenes. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition ,pages 21634–21643, 2024. 3 [64] Pengfei Zhu, Longyin Wen, Dawei Du, Xiao Bian, Heng Fan, Qinghua Hu, and Haibin Ling. Detection and tracking meet drones challenge. IEEE Transactions on Pattern Anal-ysis and Machine Intelligence , 44(11):7380–7399, 2021. 5, 640917

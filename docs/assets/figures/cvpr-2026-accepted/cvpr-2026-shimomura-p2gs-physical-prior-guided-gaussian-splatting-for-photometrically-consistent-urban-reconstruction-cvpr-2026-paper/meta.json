@@ -1,0 +1,438 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 482,
+      "height": 320
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 1,
+      "index": 2,
+      "width": 482,
+      "height": 319
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 1,
+      "index": 3,
+      "width": 483,
+      "height": 319
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 1,
+      "index": 4,
+      "width": 1440,
+      "height": 320
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 1,
+      "index": 5,
+      "width": 1440,
+      "height": 320
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-006.webp",
+      "caption": "",
+      "page": 1,
+      "index": 6,
+      "width": 1440,
+      "height": 320
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-007.webp",
+      "caption": "",
+      "page": 1,
+      "index": 7,
+      "width": 1440,
+      "height": 320
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-008.webp",
+      "caption": "",
+      "page": 1,
+      "index": 8,
+      "width": 1440,
+      "height": 320
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-009.webp",
+      "caption": "",
+      "page": 3,
+      "index": 9,
+      "width": 483,
+      "height": 319
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-010.webp",
+      "caption": "",
+      "page": 6,
+      "index": 10,
+      "width": 967,
+      "height": 638
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-011.webp",
+      "caption": "",
+      "page": 6,
+      "index": 11,
+      "width": 967,
+      "height": 638
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-012.webp",
+      "caption": "",
+      "page": 6,
+      "index": 12,
+      "width": 967,
+      "height": 638
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-013.webp",
+      "caption": "",
+      "page": 6,
+      "index": 13,
+      "width": 965,
+      "height": 638
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-014.webp",
+      "caption": "",
+      "page": 6,
+      "index": 14,
+      "width": 965,
+      "height": 638
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-015.webp",
+      "caption": "",
+      "page": 6,
+      "index": 15,
+      "width": 965,
+      "height": 638
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-016.webp",
+      "caption": "",
+      "page": 6,
+      "index": 16,
+      "width": 967,
+      "height": 638
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-017.webp",
+      "caption": "",
+      "page": 6,
+      "index": 17,
+      "width": 965,
+      "height": 638
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-018.webp",
+      "caption": "",
+      "page": 6,
+      "index": 18,
+      "width": 967,
+      "height": 638
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-019.webp",
+      "caption": "",
+      "page": 6,
+      "index": 19,
+      "width": 960,
+      "height": 640
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-020.webp",
+      "caption": "",
+      "page": 6,
+      "index": 20,
+      "width": 960,
+      "height": 640
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-021.webp",
+      "caption": "",
+      "page": 6,
+      "index": 21,
+      "width": 965,
+      "height": 638
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-022.webp",
+      "caption": "",
+      "page": 6,
+      "index": 22,
+      "width": 2880,
+      "height": 640
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-023.webp",
+      "caption": "",
+      "page": 6,
+      "index": 23,
+      "width": 2880,
+      "height": 640
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-024.webp",
+      "caption": "",
+      "page": 6,
+      "index": 24,
+      "width": 2880,
+      "height": 640
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-025.webp",
+      "caption": "",
+      "page": 8,
+      "index": 25,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-026.webp",
+      "caption": "",
+      "page": 8,
+      "index": 26,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-027.webp",
+      "caption": "",
+      "page": 8,
+      "index": 27,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-028.webp",
+      "caption": "",
+      "page": 8,
+      "index": 28,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-029.webp",
+      "caption": "",
+      "page": 8,
+      "index": 29,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-030.webp",
+      "caption": "",
+      "page": 8,
+      "index": 30,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-031.webp",
+      "caption": "",
+      "page": 8,
+      "index": 31,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-032.webp",
+      "caption": "",
+      "page": 8,
+      "index": 32,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-033.webp",
+      "caption": "",
+      "page": 8,
+      "index": 33,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-034.webp",
+      "caption": "",
+      "page": 8,
+      "index": 34,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-035.webp",
+      "caption": "",
+      "page": 8,
+      "index": 35,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-036.webp",
+      "caption": "",
+      "page": 8,
+      "index": 36,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-037.webp",
+      "caption": "",
+      "page": 8,
+      "index": 37,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-038.webp",
+      "caption": "",
+      "page": 8,
+      "index": 38,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-039.webp",
+      "caption": "",
+      "page": 8,
+      "index": 39,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-040.webp",
+      "caption": "",
+      "page": 8,
+      "index": 40,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-041.webp",
+      "caption": "",
+      "page": 8,
+      "index": 41,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-042.webp",
+      "caption": "",
+      "page": 8,
+      "index": 42,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-043.webp",
+      "caption": "",
+      "page": 8,
+      "index": 43,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-044.webp",
+      "caption": "",
+      "page": 8,
+      "index": 44,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-045.webp",
+      "caption": "",
+      "page": 8,
+      "index": 45,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-046.webp",
+      "caption": "",
+      "page": 8,
+      "index": 46,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-047.webp",
+      "caption": "",
+      "page": 8,
+      "index": 47,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-048.webp",
+      "caption": "",
+      "page": 8,
+      "index": 48,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-049.webp",
+      "caption": "",
+      "page": 8,
+      "index": 49,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-050.webp",
+      "caption": "",
+      "page": 8,
+      "index": 50,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-051.webp",
+      "caption": "",
+      "page": 8,
+      "index": 51,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-052.webp",
+      "caption": "",
+      "page": 8,
+      "index": 52,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-053.webp",
+      "caption": "",
+      "page": 8,
+      "index": 53,
+      "width": 960,
+      "height": 650
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-shimomura-p2gs-physical-prior-guided-gaussian-splatting-for-photometrically-consistent-urban-reconstruction-cvpr-2026-paper/fig-054.webp",
+      "caption": "",
+      "page": 8,
+      "index": 54,
+      "width": 960,
+      "height": 650
+    }
+  ]
+}

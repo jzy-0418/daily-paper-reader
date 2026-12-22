@@ -1,0 +1,38 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-piedade-revisiting-monocular-slam-with-spatio-temporal-scene-modeling-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 3661,
+      "height": 2200
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-piedade-revisiting-monocular-slam-with-spatio-temporal-scene-modeling-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 5,
+      "index": 2,
+      "width": 2163,
+      "height": 2155
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-piedade-revisiting-monocular-slam-with-spatio-temporal-scene-modeling-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 5,
+      "index": 3,
+      "width": 4236,
+      "height": 3172
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-piedade-revisiting-monocular-slam-with-spatio-temporal-scene-modeling-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 6,
+      "index": 4,
+      "width": 1856,
+      "height": 1576
+    }
+  ]
+}

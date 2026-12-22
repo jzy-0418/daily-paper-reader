@@ -1,0 +1,775 @@
+Title: ODGS-SLAM: Omnidirectional Gaussian Splatting SLAM
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Spiss_ODGS-SLAM_Omnidirectional_Gaussian_Splatting_SLAM_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:50:42 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# ODGS-SLAM: Omnidirectional Gaussian Splatting SLAM 
+
+## Stefan Spiss Joey Hieronimy Marcel Ritter Matthias Harders Interactive Graphics and Simulation Group, University of Innsbruck 
+
+stefan.spiss@student.uibk.ac.at RGB or RGBD input frames Keyframes    
+
+> Co-visibility check Gaussian insertion & prune
+> If is KF?
+> Image filtering /w Lat weight /w Depth mask Gaussian map
+> Spherical rendering Tracking input Camera pose optimization /w Const mv. Camera pose
+> Spherical map optimization Mapping input
+> KF insertion Omnidir. KF removal check
+> remove redundant
+> xzy
+> θφ
+
+Figure 1. (Left:) Overview of the ODGS-SLAM system. (Right:) Following [22], any ray can be represented in the spherical coordinate system S2 with the angles ϕ ∈ [−π, π ] and θ ∈ − π 
+
+> 2
+
+, π
+
+> 2
+
+.
+
+## Abstract 
+
+This work presents ODGS-SLAM, an omnidirectional si-multaneous localization and mapping (SLAM) system uti-lizing 3D Gaussian Splatting (3DGS) as the unified rep-resentation for tracking and mapping. Thus, it recon-structs scene geometry from panoramic image sequences (RGB or RGBD) via splats while also estimating the cam-era poses. Such a framework is important to understand the full surrounding, e.g ., for augmented reality applica-tions or autonomous systems. We extended existing 3DGS-SLAM methods to handle omnidirectional input by includ-ing closed-form gradients for mapping and camera pose es-timation, utilizing an equirectangular projection model. To reduce memory footprint, a key frame removal procedure based on graph analysis is proposed, enabling the applica-tion to handle larger input sizes. For evaluation, we pro-vide a dataset of controlled real-world and synthetic test scenes (indoor and outdoor), employing a custom devel-oped virtual camera lens. An extensive evaluation shows that, for camera tracking, the proposed method achieves statistically significant lower ATE RMSE scores compared to a recent omnidirectional SLAM system, as well as other 3DGS-SLAM frameworks, while reaching a similar map-ping performance. 
+
+## 1. Introduction 
+
+Simultaneous Localization and Mapping (SLAM) is a long-standing challenge in robotics and computer vision, with applications in autonomous systems [1] and augmented re-ality [36]. Its objective is to create a 3D map of the en-vironment while determining the sensor’s position within it using different sensor modalities. Visual SLAM (V-SLAM) relies solely on cameras, offering advantages such as portability, low cost, and passive sensing [31, 46, 54]. A key challenge is how to represent the map efficiently for tracking while maintaining dense and detailed infor-mation of the surroundings. Recent neural implicit rep-resentations like NeRFs [30] and 3D Gaussian Splatting (3DGS) [21] have enabled dense map representations, start-ing with iMAP [41] and evolving into 3DGS-based SLAM systems [15, 20, 29, 55, 58], improving mapping quality, tracking accuracy, and runtime performance. However, these methods target perspective cameras with limited field-of-views (FoVs), which creates blind spots and limits tracking robustness. These limitations are ad-dressed by omnidirectional sensing, improving environ-mental awareness for applications like obstacle avoid-ance [54] and scene understanding as, e.g ., in object-level SLAM [23]. While omnidirectional SLAM systems ex-ist [16, 23, 54], to the best of our knowledge, none fully integrate omnidirectional vision with 3DGS. We introduce ODGS-SLAM, the first omnidirectional This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 26114 3DGS-based SLAM system (see an overview in Fig. 1). Built upon [29, 55] and integrating ODGS [22], the back-propagation pipeline is extended by analytical gradients w.r.t. the camera position for omnidirectional camera track-ing, a weighting scheme in loss calculations to mitigate equirectangular distortion, and a novel key-frame removal strategy exploiting the rotational invariance of omnidirec-tional overlap to reduce memory consumption. We eval-uate on a new dataset of real-world and synthetic scenes including realistic fisheye distortions in the rendered data. The evaluation shows superior tracking performance com-pared to other 3DGS-based and feature-based omnidirec-tional SLAM methods. Source code and dataset will be made available online (please contact authors for the link). 
+
+## 2. Related Work 
+
+SLAM has made great advancements since its first introduc-tion in [37]. Classical approaches can be found in [3, 9] and more modern ones are summarized in [5, 19]; with RGB or RGBD images employed as input. V-SLAM approaches are, e.g ., provided in [28, 34, 44]. Newer approaches focus on deep learning, as recently surveyed, e.g ., in [31]. 
+
+Neural SLAM uses a dense differentiable scene descrip-tion based on NeRFs [30], where a position- and angle-dependent continuous color- and density-field is computed via a multi-layer perceptron. Since the first introduc-tion [41], improvements have focused on hierarchical tech-niques [18, 62], neural implicit maps [24], volumetric fu-sion [56], and coordinate networks with global bundle ad-justment [48]. RGB-only input was enabled in [63] based on [62]. A real-time optimizer was introduced in [60] with efficient loop closure and full bundle adjustment, support-ing monocular, stereo, and RGBD setups. We also support RGB and RGBD and target near real-time performance, but use omnidirectional images and 3DGS for mapping. 
+
+3DGS SLAM represents scene geometry via 3D Gaus-sians [21], enabling fast rendering, scalability, and di-rect gradient-based optimization. The first methods in-troduced key innovations: memory-efficient key fram-ing [29], coarse-to-fine pose refinement [55], and sub-map based scalability [58]. We base our work on [29] for its RGB/RGBD support and available implementation, while adopting the constant velocity assumption from [58]. Re-cent methods improve 3DGS SLAM by neural radiance pri-ors to densify the map [26], by domain adaptions [49], by learned scene priors and a tri-plane neural field architecture to achieve real-time performance [13], or by multiple agents reconstructing globally from distributed cameras [57]. 
+
+Omnidirectional SLAM addresses FoV limitations of perspective cameras by incorporating wide-angle or multi-camera images, providing advantages in complex naviga-tion scenarios [23]. A modular multi-camera approach was presented in [47] reaching real-time performance through hierarchical data integration. OmniSLAM [54] is the most closely related work to ours, employing a wide-baseline multi-camera rig with four ultra-wide FoV cameras for 360 ◦
+
+coverage, visual odometry [35] with dense depth maps from omnidirectional stereo matching [52], and loop closure for global consistency. But, it uses traditional volumetric fusion rather than 3DGS for dense mapping. Other approaches ex-tend traditional SLAM frameworks to omnidirectional sce-narios [50] or use stitched panoramic images [16]. 
+
+Omnidirectional Neural Implicit Representations 
+
+combine omnidirectional input with neural geometric rep-resentations. NeRFs are extended in [33] for omnidirec-tional outdoor urban images as captured for, e.g ., Google Street View, in [12] to work with distortions introduced by two fisheye lenses covering the full scene, and in [14] by in-troducing methods to address parallax distortion effects of panoramic images. 3DGS is adjusted for omnidirectional usage in [25] where Gaussians are directly projected from 3D space onto a sphere, in [2] where Gaussians are pro-jected first onto a tangent plane and then wrapped around a sphere, and in [22] where a hybrid approach of the for-mer is realized by projecting from tangent space onto the sphere in a second step. We follow the latter approach as the two step projection provides a better computational per-formance while still maintaining high accuracy. 
+
+Omnidirectional Image Stitching and Depth Esti-mation: Many omnidirectional methods rely on stitched panorama images and depth information [4]. Monocular ap-proaches like [27, 64] estimate depth from single panoramic images, while stereo methods [40, 52, 53] use multiple cam-eras with overlapping FoV. Recent advances focus on real-time performance via optimized networks [8, 17], applica-ble in robotics and autonomous driving. 
+
+## 3. Method 
+
+3.1. 3D Gaussian Splatting 
+
+Following [29], our SLAM system employs 3DGS [21] to represent the scene as a set of N anisotropic 3D Gaussians 
+
+Gi, i ∈ N , defined by a covariance matrix Σi ∈ R3×3, its center μi, and opacity αi. Instead of using spherical har-monics to represent view-dependent radiance, each Gaus-sian is assigned one single color ci, to prioritize speed over rendering quality. For rendering, the 3D Gaussians are pro-jected onto the image plane, given the camera pose Tc in world coordinates and the projection π. Images are ren-dered by reprojecting Gaussians to 2D, ordering them front to back. The color of a pixel p = ( u, v ) is determined as: 
+
+cp(p) = X
+
+> i∈N
+
+ciwi(p)
+
+> i−1
+
+Y
+
+> j=1
+
+(1 − wj (p)) , (1) with wi(p) determining the contribution of the i-th Gaus-sian to the pixel position p. Similarly, the depth dp(p) can 26115 be synthesized, by replacing ci in Eq. (1) with the distance 
+
+di from the camera center to μi. Analogously, the silhouette 
+
+sp(p) can also be computed, by replacing ci with 1. The latter denotes the coverage of each pixel with Gaussians Gi.Now, a color image I(G, Tc), a depth image D(G, Tc), and a silhouette image S(G, Tc) can be rendered for any camera position Tc from the Gaussians Gi. The rendering process is fully differentiable. The Gaussian parameters can be opti-mized to minimize the error between the rendered images and provided RGB/RGBD input frames via their derived gradients. As in [29], the extrinsic camera parameters for a respective frame are included in the optimization. This enables the usage of the same Gaussian map representation for mapping as well as for camera tracking; see Sec. 3.2. Adaptive density control is run every it adc = 150 itera-tions [21] and Gaussians with αi below threshold ϵα = 0 .7
+
+are deleted. Note that in the further explanations below, in-dex i of all Gaussian parameters is omitted for readability. For more details see Supplementary (Sec. S1.1). 
+
+Omnidirectional Gaussian Splatting: To support 360 ◦
+
+panorama input frames, the projection operation π as well as the calculation of J has to be adapted from the original 3DGS [21]. To this end, we extend ODGS [22] to support the optimization of the camera extrinsic parameters. The captures of an omni-directional camera system are repre-sented in a spherical coordinate system S2. Thus, each ray refers to a location on a unit sphere with azimuth angle ϕ
+
+and elevation angle θ; see Fig. 1 (right). The normalization 
+
+ˆμ = μ/|| μ|| yields the projections onto the unit sphere with angular coordinates: 
+
+ϕμ = sin −1 (ˆ μy ) , θμ = tan −1(ˆ μx/ˆμz ). (2) The angles (ϕ, θ ) are transformed, using image width W
+
+and height H, to yield μo in centered image space: 
+
+μo = πo(ˆμ) = 
+
+ W
+
+2π ϕμ + W
+
+2 , −H/π · θμ + H
+
+2
+
+T
+
+. (3) The 3D covariance matrix Σ is then projected onto the 2D image plane [22]. First, each Σ is projected onto a tangen-tial plane of the unit sphere, using a perspective camera with unit focal length and principal ray from the sphere center, as well as the respective Gaussian μ. The transformation Tμ
+
+rotates the camera to point to μ dependent on transforma-tions given by ϕμ and θμ:
+
+Tμ = Tθμ × Tϕμ (4) 
+
+=
+
+
+
+cos ϕμ 0 − sin ϕμ
+
+sin θμ sin ϕμ cos θμ sin θμ cos ϕμ
+
+cos θμ sin ϕμ − sin θμ cos θμ cos ϕμ
+
+ . (5) The Jacobian for perspective projection yields 
+
+Jp =
+
+" 1 
+
+> || μ||
+
+0 00 1 
+
+> || μ||
+
+0
+
+#
+
+, (6) for aligned coordinates. Due to the adaptive density con-trol of 3DGS [21], small covariance values of the Gaussians are assumed. Thus, the distortion introduced by projection from the tangential planes on the unit sphere is neglected. The resulting covariances on the tangent planes are directly mapped in the equirectangular image plane. To compensate for the distortion from the equirectangular projection a hor-izontal scaling factor of sec( θ) = 1cos( θ) is applied, resulting in the distortion correction matrix Qo. Scaling So maps from angles to image pixels. The updated Jacobian is: 
+
+Jo = SoQoJpTμ (7) 
+
+=
+
+
+
+w cos ϕμ  
+
+> cos θμ
+
+0 −w sin ϕμ 
+
+> cos θμ
+
+h sin θμ sin ϕμ h cos θμ h sin θμ cos ϕμ
+
+ ,
+
+Qo =
+
+sec θμ 00 1
+
+
+
+, So =
+
+ W 
+
+> 2π
+
+00 Hπ
+
+
+
+, (8) with w = W 
+
+> 2π|| μ||
+
+and h = Hπ|| μ|| . Finally, Eq. (1) and the respective equations for depth and silhouette are used with 
+
+μo and Σ′ 
+
+> o,2D
+
+to create fully differentiable, equirectangular panorama images for color Io, depth Do, and silhouette So.
+
+3.2. SLAM 
+
+Following Matsuki et al . [29], the SLAM-system is built around the 3D Gaussian representation and the differen-tiable renderer; see Sec. 3.1. It performs three main steps, tracking, key-framing, and mapping; see Fig. 1 (left). Here, these steps are described in more detail with focus on the proposed extensions for omni-directional input images. 
+
+Error Functions and Preprocessing: Given a set of N
+
+Gaussians G and the k-th input frame (either Fk 
+
+> RGB
+
+= { ˜Ik}
+
+or Fk 
+
+> RGBD
+
+= { ˜Ik, ˜Dk}) the parameters of the scene repre-sentation and the rendering pipeline can be optimized. De-pending on the task, i.e ., tracking or mapping, and given input RGB/RGBD, different error functions, preprocessing steps, masks, and weights are combined. To ensure that the Gaussians visually represent the input frame, a photometric residual between the rendered image I(G, Tk 
+
+> c
+
+), at camera pose Tk 
+
+> c
+
+, and the input ˜Ik is defined: 
+
+Ek 
+
+> pho
+
+= 1
+
+W H 
+
+> W
+
+X
+
+> x=1
+> H
+
+X
+
+> y=1
+
+f (x, y ) I(G, Tk 
+
+> c
+
+)x,y − ˜Ikx,y 1
+
+,
+
+(9) with the pixel-wise weighting function f (x, y ); see below. In case of RGBD input, a geometric error is calculated by: 
+
+Ek 
+
+> geo
+
+= 1
+
+W H 
+
+> W
+
+X
+
+> x=1
+> H
+
+X
+
+> y=1
+
+f (x, y ) D(G, Tk 
+
+> c
+
+)x,y − ˜Dkx,y 1 ,
+
+(10) with ¯Dk the ground truth depth. Further, to avoid too elon-gated Gaussians that can lead to tracking errors, an isotropic 26116 regularization term is utilized. For each Gi it considers the axis-wise deviation of the scaling vector si (Eq. (S5)) from its mean ¯si. With j as index for the three axes of the scaling vector, the isotropic regularization is calculated as: 
+
+Eiso = 13N
+
+> N
+
+X
+
+> i=1 3
+
+X
+
+> j=1
+
+|| si,j − ¯si|| 1. (11) Further, to compensate for varying lighting conditions, ren-dered images I(G, Tk 
+
+> c
+
+) are exposure-corrected by: 
+
+Ik 
+
+> exp
+
+= eak I(G, Tk 
+
+> c
+
+) + bk, (12) with optimizable correction parameters ak and bk, specific to every input frame. A pixel mask Mint can be applied to filter out all pixels for which the sum of the three color chan-nels is smaller than a threshold λrgb = 0 .01 . To focus on ar-eas with varying pixel intensity, e.g ., for tracking, a gradient mask Mgrad can be applied. This mask is valid for all gra-dients that are larger than the median gradient of the whole image, scaled by an edge threshold λedge = 1 .1. Gradients are calculated from the grayscale image utilizing a Scharr filter. In addition, for RGBD frames, a depth mask Mdepth 
+
+can be setup to filter all pixels with depth d(x, y ) outside of a valid range dmin < d (x, y ) ≤ dmax , with dmin = 0 .01 and 
+
+dmax = 100 . This helps with filtering objects on the horizon. Equirectangular images significantly stretch regions at the poles. Thus, a latitude weight scaling the pixel errors based on their distance from the poles [42] is applied to both Ek 
+
+> pho
+
+and Ek
+
+> geo
+
+. It is calculated for pixel (x, y ) via: 
+
+wlat (y) = cos(( y/H − 1/2) π). (13) The rendered silhouette images S(G, Tk 
+
+> c
+
+) can be used as pixel-wise weighting, to ensure pixels contribute to the er-ror depending on their Gaussian coverage. Also, it can be employed to create a silhouette mask Msil , filtering pixels with sp(x, y ) ≤ smin , with minimum opacity smin = 0 .95 .
+
+Differentiable Camera Pose Estimation: To estimate the camera position Tk 
+
+> c
+
+for a new frame Fk, gradients of the camera pose in the rasterization process of 3DGS are calcu-lated and back-propagated to minimize the loss in Ltrack ; see Eqs. (17) and (18). They can be derived analytically, follow-ing GS-SLAM [55]. Using the chain rule, the gradients are calculated independently for the photometric and geometric errors Ek 
+
+> pho
+
+and Ek
+
+> geo
+
+, respectively. Dropping frame index k
+
+and using previously defined color and blending factor, the gradient w.r.t. Tk 
+
+> c
+
+for one pixel is obtained for Ek 
+
+> pho
+
+as: 
+
+∂E pho 
+
+∂Tc
+
+= ∂E pho 
+
+∂cp
+
+∂cp
+
+∂Tc
+
+= ∂E pho 
+
+∂cp
+
+X
+
+> i∈N
+
+ ∂cp
+
+∂ci
+
+∂ci
+
+∂Tc
+
++ ∂cp
+
+∂w i
+
+∂w i
+
+∂Tc
+
+
+
+.
+
+(14) Here, the term ∂cp 
+
+> ∂ci
+> ∂ci
+> ∂Tc
+
+corresponds to view-dependent col-ors. As specular highlights are not intrinsic to the object’s surface, this term is neglected for faster computation. Split-ting remaining terms further, yields derivatives with respect to the Gaussian means μ′ 
+
+> oi
+
+and covariances Σ′
+
+> o,2D i
+
+:
+
+∂E pho 
+
+∂cp
+
+ ∂cp
+
+∂w i
+
+∂w i
+
+∂Tc
+
+
+
+= ∂E pho 
+
+∂cp
+
+∂cp
+
+∂w i
+
+· (15) 
+
+ ∂w i
+
+∂Σ′
+
+> o,2D i
+
+∂Σ′
+
+> o,2D i
+
+∂Tc
+
++ ∂w i
+
+∂μ′
+
+> oi
+
+∂μ′
+
+> oi
+
+∂Tc
+
+
+
+.
+
+As shown by Yan et al . [55], ∂μ′ 
+
+> oi
+> ∂Tc
+
+is the deterministic com-ponent for the calculation of Tc. Following them, we ignore the covariance-term for efficiency. Finally, Tc is split up in rotation Rc and translation tc. The respective gradients are derived from ∂μ′ 
+
+> oi
+> ∂Tc
+
+; see Supplementary (Sec. S1.2) for de-tails. The gradient of Ek 
+
+> geo
+
+with respect to Tk 
+
+> c
+
+for the depth value of one pixel is derived similarly: 
+
+∂E geo 
+
+∂Tc
+
+= ∂E geo 
+
+∂d p
+
+∂d p
+
+∂Tc
+
+= ∂E geo 
+
+∂d p
+
+X
+
+> i∈N
+
+ ∂d p
+
+∂d i
+
+∂d i
+
+∂Tc
+
++ ∂d p
+
+∂w i
+
+∂w i
+
+∂Tc
+
+
+
+.
+
+(16) Finally, the derivative with respect to wi is also very sim-ilar to the color term in Eq. (15). Again, the gradient is split into a rotation and translation term; see Supplementary (Sec. S1.2). 
+
+Initialization: At the start, the system creates Gaussians by random sampling of ⌊W H/k init ⌋ pixels in the equirect-angular input image, with kinit = 32 . If available, depth data is used to determine the distance of the Gaussians from the camera. Otherwise, they are placed on the unit sphere with a small random offset within ±0.025 . The parameters of the initial Gaussians are optimized for ninit = 1050 iterations to minimize the mapping loss Lmap , see Eqs. (20) and (21), only for the initial input frame without exposure correction. Then, the next frame is loaded to start the tracking phase. 
+
+Tracking: In the tracking module, new input frames are loaded and the camera pose is estimated. The initial pose 
+
+Tk 
+
+> c init
+
+for frame k is calculated using a constant motion as-sumption. A weighted average of the last three frames’ rel-ative motions (with weights [0 .5, 0.3, 0.2] ) is added to the pose of frame k−1. Then, the new position is optimized via the 3DGS rendering pipeline by repeatedly minimizing the tracking losses with respect to Tk 
+
+> c
+
+:
+
+Ltrack (Fk
+
+> RGB
+
+) = Ek
+
+> pho
+
+. (17) For each frame, this optimization is run for it track = 50 iter-ations or until the relative pose change is below a threshold 
+
+ϵpose-conv = 10 −5. Further, I(G, Tk 
+
+> c
+
+) is exposure corrected 26117 via Eq. (12). The affine brightness parameters ak and bk
+
+are optimized during tracking, too. In addition, Mint and 
+
+Mgrad are computed from ˜Ik and used to filter Ik 
+
+> exp
+
+and ˜Ik.Finally, the pixel-wise weighting f (x, y ) = wlat (y)sp(x, y )
+
+is applied (see Eqs. (1), (9) and (13)). For RGBD input, the depth error is included as well and the two terms are mixed using λpho = 0 .95 as follows: 
+
+Ltrack (Fk
+
+> RGBD
+
+) =  λpho Ek 
+
+> pho
+
++ (1 − λpho )Ek
+
+> geo
+
+ . (18) Depth images D(G, Tk 
+
+> c
+
+) and ˜Dk are weighted with 
+
+f (x, y ) = wlat (y). Masks Mdepth and Msil are applied to filter very close, far away, or little contributing pixels. 
+
+Key Framing: Using every input frame for the opti-mization of the Gaussian map is not feasible due to limited memory. Thus, it is essential to select a set of active key frames Wk based on inter-frame co-visibility. First, we ap-ply strategies for initial key frame selection, insertion, and removal from the active window similar to [29]. A new frame is marked if the overlap of observed Gaussians in both frames is large; i.e ., co-visibility measure τcov > 0.9.When adding a new key frame, random Gaussians are ini-tialized following the same approach as outlined above. For RGBD input the depth of Gaussians is set to the rendered depth at the current camera position perturbed by a small random factor. For RGB they are placed on the unit sphere. Then, an initial map refinement is run for it kf = 10 iterations. In addition, ODGS-SLAM introduces a novel key frame removal strategy that leverages properties of omnidirec-tional imaging. Panoramic images captured from simi-lar positions with different orientations largely contain the same scene content. Therefore, spatially close key frames can be dropped. They are detected employing a graph-based approach. All key frames except the ones in the active track-ing window Wk are filtered using a KD-tree [11] to identify pairs that are at most τdist apart. The resulting pairs are then evaluated for rotation-invariant image similarity through a spherical warping process. For two candidate key frames 
+
+Fi and Fj with rotation matrices Ri and Rj , a rotation-aligned similarity score S( ˜Ii, ˜Ij ) between the two input im-ages ˜Ii and ˜Ij is estimated. First, the spherical coordinate directions vi(ϕ, θ ) are calculated for each pixel in ˜Ii. Then, the relative rotation between the two key frames is applied: 
+
+v′(ϕ, θ ) =  RiR−1
+
+> j
+
+ vi(ϕ, θ ). (19) The resulting directions are re-projected back to equirectan-gular coordinates. With the resulting map, image ˜Ii is then aligned with image ˜Ij via bilinear interpolation, producing 
+
+˜Ii′. Finally, score S( ˜Ii, ˜Ij ) is calculated using a pixel-wise 
+
+L1 norm, between ˜Ii′ and ˜Ij .All key frame pairs with S( ˜Ii, ˜Ij ) < τ sim are marked as redundant. Based on this an undirected graph is set up where nodes represent key frames and edges connect mutu-ally redundant pairs. A greedy algorithm selects removable 3.0 3.2 3.4 3.6 3.8 4.0 
+
+> X (m)
+> 8.6 8.7
+> Z (m)
+> retained current window to remove
+
+Figure 2. Key frame redundancy graph constructed from spa-tial proximity and rotation-aligned similarity: retained (blue), re-moved (red), and key frames belonging to the current tracking win-dow (green). Edges illustrate mutual similarity. 
+
+key frames, based on the score Rk = 0 .5 · Ak + Ck. Here, the temporal age Ak of key frame k is measured by its index in the chronologically ordered list, and Ck is its connectiv-ity within the redundancy graph; i.e ., number of redundant neighbors. Iterating through the sorted list, for each un-visited node, all its redundant neighbors are removed. This ensures that the final selection retains a subset of key frames with minimal redundancy, while prioritizing more recent and better-connected observations. An example of the re-sulting redundancy graph is presented in Fig. 2, showing the spatial distribution of key frames, their redundancy re-lationships, and the result of the pruning process. 
+
+Mapping: The mapping module creates and maintains an accurate 3D representation of the observed environment. In ODGS-SLAM, the Gaussian map of the union of recently observed key frames in the active window and two ran-domly selected key frames from the set of past key frames, 
+
+W = Wk∪W r, is optimized. The former ensures that the cur-rently observed region is properly mapped, while the latter prevents the system from forgetting other parts of the map. In one mapping step, all the Gaussian parameters are opti-mized using the following loss over Nf frames in W, with isometric mixing factor λiso = 10 :
+
+Lmap (Fk
+
+> RGB
+
+) = 1
+
+Nf
+
+> Nf
+
+X
+
+> k=1
+
+Ek
+
+> pho
+
+!
+
++ λiso Eiso . (20) Again, images I(G, Tk 
+
+> c
+
+) are exposure corrected, masked with Mint , and weighted pixel wise via f (x, y ) = wlat (y).Further, depth errors are included in the loss function if RGBD data is available: 
+
+Lmap (Fk
+
+> RGBD
+
+) = 1
+
+Nf
+
+> Nf
+
+X
+
+> k=1
+
+ λpho Ek 
+
+> pho
+
++ (1 − λpho )Ek
+
+> geo
+
+!
+
++ λiso Eiso . (21) Here, depth inputs are weighted using wlat . Further, very close as well as far away pixels are filtered using Mdepth .The masking and weighting of depth inputs follows the tracking loss calculation, except for silhouette mask Msil ,which is omitted for mapping. Finally, adaptive density control is applied every it adc -th iteration of the mapping. 26118 4. Dataset 
+
+Although there are open datasets available in the context of SLAM [38, 39] and omnidirectional SLAM [6, 7, 10], these are either not omnidirectional or do not cover all required features for a thorough evaluation. RGB images, depth and positional data are required. Further, a comprehensive set of sequences, with explorations and varying complexity in movement and scene structure should be available; with sequences designed for testing and debugging. Moreover, identical sequences captured with omnidirectional as well as perspective cameras are needed, enabling direct compar-isons between SLAM systems. For these reasons, we opted to create our own dataset, comprising real world and ren-dered scenes, for indoor and outdoor; see Tab. 1.                             
+
+> Table 1. Dataset overview; for resolution, fdenotes fisheye,
+> sstitched, opanorama, pperspective; sequences are exploration (Ex), isolated direction (ID), retracing (Rt), circular motion (C).
+> Scene Camera Resolution Depth Sequences
+> Indoor-Real Insta360 Pro 6×1440 ×1920 fnEx, ID, Rt 1920 ×960 syInsta360 X4 3840 ×1920 onEx, ID, Rt Indoor-Room Synthetic 6×1440 ×1920 fyEx, ID, Rt, C 1920 ×960 sy3840 ×1920 oy1440 ×1920 pyOutdoor Synthetic 6×1440 ×1920 fyEx 3840 ×1920 oy1440 ×1920 py
+
+Indoor real world sequences were captured using two omni-directional camera systems mounted on a remote-controlled robotic platform ( myAGV ). An Insta360 Pro and an In-sta360 X4 were chosen to cover professional and consumer hardware, comprising six and two fisheye cameras, respec-tively. For the Insta360 X4 two mounting setups were em-ployed; directly on the robot and with a vertical extension. Synthetic data was rendered in Blender via a custom de-veloped lens extension to create realistic fisheye distortions based on the intrinsic parameters of the Insta360 Pro ; cali-brated using MC-Calib [32]. Two available Blender scenes were utilized: the Italian Flat [45] and the virtual urban [61] scene. Rendering resolutions were chosen to match the real cameras. Additionally, panoramic images and depth maps were generated, single fisheye camera outputs stitched, and pinhole cameras rendered. The camera motion sequences include longer exploration paths (Ex), as well as shorter evaluation sequences: isolated directional movement (ID), 
+
+retracing (Rt), i.e ., traversing same trajectory twice with 
+
+180 ◦ turn in between, and circular movement (C). More details on the dataset can be found in the Supplementary (Sec. S3), together with example images (Figs. S3 to S6). 
+
+## 5. Evaluation 
+
+5.1. Setup 
+
+ODGS-SLAM was evaluated extensively on the generated dataset. In particular, its performance in tracking and map-ping, as well as computational performance was compared with three other baseline methods for 20 different camera movement sequences in the four different scenes included in the dataset. Additionally, the contribution of selected sys-tem components was analyzed in an ablation study. Tracking accuracy is measured using the root mean square error (RMSE) of the absolute trajectory error (ATE). Mapping quality is evaluated by comparing rendered key frames against corresponding ground truth views using three pixel-wise image error metrics: peak signal-to-noise ratio (PSNR), structural similarity index measure (SSIM) [51], and learned perceptual image patch similar-ity (LPIPS) [59]. Computational performance is assessed by measuring per-frame processing time for tracking and mapping, together with GPU and RAM memory utilization. Means of three to five runs per method are reported. For the comparisons, firstly two 3DGS-SLAM sys-tems for perspective cameras were selected: GS-SLAM (MonoGS) [55] and Gaussian-SLAM (GASL) [58]. This al-lows to isolate the effect of omnidirectional imagery and the extensions particular to ODGS-SLAM w.r.t. SLAM perfor-mance. Secondly, the feature-based omnidirectional SLAM method PatchMatch-Stereo-Panorama (PMSP) [43] was in-cluded to compare to a more traditional omnidirectional SLAM method employing ORB-features. All experiments were conducted on workstations equipped with a NVIDIA RTX 4090 GPU, an Intel Core i7 9700K CPU, and at least 32 GB of RAM. Several hyper-parameters for ODGS-SLAM were already indicated above; the full set is listed in the Supplementary (Sec. S2). For all comparison methods, parameters were set to closely match the ODGS-SLAM ones, to ensure a fair comparison. In particular, for GASL the default configuration was ap-plied. For MonoGS the Replica dataset parameters were used. These are the same in ODGS-SLAM; with the ex-ception of the initial point cloud density, which was in-creased to create 2.67 × more points, thus reflecting the larger amount of pixels present in omnidirectional input. Input image size was set to 1920 × 960 pixels for omni-directional and 720 × 960 pixels for perspective data; em-ploying a FoV of ≈ 97 ◦. The outdoor scene had to be run at half the input resolution, since no system was capable of handling the large amount of frames and scale of the map at full resolution. Furthermore, for the outdoor scene the tracking iteration and learning rate for the camera pose were increased, reflecting the larger scene scale. Note that de-pending on the input data, not all methods could be run on all settings; MonoGS and GASL both require perspective 26119 Table 2. RMSE ATE (m) for RGB/RGBD synthetic sequences. Note: ∗ is excluded from average calculation.                                                         
+
+> Method Ex-O ∗Ex1 Ex1 sEx2 Rt CID-XYZ Avg RGB
+> MonoGS 39.555 1.335 -0.986 0.384 0.490 0.121 0.663 PMSP 2.365 0.081 0.069 0.138 0.099 0.074 0.095 0.093
+> O-SLM 36.070 0.008 0.021 0.355 0.004 0.006 0.012 0.068 RGBD
+> GASL -0.640 -0.987 0.846 8.844 0.157 2.295 MonoGS 20.999 0.845 -1.159 0.339 0.447 0.105 0.579
+> O-SLM 0.571 0.013 0.128 0.025 0.002 0.001 0.002 0.029
+
+Table 3. RMSE ATE (m) for RGB/RGBD Insta360 Pro sequences.                               
+
+> Method ID-Z Rt ID-X Ex1 Ex2 Avg RGB
+> MonoGS 0.028 0.439 0.109 0.582 0.394 0.310 PMSP 0.092 0.096 0.340 0.038 0.047 0.122
+> O-SLM 0.020 0.036 0.026 0.044 0.028 0.031 RGBD
+> O-SLM 0.020 0.037 0.129 0.052 0.038 0.055
+
+images, GASL in addition needs RGBD data, and PMSP only works on RGB input. 
+
+5.2. Quantitative Evaluation 
+
+Tracking: Detailed tracking results ( i.e ., RMSE ATE in meters) are reported in Tabs. 2 to 4, for all sequences in different scenes and setups in the created dataset (note that ODGS-SLAM is shortened in the tables to O-SLM , due to space). Further, the header rows indicate the respective se-quences, and averages are shown in the last columns. It can be observed that ODGS-SLAM manages to out-perform other methods in almost all of the sequences. For statistical evaluation of the results, first Shapiro-Wilk tests were carried out; data largely did not follow a nor-mal distribution, wherefore non-parametric tests were ap-plied. Kruskal-Wallis H tests indicated that there is a sig-nificant difference ( p < . 001 ) between the methods for the cases RGB synthetic ( χ2(2) = 45 .77 ), RGB Insta360 Pro ( χ2(2) = 24 .21 ), and RGBD synthetic ( χ2(2) =38 .91 ). Post-Hoc Dunn’s tests, with Bonferroni corrected alpha of 0.017 , indicated statistically significant improve-ment of ODGS-SLAM over the other methods. Similarly, a Mann-Whitney U test was performed to compare between ODGS-SLAM and PSMP for the Insta360 X4 sequences. The results indicated a significant difference, U = 135 ,
+
+p < . 000001 , with ODGS-SLAM having significantly lower RMSE compared to PSMP. Note that the outdoor scene (Ex-O) was excluded from statistical test since only ODGS-SLAM with RGBD and PMSP with RGB successfully track the full sequence. 
+
+Mapping: In the mapping evaluation, all 3DGS-based 
+
+Table 4. RMSE ATE (m) for Insta360 X4 sequences, separated for direct and extension mount.                          
+
+> Method ID-Z ID-XZ Rt Ex Avg Direct mount
+> PMSP 0.086 0.090 0.054 0.043 0.068
+> O-SLM 0.042 0.008 0.037 0.042 0.032 Extension mount
+> PMSP 0.176 0.071 0.067 0.276 0.148
+> O-SLM 0.095 0.008 0.028 0.116 0.062
+
+SLAM methods were compared. The mean results grouped by the different scenarios are listed in Tab. 5. Note that PMSP was excluded, since it only outputs a dense point cloud. The maps were evaluated at the end of each se-quence, comparing all selected key frames with the result-ing renders at the same positions. Overall, ODGS-SLAM rendering performance is comparable to the other methods. 
+
+Memory usage: Finally, for all sequences, the CPU and GPU memory utilized by the front- and backend, and the tracking and mapping times were measured. Mean values for the different scenarios are reported in Tab. 6. 
+
+Table 5. Mean rendering results across different scenarios. Arrows indicate if lower or higher values are better.                                                                       
+
+> Scenario Method PSNR ↑SSIM ↑mSSIM ↑LPIPS ↓mLPIPS ↓
+> 360 Pro MonoGS 22.50 0.83 -0.34 -RGB O-SLM 24.35 0.67 0.83 0.42 0.22 360 Pro O-SLM 23.19 0.62 0.77 0.48 0.28 RGBD X4 (ext) O-SLM 23.98 0.75 0.82 0.32 0.19 RGB X4 (dt) O-SLM 22.08 0.59 0.77 0.45 0.23 RGB Synth. MonoGS 25.99 0.86 -0.32 -RGB O-SLM 28.45 0.89 -0.21 -Synth. GASL 32.36 0.96 -0.09 -RGBD MonoGS 27.65 0.87 -0.27 -
+> O-SLM 29.37 0.88 -0.22 -
+
+Ablation Study: To analyze the impact of the different modules on the overall system, an ablation study was per-formed. In particular, the constant movement, large depth masking, key frame (KF) removal, and latitude weighting were investigated, by disabling them one at a time. The first 750 frames of exploration one (Ex1) in the synthetic room scene was utilized as test sequence. The results shown in Tab. 7 indicate that without latitude weighting the system would be much more efficient, but the tracking performance is much worse without. Further, from the mean GPU mem-ory utilization, it can be seen, that the key frame removal is very efficient without much runtime overhead. 
+
+Parameter Study: Finally, to analyze the influence of different parameters on the system performance a parame-26120 Table 6. Mean performance metrics across different scenarios, with frontend (FE) and backend (BE). Lower is better.                                                                                       
+
+> Scenario Method FE RAM (MB) FE GPU (MB) BE RAM (MB) BE GPU (MB) Track time (ms) Map time (ms)
+> 360 Pro RGB MonoGS 1984.78 4544.1 1542.97 4555.7 299.9 871.7
+> PMSP ----43.0 -
+> O-SLM 1833.82 5358.4 1596.62 5414.0 1085.6 3051.2 360 Pro RGBD
+> O-SLM 1930.82 7296.7 1776.71 7508.6 1356.5 2489.6 X4 (ext) RGB PMSP ----58.9 -
+> O-SLM 1921.21 6910.0 1648.02 7025.8 1219.6 3131.9 X4 (dt) RGB PMSP ----56.8 -
+> O-SLM 1943.45 7788.2 1689.93 7953.0 1243.7 2843.8 Synth. RGB MonoGS 1985.73 4428.9 1532.01 4440.8 283.0 825.7
+> PMSP ----43.8 -
+> O-SLM 1910.49 6685.4 1644.15 6757.8 1274.5 3126.8 Synth. RGBD GASL ----709.8 2911.6 MonoGS 2487.49 5815.6 1774.10 5835.4 505.4 821.2
+> O-SLM 2030.25 10315.0 1864.31 10666.3 1709.0 2752.7
+
+Table 7. Results of the ablation runs.                                                                 
+
+> Metric Unit Control No const. mov. No depth mask No KF re-moval No lat. weight
+> FE RAM MB 2032.6 2018.1 2032.3 2318.4 2006.3
+> BE RAM MB 1811.5 1814.2 1837.7 2143.4 1781.8
+> FE GPU MB 7023.9 7398.5 8077.8 8072.9 6036.8
+> BE GPU MB 7906.8 8216.6 8942.7 8857.2 6676.8
+> Track time s1.532 1.596 1.672 1.540 1.412
+> Map time s2.495 2.591 2.807 2.543 2.260
+> RMSE ATE m0.007 0.006 0.028 0.007 0.030 PSNR ( ↑)db 27.84 27.48 26.55 28.99 28.33 SSIM ( ↑)/0.817 0.867 0.856 0.885 0.881 LPIPS ( ↓)/0.254 0.262 0.275 0.236 0.223
+
+ter study was setup. As key parameters, varying image size, point cloud sampling rate krun , tracking iterations it track ,and densification/tracking-convergence thresholds τdens and 
+
+ϵpose-conv were identified. The study was run in the synthetic room exploration sequence (Ex1). For RGBD input, reduc-ing the image size and increasing krun , τdens , and ϵpose-conv 
+
+achieved FPS 0.967 , tracking time 0.184 s , mapping time 
+
+0.902 s , RMSE ATE 0.032 m , PSNR 24 .65 , SSIM 0.809 ,and LPIPS 0.249 . Using the same parameters with RGB input, resulted in FPS 1.925 , tracking time 0.112 s , map-ping time 0.833 s , RMSE ATE 0.029 m , PSNR 25 .26 , SSIM 
+
+0.837 , and LPIPS 0.220 . The full study results are reported in the Supplementary (Sec. S6). 
+
+## 6. Discussion and Conclusion 
+
+This work introduces ODGS-SLAM, the first omnidirec-tional SLAM method using 3DGS for tracking and map-ping. It extends existing 3DGS-based SLAM approaches to panoramic RGB/RGBD input by integrating an omnidi-rectional 3DGS pipeline, closed-form gradients for camera pose optimization, lateral weighting to address equirectan-cular distortion, and a novel graph-based key frame removal strategy exploiting rotational invariance in omnidirectional imagery for memory footprint reduction. The system is evaluated and compared to two other 3DGS based SLAM methods and an omnidirectional fea-ture based SLAM using our newly generated dataset. The latter includes fisheye, perspective and panoramic image sequences, of real-world and rendered indoor and outdoor scenes. Additional results including trajectories, depth maps, and error visualizations are provided in the Supple-mentary. Results show that ODGS-SLAM achieves statistically significant better ATE RMSE scores, compared to all other methods, while reaching comparable mapping perfor-mances. Nevertheless, the main limitation of ODGS-SLAM is its tracking and mapping runtime, with overall track-ing times of over one second. This likely results from the larger input resolution and the additional processing over-head due to the equirectangular imaging. Nevertheless, the parameter study shows that ODGS-SLAM can reduce run-time at the cost of higher RMSE ATE. Even with this trade-off, the RMSE ATE remains about an order of magnitude lower than that of other 3DGS-SLAM methods while de-livering comparable rendering quality (see Tabs. 2 and 5). While longer computation times are a general concern with 3DGS based SLAM methods, this needs addressing in fu-ture work. Further, several methods faced difficulties with the outdoor scene. ODGS-SLAM RGB fails due to scale-drift; MonoGS struggles with rotation estimation (RGBD) or fails completely (RGB) and GASL runs out of memory (see in Fig. S9). In future, we intent to explore the perfor-mance in outdoor environments. One of our key contributions, the key frame removal, became necessary due to the large GPU memory require-ments. This is especially critical for our omnidirectional approach, where larger maps are created, covering more of the surroundings, than the other 3DGS-SLAM methods. We conclude, that ODGS-SLAM establishes a founda-tion for omnidirectional 3DGS-based SLAM, demonstrat-ing the benefits of full 360 ◦ sensing for tracking accuracy in dense neural SLAM systems. 
+
+## Acknowledgments 
+
+The authors acknowledge partial use of AI tools for code and scripts, primarily for evaluation of results. These tools were also employed for grammar/spelling corrections. Ad-ditionally, manual derivation of gradients was verified. Any output from AI systems was critically reviewed and vali-dated. 26121 References 
+
+[1] Basheer Al-Tawil, Thorsten Hempel, Ahmed Abdelrah-man, and Ayoub Al-Hamadi. A review of visual SLAM for robotics: evolution, properties, and future applications. 
+
+Frontiers in Robotics and AI , 11, 2024. 1 [2] Jiayang Bai, Letian Huang, Jie Guo, et al. 360-GS: Layout-guided Panoramic Gaussian Splatting For Indoor Roaming. In IEEE International Conference on 3D Vision (3DV) , pages 1042–1053, 2025. 2 [3] Tim Bailey and Hugh Durrant-Whyte. Simultaneous local-ization and mapping (SLAM): part II. IEEE Robotics & Au-tomation Magazine , 13(3):108–117, 2006. 2 [4] Josep Bosch, Klemen Istenio, Nuno Gracias, et al. Omnidi-rectional Multicamera Video Stitching Using Depth Maps. 
+
+IEEE Journal of Oceanic Engineering , 45(4):1337–1352, 2020. 2 [5] Cesar Cadena, Luca Carlone, Henry Carrillo, et al. Past, Present, and Future of Simultaneous Localization and Map-ping: Toward the Robust-Perception Age. IEEE Transac-tions on Robotics , 32(6):1309–1332, 2016. 2 [6] N. Carlevaris-Bianco, A. Ushani, and R. Eustice. University of Michigan North Campus Long-Term (NCLT) vision and LiDAR dataset. https://robots.engin.umich. edu/nclt/ , 2016. 6 [7] D. Caruso, J. Engel, and D. Cremers. Omni-LSD-SLAM dataset: Omnidirectional monocular SLAM sequences with ground truth. https://cvg.cit.tum.de/data/ datasets/omni-lsdslam , 2015. 6 [8] Jiaxi Deng, Yushen Wang, Haitao Meng, et al. OmniStereo: Real-time Omnidirectional Depth Estimation with Multiview Fisheye Cameras. In CVPR , pages 1003–1012, 2025. 2 [9] Hugh F. Durrant-Whyte and Tim Bailey. Simultaneous local-ization and mapping: part I. IEEE Robotics & Automation Magazine , 13(2):99–110, 2006. 2 [10] Giulio Fontana, Matteo Matteucci, and Domenico G. Sor-renti. Rawseeds: Building a Benchmarking Toolkit for Au-tonomous Robotics , pages 55–68. Springer, 2013. 6 [11] Jerome H. Friedman, Jon Louis Bentley, and Raphael Ari Finkel. An Algorithm for Finding Best Matches in Loga-rithmic Expected Time. ACM Transactions on Mathematical Software , 3(3):209–226, 1977. 5 [12] Kai Gu, Thomas Maugey, Sebastian Knorr, et al. Omni-NeRF: Neural Radiance Field from 360° Image Captures. In 
+
+ICME , pages 1–6, 2022. 2 [13] Zhen Hong, Bowen Wang, Haoran Duan, et al. SP-SLAM: Neural Real-Time Dense SLAM With Scene Priors. preprint arXiv:2501.06469 , 2025. 2 [14] Ching-Yu Hsu, Cheng Sun, and Hwann-Tzong Chen. Mov-ing in a 360 World: Synthesizing Panoramic Parallaxes from a Single Panorama. preprint arXiv:2106.10859 , 2021. 2 [15] Huajian Huang, Longwei Li, Hui Cheng, and Sai-Kit Ye-ung. Photo-SLAM: Real-Time Simultaneous Localization and Photorealistic Mapping for Monocular, Stereo, and RGB-D Cameras. In CVPR , pages 21584–21593, 2024. 1 [16] Shunping Ji, Zijie Qin, Jie Shan, et al. Panoramic SLAM from a multiple fisheye camera rig. ISPRS Journal of Pho-togrammetry and Remote Sensing , 159:169–183, 2020. 1, 2[17] Hao Jiang, Rui Xu, Mingdao Tan, et al. RomniStereo: Recur-rent Omnidirectional Stereo Matching. IEEE Robotics and Automation Letters , 9(3):2458–2465, 2024. 2 [18] Mohammad Mahdi Johari, Camilla Carta, and Franc ¸ois Fleuret. ESLAM: Efficient Dense SLAM System Based on Hybrid Representation of Signed Distance Fields. CVPR ,pages 17408–17419, 2023. 2 [19] Iman Abaspur Kazerouni, Luke Fitzgerald, Gerard Dooly, et al. A survey of state-of-the-art on visual SLAM. Expert Syst. Appl. , 205:117734, 2022. 2 [20] Nikhil Keetha, Jay Karhade, Krishna Murthy Jatavallabhula, Gengshan Yang, Sebastian Scherer, Deva Ramanan, and Jonathon Luiten. SplaTAM: Splat, Track & Map 3D Gaus-sians for Dense RGB-D SLAM. In CVPR , pages 21357– 21366, 2024. 1 [21] Bernhard Kerbl, Georgios Kopanas, Thomas Leimkuehler, and George Drettakis. 3D Gaussian Splatting for Real-Time Radiance Field Rendering. ACM TOG , 42(4):1–14, 2023. 1, 2, 3 [22] Suyoung Lee, Jaeyoung Chung, Jaeyoo Huh, and Ky-oung Mu Lee. ODGS: 3D Scene Reconstruction from Omni-directional Images with 3D Gaussian Splattings. In NeurIPS ,pages 57050–57075, 2024. 1, 2, 3 [23] Feng Li, Rui Wang, and Cheng Bai. MCOO-SLAM: Multi-Camera Omnidirectional Object-level SLAM for Robust Lo-calization. arXiv preprint arXiv:2506.15402 , 2025. 1, 2 [24] Heng Li, Xiaodong Gu, Weihao Yuan, et al. Dense RGB SLAM with Neural Implicit Maps. In ICLR , 2023. 2 [25] Longwei Li, Huajian Huang, Sai-Kit Yeung, and Hui Cheng. OmniGS: Fast Radiance Field Reconstruction Using Omni-directional Gaussian Splatting. In IEEE/CVF Winter Con-ference on Applications of Computer Vision (WACV) , pages 2260–2268, 2025. 2 [26] Mingrui Li, Shuhong Liu, Tianchen Deng, et al. DenseSplat: Densifying Gaussian Splatting SLAM with Neural Radiance Prior. preprint arXiv:2502.09111 , 2025. 2 [27] Yuyan Li, Zhixin Yan, Ye Duan, et al. PanoDepth: A Two-Stage Approach for Monocular Omnidirectional Depth Esti-mation. arXiv preprint arXiv:2202.01323 , 2022. 2 [28] Andr´ ea Macario Barros, Maugan Michel, Yoann Moline, Gwenol´ e Corre, and Fr´ ed´ erick Carrel. A Comprehensive Survey of Visual SLAM Algorithms. Robotics , 11(1), 2022. 2[29] Hidenobu Matsuki et al. Gaussian Splatting SLAM. In 
+
+CVPR , pages 18039–18048, 2024. 1, 2, 3, 5 [30] Ben Mildenhall, Pratul P. Srinivasan, Matthew Tancik, Jonathan T. Barron, Ravi Ramamoorthi, and Ren Ng. NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis. Communications of the ACM , 65(1):99–106, 2021. 1, 2 [31] Saad Mokssit, Daniel Bonilla Licea, Bassma Guermah, and Mounir Ghogho. Deep Learning Techniques for Visual SLAM: A Survey. IEEE Access , 11:20026–20050, 2023. 1, 226122 [32] Franc ¸ois Rameau, Jinsun Park, Oleksandr Bailo, et al. MC-Calib: A generic and robust calibration toolbox for multi-camera systems. Computer Vision and Image Understand-ing , 217:103353, 2022. 6 [33] Konstantinos Rematas, Andrew Liu, Pratul P. Srinivasan, et al. Urban Radiance Fields. In CVPR , pages 12922–12932, 2022. 2 [34] Ali Rida Sahili, Saifeldin Hassan, Saber Muawiyah Sakhrieh, et al. A Survey of Visual SLAM Methods. IEEE Access , 11:139643–139677, 2023. 2 [35] Hochang Seok and Jongwoo Lim. ROVO: Robust Omni-directional Visual Odometry for Wide-baseline Wide-FOV Camera Systems. In IEEE Int. Conf. Robot. Autom. (ICRA) ,pages 6344–6350, 2019. 2 [36] Xingdong Sheng, Shijie Mao, Yichao Yan, and Xiaokang Yang. Review on SLAM algorithms for Augmented Real-ity. Displays , 84:102806, 2024. 1 [37] Randall C. Smith and Peter Cheeseman. On the Representa-tion and Estimation of Spatial Uncertainty. The International Journal of Robotics Research , 5(4):56–68, 1986. 2 [38] Julian Straub, Thomas Whelan, Lingni Ma, et al. The Replica Dataset: A Digital Replica of Indoor Spaces. 
+
+preprint arXiv:1906.05797 , 2019. 6 [39] Jrgen Sturm, Nikolas Engelhard, Felix Endres, et al. Abenchmark for the evaluation of RGB-D SLAM systems. In 2012 IEEE/RSJ International Conference on Intelligent Robots and Systems , pages 573–580. IEEE, 2012. 6 [40] Xiaojie Su, Shimin Liu, and Rui Li. Omnidirectional Depth Estimation With Hierarchical Deep Network for Multi-Fisheye Navigation Systems. IEEE Trans. on Intelligent Transportation Systems , 24(12):13756–13767, 2023. 2 [41] Edgar Sucar, Shikun Liu, Joseph Ortiz, et al. iMAP: Implicit Mapping and Positioning in Real-Time. ICCV , pages 6209– 6218, 2021. 1, 2 [42] Yule Sun, Ang Lu, and Lu Yu. Weighted-to-Spherically-Uniform Quality Evaluation for Omnidirectional Video. 
+
+IEEE Sign. Process. Letters , pages 1408–1412, 2017. 4 [43] Hartmut Surmann, Marc Thurow, and Dominik Slomma. PatchMatch-Stereo-Panorama, a fast dense reconstruction from 360° video images. IEEE International Symposium on Safety, Security, and Rescue Robotics (SSRR) , pages 366– 372, 2022. 6 [44] Takafumi Taketomi, Hideaki Uchiyama, and Sei Ikeda. Vi-sual SLAM algorithms: a survey from 2010 to 2016. IPSJ Trans. Comput. Vis. Appl. , 9:16, 2017. 2 [45] Flavio Della Tommasa. Italian Flat. https : / / www.malapixel.com/mal-house.html , accessed: 31.03.2025. 6 [46] Fabio Tosi, Youmin Zhang, Ziren Gong, Erik Sandstr¨ om, Stefano Mattoccia, Martin R. Oswald, and Matteo Poggi. How NeRFs and 3D Gaussian Splatting are Reshaping SLAM: A Survey, 2024. 1 [47] Steffen Urban and Stefan Hinz. MultiCol-SLAM - A modular real-time multi-camera SLAM system. CoRR ,abs/1610.07336, 2016. 2 [48] Hengyi Wang, Jingwen Wang, and Lourdes Agapito. Co-SLAM: Joint Coordinate and Sparse Parametric Encodings for Neural Real-Time SLAM. CVPR , pages 13293–13302, 2023. 2 [49] Kailing Wang, Chen Yang, Yuehao Wang, et al. En-doGSLAM: Real-Time Dense Reconstruction and Tracking in Endoscopic Surgeries using Gaussian Splatting. preprint arXiv:2403.15124 , 2024. 2 [50] Senbo Wang, Jiguang Yue, Yanchao Dong, et al. Real-time Omnidirectional Visual SLAM with Semi-Dense Map-ping. In IEEE Intelligent Vehicles Symposium, IV, Changshu, Suzhou, China , pages 695–700, 2018. 2 [51] Zhou Wang, A.C. Bovik, H.R. Sheikh, and E.P. Simoncelli. Image quality assessment: from error visibility to structural similarity. IEEE TIP , 13(4):600–612, 2004. 6 [52] Changhee Won, Jongbin Ryu, and Jongwoo Lim. Om-niMVS: End-to-End Learning for Omnidirectional Stereo Matching. In ICCV . arXiv, 2019. 2 [53] Changhee Won, Jongbin Ryu, and Jongwoo Lim. End-to-End Learning for Omnidirectional Stereo Matching With Uncertainty Prior. IEEE TPAMI , 43(11):3850–3862, 2021. 2[54] Changhee Won et al. OmniSLAM: Omnidirectional Local-ization and Dense Mapping for Wide-baseline Multi-camera Systems. In IEEE Int. Conf. Robot. Autom. (ICRA) , pages 559–566, 2020. 1, 2 [55] Chi Yan, Delin Qu, Dan Xu, Bin Zhao, Zhigang Wang, Dong Wang, and Xuelong Li. GS-SLAM: Dense Visual SLAM with 3D Gaussian Splatting. In CVPR , pages 19595–19604, 2024. 1, 2, 4, 6 [56] Xingrui Yang, Hai Li, Hongjia Zhai, et al. Vox-Fusion: Dense Tracking and Mapping with Voxel-based Neural Im-plicit Representation. IEEE Int. Symp. on Mixed and Aug-mented Reality (ISMAR) , pages 499–507, 2022. 2 [57] Vladimir Yugay, Theo Gevers, and Martin R. Oswald. MAGiC-SLAM: Multi-Agent Gaussian Globally Consistent SLAM. arXiv preprint arXiv:2411.16785 , 2024. 2 [58] Vladimir Yugay, Yue Li, Theo Gevers, and Martin R. Os-wald. Gaussian-SLAM: Photo-realistic Dense SLAM with Gaussian Splatting, 2024. 1, 2, 6 [59] Richard Zhang, Phillip Isola, Alexei A. Efros, Eli Shecht-man, and Oliver Wang. The Unreasonable Effectiveness of Deep Features as a Perceptual Metric. In CVPR , pages 586– 595. IEEE, 2018. 6 [60] Youmin Zhang, Fabio Tosi, Stefano Mattoccia, et al. GO-SLAM: Global Optimization for Consistent 3D Instant Re-construction. ICCV , pages 3704–3714, 2023. 2 [61] Zichao Zhang et al. Benefit of large field-of-view cameras for visual odometry. In IEEE Int. Conf. Robot. Autom. (ICRA) ,pages 801–808, 2016. 6 [62] Zihan Zhu, Songyou Peng, Viktor Larsson, et al. NICE-SLAM: Neural Implicit Scalable Encoding for SLAM. In 
+
+CVPR , pages 12776–12786, 2022. 2 [63] Zihan Zhu, Songyou Peng, Viktor Larsson, et al. NICER-SLAM: Neural Implicit Scene Encoding for RGB SLAM. 
+
+IEEE International Conference on 3D Vision (3DV) , pages 42–52, 2024. 2 [64] Nikolaos Zioulis, Antonis Karakottas, Dimitrios Zarpalas, et al. OmniDepth: Dense Depth Estimation for Indoors Spherical Panoramas. In ECCV . arXiv, 2018. 2 26123

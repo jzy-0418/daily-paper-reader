@@ -1,0 +1,323 @@
+Title: SDGS: Spatial Difference Guided Gaussian Splatting for Simultaneous Localization and 3D Reconstruction
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Tian_SDGS_Spatial_Difference_Guided_Gaussian_Splatting_for_Simultaneous_Localization_and_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:46:45 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# SDGS: Spatial Difference Guided Gaussian Splatting for Simultaneous Localization and 3D Reconstruction 
+
+## Yijian Tian Mingtao Ou Zijian Pan Xinglong Ji ∗
+
+## Center for Brain-Inspired Computing Research (CBICR), Department of Precision Instrument, Tsinghua University 
+
+## Abstract 
+
+3D Gaussian Splatting (3DGS) pioneers explicit scene rep-resentation, enabling photorealistic, real-time 3D recon-struction. Conventional pipelines require precomputed camera poses for Gaussian parameter optimization, which introduces latency between perception and reconstruction. Recent works have adapted 3DGS to online settings with-out pose priors. However, these approaches often suffer from high computational costs and are vulnerable to low-quality image inputs. We propose a sparse, edge-guided re-construction strategy that simultaneously estimates 6-DoF camera poses by aligning rendered 3D edges with input 2D edges, achieving about 2× faster per-iteration pose opti-mization than existing methods. Leveraging a state-of-the-art dual-channel vision sensor that generates blur-less and high-frame-rate spatial difference outputs, our method pro-duces accurate and detailed geometric reconstructions in challenging conditions. Crucially, it maintains robust track-ing and reconstruction under extreme high-speed motion where existing RGB-based approaches fail. Furthermore, we integrate dense reconstruction with a spatial difference guided deblurring method to address motion blur caused by fast movement. It is worth noting that our method is also compatible with traditional RGB cameras, while maintain-ing competitive tracking accuracy. 
+
+## 1. Introduction 
+
+3D Gaussian Splatting (3DGS) [9] has emerged as an ef-ficient and expressive representation for photorealistic 3D scene reconstruction. With growing demands in AR/VR, robotics, and autonomous driving, achieving real-time, re-alistic 3D scene reconstruction with limited computational resources has become a central challenge. However, the original 3DGS pipeline operates offline and depends on Structure-from-Motion (SfM) to provide precomputed cam-
+
+> Email: yijian00@outlook.com (Yijian Tian)
+> ∗Corresponding author. Email: xinglongji@mail.tsinghua.edu.cn
+> Figure 1. Differential rasterization and reconstructed sparse map: elongated Gaussians are used as an efficient primitive to represent scene geometry and to perform camera pose estimation.
+
+era poses, which hinders its applicability in real-time, online systems. Recent works have explored pose-free 3DGS for simul-taneous localization and 3D Gaussian scene reconstruc-tion. Notably, the offline 3D reconstruction pipeline re-quires carefully selected high-quality images to support high-precision pose estimation and optimization. In con-trast, online systems must process input in real-time and can hardly control the quality of the incoming image stream. As a result, they need to handle non-ideal characteristics caused by motion and environmental disturbances, such as illumi-nation change and motion blur. This makes it challenging for the system to achieve both efficiency and robustness in real world, making it difficult to balance reconstruction ac-curacy and speed. This is fundamentally due to the inher-ent limitations of traditional imaging mechanisms of vision sensors and their dense descriptors. Recently, hybrid pixel image sensors [10, 22] have pro-vided new opportunities to address these issues. These sen-sors embed differential pixels within the traditional CMOS image sensor architecture, enabling the simultaneous acqui-sition of low-frame-rate image intensity information (for texture and brightness) and high-frame-rate, sparse differ-ential information (for geometric feature description). Ad-ditionally, they achieve precise synchronization and spatial alignment of these two types of information, thereby en-suring high-fidelity online 3D reconstruction under extreme This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 4860 Figure 2. Our approach follows a ”sketch-then-paint” paradigm. Similar to drawing the outline before adding colors, we first generate a discrete outline (skeleton) for efficient and robust camera tracking, then add color to the map when the current camera pose is stable. This two-stage design separates coarse mapping for agile tracking with scene understanding and fine mapping for dense reconstruction. And it is naturally coherent with hybrid pixel sensors’ complementary pathway design. 
+
+sensing conditions. In this paper, we propose an online 3DGS method based on sparse edge descriptors for simultaneous 6-DoF camera pose estimation and 3D reconstruction. Edge information, serving as an efficient geometric representation, can be ob-tained directly from differential channels of hybrid pixel sensors or extracted by calculating the offset gradient in RGB images. Compared to traditional point-based descrip-tors, edge features are more amenable to approximation by elongated Gaussian ellipsoids and provide stronger struc-tural cues, thereby supporting more efficient feature track-ing through edge alignment and sparse mapping (as illus-trated in Fig. 1). Moreover, our method substantially re-duces the resource overhead required for representing key geometries relative to fully dense approaches. We esti-mate camera poses by aligning the rendered sparse edge map with the input edge image using a distance transform. This alignment is optimized via an analytic Jacobian on the Lie group of camera poses during 3DGS training process. Such a DT-based formulation exhibits greater robustness against un-reconstructed regions compared to direct pho-tometric optimization. Once stable camera poses are ob-tained, the current view is leveraged for dense map recon-struction, as briefly outlined in Fig. 2. In this process, edge features act as structural priors to guide the initialization: larger Gaussians are assigned to regions distant from edges, while smaller Gaussians are allocated near edges. This cor-respondence between spatial resolution and local frequency leads to a more efficient initialization strategy. Furthermore, when deployed on a stereo vision system integrated with hy-brid pixel sensors [22], our approach achieves robust cam-era pose estimation and high-fidelity 3D reconstruction that are resilient to motion blur. Our main contributions are summarized as follows: • We introduce a sparse edge descriptor using Gaussian el-lipsoids as 3D representation, providing clear geometric cues while remaining computationally efficient. • We develop an online framework using sparse edges for simultaneous 6-DoF camera pose estimation and 3D re-construction, which achieves superior real-time perfor-mance compared to existing Gaussian-based methods. • We validate the practicality of our approach on a stereo vision system based on hybrid pixel sensors, demonstrat-ing high-fidelity, photorealistic reconstruction under real-world conditions, even from motion-blurred inputs. 
+
+## 2. Related Work 
+
+Offline 3D Gaussian Splatting 3DGS has enabled fast optimization and real-time rendering for novel view synthe-sis. Most existing methods, however, rely on known camera poses, typically obtained from SfM pipelines [13, 14, 17], or obtained from feed-forward pose predictors [18]. Given fixed poses, these approaches generate Gaussians based on 3D point clouds and jointly optimize Gaussian parameters’ positions, colors, and covariances to achieve photorealistic reconstruction. However, these methods heavily depend on global batch optimization and precomputed camera poses, which limits their applicability to dynamic or real-time sce-narios. Without incremental updates or pose refinement, offline 3DGS cannot handle streaming data or pose drift. Consequently, they are unsuitable for real-time 3D recon-struction tasks where both geometry and camera trajectory must be estimated simultaneously. 
+
+Online Gaussian Splatting SLAM To enable real-time applications, recent works have attempted to integrate 6-DoF camera pose estimation with 3DGS-based mapping into online GS-SLAM frameworks. These approaches gen-erally fall into two categories, each with notable limita-tions: (1) Systems combining traditional SLAM modules with 3DGS to form a hybrid framework, which require in-troducing additional descriptors beyond Gaussians, leading to misaligned optimization objectives between tracking and mapping. For example, [6, 19] combines ORB-SLAM [2] and 3DGS, while [4] uses an ICP-based SLAM system for camera pose estimation. Although these methods are effi-cient and robust in tracking, Gaussians are decoupled from the tracking pipeline, which weakens the joint optimization of poses and Gaussians and ultimately limits reconstruction fidelity and temporal consistency; (2) Pure 3DGS systems 4861 that rely solely on Gaussian optimization for both tracking and mapping [8, 12, 21, 23]. Most of them perform tracking by minimizing photometric loss on dense pixels and using a large number of Gaussian points for pose backpropagation, which tends to suffer from high computational and memory demands, impairing real-time performance. Recent research has brought event cameras into Gaus-sian splatting in online settings. [7] performs incremental, pose-free tracking and mapping from a single event cam-era, but supervise only image brightness from events and thus cannot recover high-fidelity RGB appearance without auxiliary RGB signals or priors. In parallel, [3] fuses events with RGB-D and models intra-exposure motion to render blur-aware images and event maps for joint tracking and mapping, but its cross-modal fusion and exposure-time re-sponse modeling raise computational cost and demand pre-cise calibration and synchronization, making runtime and stability sensitive to these assumptions. How to balance between robust tracking, representation efficiency and high-fidelity appearance remains open. Our method addresses this by aligning spatial difference derived edges in a sparse Gaussian map for pose estimation and ge-ometric representation, and by supervising appearance with complementary cues from a hybrid pixel vision sensor, re-taining robustness under fast motion while recovering high-fidelity scenes. 
+
+## 3. Method 
+
+3.1. Descriptor 
+
+3.1.1. Sparse Edge Descriptor 
+
+We use sparse edges as the core descriptor for alignment and mapping. Edges provide strong cues for object struc-ture and geometry, and can be obtained from a variety of sources, ranging from simple image gradients to classical or learning-based edge detectors, as well as differential/hybrid sensors via temporal or spatial differences (e.g., event accu-mulation images). In this work, we adopt a first-order spatial difference (SD) as our edge descriptor, which can be efficiently com-puted by the following operator: 
+
+ˆSD (x) = I(x) − I(x + s), x, s ∈ Z2, (1) where I(x) denotes the image intensity at pixel location x,and s is an integer-valued shift vector in 2D space. SD can be obtained either from conventional RGB frames or from differential/hybrid sensors [1, 10, 22], mak-ing it a sparse yet robust edge descriptor for fast-motion or high dynamic range (HDR) scenarios (see Fig. 3b). To obtain sparse edge information, we apply a threshold-ing operation on the SD magnitude. Only responses larger than a predefined threshold τ are preserved, and the bina- 
+
+> (a) Hybrid pixel layout, which offers color and high-frame-rate spatial dif-ference in one sensor.
+> (b) RGB and spatial difference comparison under high dynamic range and fast motion scene.
+> Figure 3. (a) Hybrid pixel layout, which offers color and high-frame-rate spatial difference in one sensor. (b) RGB and spatial difference comparison under high dynamic range and fast motion scene.
+
+rized SD image is defined as 
+
+ISD (x) = 
+
+(
+
++1 , | ˆSD (x)| > τ, 
+
+0, | ˆSD (x)| ≤ τ.  (2) The non-zero entries of ISD thus provide a sparse yet infor-mative edge descriptor in image space. 
+
+3.1.2. Edge-aligned 3D Gaussian Representation 
+
+We represent these sparse edges in 3D via anisotropic Gaus-sian primitives. Our representation builds upon 3D Gaus-sian splatting, which uses spherical-harmonics (SH) coeffi-cients to model view-dependent color. Given a set of Gaus-sians intersecting pixel p, sorted from near to far as N (p),the final color is rendered as 
+
+Cp = X 
+
+> i∈N (p)
+
+ci αi
+
+Y
+
+> j<i
+
+ 1 − αj
+
+ , (3) where ci and αi denote the color and opacity of Gaussian i,respectively. Each 3D Gaussian is parameterized by mean and covari-ance that describe its position, orientation, and scale. The projection from world to image space is approximated as 
+
+μI = π TCW · μW
+
+, ΣI = J W ΣW W ⊤J⊤, (4) 4862 Figure 4. SDGS overview: our approach uses high-frame-rate SD inputs to optimize a sparse Gaussian map and performs camera pose estimation via edge alignment. With the estimated poses, we then promote keyframes for dense RGB reconstruction using SD-guided initialization and optimization.  
+
+> (a) Binarized SD (b) Euclidean DT
+> Figure 5. (a) Binary SD image. (b) Euclidean distance transform (in pixels); warmer colors indicate larger distance to the nearest edge, cooler colors indicate smaller distance.
+
+where μ is the center of a Gaussian and Σ is its covariance. 
+
+TCW is the world-to-camera transform, π is the projection operation with its linearized Jacobian J, and W denotes the rotation from the Gaussian coordinate frame to the camera frame. The world-space covariance is given by 
+
+ΣW = R S S R ⊤, (5) where R ∈ SO (3) sets the principal axes, and S =diag( σx, σ y , σ z ) contains standard deviations for scale. In our design, these Gaussians are deliberately made elongated in 3D, such that their 2D projections ΣI natu-rally align with and cover local edge structures indicated by the sparse SD descriptor (see Fig. 1). This provides a com-pact and geometrically meaningful 3D edge representation of the scene. Since we only use these Gaussians to provide geometric support, their SH coefficients are kept fixed and are not optimized during training. The linearization error is controlled via the Gaussian densification to constrain their scales, while alternative approaches to mitigating this error, such as those proposed in [5, 20], remain worth exploring. 
+
+3.2. Camera Pose Estimation 
+
+3.2.1. Distance Transform 
+
+The distance transform (DT) assigns to each pixel x its dis-tance to the nearest foreground pixel in non-zero set S from SD images: 
+
+DT (x) = min  
+
+> v∈S
+
+d(x, v), x, v ∈ Z2, (6) where  d(x, v) is the Euclidean distance in the image plane. DT converts a sparse geometric set into a continuous “po-tential field” (see Fig. 5), enabling correspondence-free alignment by minimizing DT values at rendered pixels so that predictions are pulled onto the measured edge geome-try. 
+
+3.2.2. Tracking 
+
+We estimate the camera pose by aligning the rendered SD prediction of the sparse 3D map to the observed SD geome-try with a DT-weighted objective. Let  I(GSD , T CW ) denote the SD image rendered from the current SD Gaussians un-der pose  TCW  . We minimize 
+
+Ltracking = I(GSD , T CW ) ⊙ DT (ISD ) 1, (7) so that each rendered positive response is penalized by its Euclidean distance to the closest observed SD edge, effec-tively performing image-space edge alignment. 
+
+Pose Optimization and Updates. We use analytic Jaco-bians on  se (3)  and update the pose in  SE (3)  via the expo-nential map like in [12]. Let  μC be the camera-frame Gaus-sian center and  μI = π(μC ) its projection. Using the chain rule, where  D/DT CW  denotes the manifold derivative with respect to  TCW ∈ SE (3) ,
+
+∂μ I
+
+∂T CW 
+
+= ∂μ I
+
+∂μ C
+
+Dμ C
+
+DT CW 
+
+,∂ΣI
+
+∂T CW 
+
+= ∂ΣI
+
+∂J ∂J ∂μ C
+
+Dμ C
+
+DT CW 
+
++ ∂ΣI
+
+∂W DW DT CW 
+
+.
+
+(8) We optimize the pose with the Adam optimizer for stability on sparse edges, and report Gauss–Newton/LM as an exper-imental alternative. 4863 Multi-scale Optimization. To improve the system’s con-vergence ability, we adopt a coarse-to-fine image pyramid. At each level, the SD observation is downsampled and its distance transform is computed once; we then directly ren-der  I(GSD , T CW ) at the downsampled resolution for pose optimization. At each pyramid level we stop when the pose increment falls below a threshold or a maximum number of iterations is reached. 
+
+Gaussian Visibility. Because our sparse map is built from edges, it may contain Gaussians that are geometrically cor-rect yet undesirable from the current viewpoint (e.g., edges reconstructed only from other views). To prevent such occluded or non-contributing Gaussians from corrupting alignment, we apply a visibility and co-visibility filter be-fore tracking. A Gaussian is marked as visible in the current view if its center falls within the observed depth range and has a non-negligible opacity contribution. For co-visibility, we further require that its projection lies inside a high-confidence SD region of recent keyframes (within a dilated SD). 
+
+Stereo Edge Depth Estimation. We use a stereo hy-brid pixel sensor setup to obtain sparse, robust depth on SD edges. While classical stereo matching methods can produce dense disparity on textured RGB frames, their window-based matching costs degrade under extreme blur or on binary/sparse edge maps, yielding flat cost volumes and unstable aggregation. Instead, we run a pyramidal Lu-cas–Kanade (LK) [11] search constrained along the epipo-lar line, which exploits the high information content of SD edges and yields sub-pixel matches. The resulting horizon-tal displacement dx is taken as the stereo disparity and con-verted to depth. 
+
+3.3. Sparse Mapping 
+
+3.3.1. SD Keyframe Keyframe management. To further maintain the global optimization, we adopt a sliding-window strategy. When a frame’s translation is beyond a threshold or the intersection over union (IoU) of visible Gaussians falls below a certain boundary, a SD keyframe is then selected to join the sliding window. 
+
+SD Gaussian Insertion. We subsample edge pixels from the SD image when adding new Gaussians to the map and initialize their main axis along its tangent orientation. To make effective use of the already reconstructed map, we will render the current map and compare it to the target ISD 
+
+to be added, only uncovered areas will be taken into account for new Gaussians insertion. 
+
+Active SD Gaussians. During sparse map optimization, SD inputs lack the ability to see through occluded regions, which will cause the mapping to fill the transparent part and a simple non-edge mask will leave large unsupervised areas, reducing sparsity and degrading geometric fidelity. To ad-dress this contradiction between sparse map and SD input, we then mark all visible Gaussians in the sliding window as active Gaussians  GA, and only these Gaussians will be in-volved in the mapping process. With a regular opacity reset strategy, Gaussians that have never been marked as active will receive no supervision after reset and are pruned from the map as zero contribution Gaussians. 
+
+3.3.2. SD Loss 
+
+In reconstruction scenarios, photometric consistency alone is insufficient; the position and shape of primitives must also remain geometrically meaningful. To discourage view-specific overfitting and degenerate elongation, we impose a semi–isotropic regularization that prevents Gaussians from stretching to ill-conditioned scales along the view direction. To keep Gaussians semi–isotropic, we only force the closest pair of axes to coincide, without collapsing all three. For Gaussian i with scales σi = ( σi,x , σ i,y , σ i,z ), define 
+
+Lsemi-iso = X
+
+> i∈G A
+
+min  |σi,x − σi,y |,
+
+|σi,x − σi,z |,
+
+|σi,y − σi,z |,
+
+(9) which is permutation-invariant and preserves one free axis to model the edge direction. For SD photometric mapping, we use the loss defined as follows: 
+
+Lsd = I(GA, T CW ) − ISD 1, (10) The final loss is then: 
+
+L = λsd Lsd + λsi Lsemi-iso . (11) 
+
+3.4. Information Guidance for Dense Mapping 
+
+3.4.1. RGB Keyframe Promotion 
+
+With poses from sparse SD, we exploit dense RGB map-ping. We consider a local camera pose to be stable if a number of SD keyframes is past and we promote a local SD keyframe into RGB keyframe if current SD frame can match a RGB image within a temporal tolerance. For RGB Gaus-sian Insertion, we reuse the precomputed distance transform to initialize RGB Gaussians in a frequency-aware man-ner: pixels with large DT receive larger, smoother Gaus-sians, while small DT regions receive smaller Gaussians near edges. Colors are initialized from the sampled pixels. 
+
+3.4.2. SD-guided Mutually Exclusive RGB Supervision 
+
+Leveraging hardware SD signals, we use SD as a prior to mitigate defocus and motion blur in RGB sequences. Ex-ploiting the ability of Gaussian primitives to translate in space and cover multiple pixels, we supervise the clean RGB Gaussians with two mutually exclusive cues: (i) SD on strong-gradient regions, and (ii) RGB photomet-ric consistency on the complementary pixels. This re-moves supervision ambiguity between sharp gradients and 4864 Figure 6. Mutually exclusive supervision. Note that it is shown in the rendered image and distorted into sensor domain as in Fig. 3a, each RGB pixel directly represents 3-channel color after bilinear interpolation instead of hardware-like Bayer array. 
+
+blurred RGB observations. In this way, sharp structures are constrained by SD, while color is propagated from nearby RGB-supervised regions, yielding sharper edges from blurred inputs. With the rendered RGB image (full resolution to avoid aliasing), we obtain a distorted intensity Yd =q 13 (R2 
+
+> d
+
++ G2 
+
+> d
+
++ B2 
+
+> d
+
+). We then apply 2×2 average pooling to form a H 
+
+> 2
+
+× W 
+
+> 2
+
+grid, and construct a chessboard-sampled grid as in Fig. 6. We then calculate predicted SD rendering and compare them with the input SD sequence. We gate pixel pairs whose input SD has strong responses with valid masks MSD . So the SD gate is defined as: 
+
+MSD = 1{| ˆSD | ≥ τ }. (12) Each selected SD pair mask includes both pixels used to compute its spatial difference. The mask is applied at the original RGB image resolution. On the chessboard-sampled grid C(Yd), the SD prediction is defined as 
+
+SD render (u) = C(Yd)( u) − C (Yd)( u + s), (13) here s ∈ Z2 is an integer-valued 2D shift defined by hard-ware. The SD loss is 
+
+Lrgb sd =  Qb,θ (k·SD render ) − ˆSD  ⊙ MSD 1, (14) where Qb,θ (·) is the hardware-consistent quantizer with ADC bit precision b and dead-zone threshold θ; we use a straight-through estimator (STE) for rounding in backprop-agation. The scalar k linearly aligns the scale across hybrid pixel types and can be pre-calibrated or learned. The RGB gate is the complement MRGB = 1 − MSD and RGB loss is defined as: 
+
+Lrgb =  I(GRGB , T CW ) − IRGB 
+
+ ⊙ MRGB 1. (15) For the total dense RGB mapping objective, our mutually exclusive training minimizes: 
+
+L = λrgb sd Lrgb sd + λrgb Lrgb . (16) 
+
+## 4. Experiment 
+
+4.1. Experiment Setup 
+
+In this section, we introduce the datasets, system setup and evaluation metrics that are used to evaluate our method’s performance. 
+
+4.1.1. System Setup 
+
+All experiments are conducted on an NVIDIA RTX 5880 Ada (48 GB) GPU and an AMD Ryzen Threadripper PRO 5975WX (32 cores) CPU. We separate tracking and mapping into two independent subprocesses running asyn-chronously. The tracking process estimates the camera pose for each frame, while the mapping process jointly optimizes the SD and RGB Gaussians within a sliding keyframe win-dow. In the back-end, SD Gaussians are updated at a high frequency to maintain the sparse map for tracking and cap-ture structural changes, whereas RGB Gaussians are opti-mized at a low frequency. Our self-recorded dataset is captured with a hybrid pixel camera Tianmouc [22] in a stereo configuration. Each cam-era integrates a hybrid global-shutter RGB sensor and a dif-ferential (SD) sensing channel in Fig. 3a layout. The RGB stream is recorded at 30 FPS, while the differential output is synchronously recorded at 757 FPS with a dynamic range over 100 dB. 
+
+4.1.2. Datasets 
+
+We evaluate our method on three datasets to verify both the robustness and generalization ability: 
+
+SD-Replica Datasets. To analyze our method under con-trollable settings, we construct a SD-Replica dataset by sim-ulating the hybrid pixel camera’s sampling process on the Replica [15] scenes. Specifically, we apply depth-aware motion blur along the camera trajectory to the RGB se-quence and generate SD data that mimics the hybrid pixel sensor’s hardware characteristics. The simulated SD signal is 8-bit polarized and quantized. 
+
+Stereo-Tianmouc Dataset. We then validate our system on our self-recorded stereo-Tianmouc dataset. The dataset contains three sequences under slow, fast, and extreme mo-tion speeds. As the camera motion accelerates, severe mo-tion blur is introduced into the RGB images, which poses a significant challenge for traditional tracking algorithms. 
+
+TUM RGB-D. We also test our system on the TUM RGB-D benchmark [16] to evaluate its generalization capability to standard RGB frame-based inputs, using extracted edges. 
+
+4.1.3. Evaluation Metrics 
+
+We evaluate our method from three perspectives: tracking accuracy, deblurring quality, and computational efficiency. For tracking accuracy, we adopt the Root Mean Square Er-ror (RMSE) of Absolute Trajectory Error (ATE), following standard camera 6-DoF pose estimation benchmarks. For 4865 deblurring quality, we employ PSNR, SSIM, and LPIPS metrics to evaluate the visual fidelity and perceptual consis-tency of rendered images. For system efficiency, we mea-sure the number of Gaussians used per tracking iteration, the average number of iterations to convergence, the per-iteration computation time, and the FPS during tracking. Together, these metrics highlight the balance between model sparsity, adaptivity to hybrid pixel sensor under high-speed motion, and visual reconstruction quality. 
+
+4.2. Experiment Results 
+
+4.2.1. Tracking Accuracy 
+
+We first evaluate our method against state-of-the-art ap-proaches in terms of tracking 6-DoF pose accuracy and robustness under various motion conditions, based on the stereo Tianmouc system. For benchmarking, we select three solely 3DGS-based methods: Gaussian-SLAM [23], SplaTAM [8], and MonoGS [12] and two methods using outer pose estimators: WildGS-SLAM [24] and SEGS-SLAM [19]. As shown in Tab. 1, under low-speed motion, our method achieves tracking accuracy comparable to the baselines. Under fast and extreme motion, our approach demonstrates significant advantages, while other methods based on dense RGB frames suffer from motion blur and rapid error accumulation. During fast motion, sparse SD signals translate rapidly in pixel space, hindering direct fea-ture tracking/extraction used in other methods. Our SD Gaussian descriptor with DT enhances overall convergence basin and our approach is the only method that provide sparse reconstruction using SD. Fig. 7 illustrates the full re-construction of the sparse edge-based 3D map and the pho-torealistic 3D scene reconstruction. We further validate the generalization capability of the proposed method on the TUM RGB-D dataset using con-ventional RGB image sequences. By applying first-order difference operators to the RGB streams, we use extracted sparse geometric features with only minimal additional computational overhead, reducing the dense photometric burden in tracking and reconstruction. As summarized in Tab. 2, across three complex scenarios, while our method exhibits marginally lower overall tracking accuracy com-pared to the baseline approaches, it achieves a substantial improvement in computational efficiency. This result con-firms that our approach can be stably generalized to stan-dard RGB systems and enables more efficient simultaneous tracking and reconstruction. Fig. 8 visualizes the sparse re-constructions on four TUM-RGBD sequences, demonstrat-ing well-preserved geometric information in the 3D scene. 
+
+4.2.2. Deblurring Metrics 
+
+To evaluate the deblurring capability of our SD-guided mu-tually exclusive supervision, we conduct both full-scene reconstruction and single-view deblurring experiments on 
+
+Table 1. Tracking error (RMSE ATE [cm]) on stereo-Tianmouc. 
+
+> ∗
+
+Outer pose estimators. † Sim(3) alignment.                                                
+
+> Method Input tianmouc/slow tianmouc/fast tianmouc/extreme Average
+> Gaussian-SLAM RGB 4.60 fail fail —SplaTAM 6.52 fail fail —MonoGS–RGBD 3.32 24.52 fail —WildGS-SLAM ∗† 2.01 8.21 8.62 6.28 SEGS-SLAM ∗6.69 19.30 19.06 15.02 Gaussian-SLAM SD
+> fail fail fail —SplaTAM fail fail fail —MonoGS–RGBD 3.32 fail fail —WildGS-SLAM ∗† 0.80 fail fail —SEGS-SLAM ∗3.30 4.64 15.37 7.77
+> Ours 4.21 5.89 3.91 4.67
+
+Table 2. RMSE ATE[cm] on the TUM-RGBD dataset. 
+
+Method fr1/desk fr2/xyz fr3/office Average 
+
+Gaussian-SLAM 3.00 1.34 5.63 3.32 SplaTAM 3.32 1.33 5.25 3.30 MonoGS–RGBD 1.45 1.23 1.75 1.48 Ours 1.64 0.54 4.15 2.11 
+
+Figure 7. Reconstruction results on the stereo-Tianmouc dataset. Top row: tianmouc/slow; bottom row: tianmouc/extreme. 
+
+Figure 8. Sparse reconstruction on TUM RGB-D dataset 
+
+the synthetic SD-Replica dataset. As shown in Tab. 3, on SD-Replica room0, we consistently outperform the baseline MonoGS-RGBD in terms of PSNR, SSIM, and LPIPS. For the single-view deblurring evaluation in Fig. 9, our method successfully restores fine structural details and sharp tex-tures that are lost in the blurred input images. These results indicate that the proposed SD-guided mu-4866 Table 3. Reconstruction metrics on the SD-Replica room0 with 10,000 iterations of post-refinement. 
+
+Method PSNR ↑ SSIM ↑ LPIPS ↓
+
+MonoGS–RGBD 22.51 0.702 0.394 
+
+Ours 24.11 0.737 0.379 
+
+Figure 9. Single-view SD guided deblurring after 300 iterations. Left: blurred input, PSNR = 27.78, SSIM = 0.885, LPIPS = 0.2830. Right: our deblurred rendering, PSNR = 31.15, SSIM = 0.911, LPIPS = 0.1855. 
+
+tually exclusive supervision effectively separates structural and photometric components, enabling the system to re-cover high-frequency details even under severe motion blur. This highlights the potential of our reconstruction frame-work for handling degraded or low-quality observations, where conventional Gaussian-based SLAM systems typi-cally struggle. Note that, by design, the exclusivity primar-ily focuses on sharpening edges; blur in low-texture, non-edge regions may persist since those pixels are supervised only by RGB photometric losses. 
+
+4.2.3. Performance Analysis 
+
+We further evaluate the runtime efficiency and model spar-sity of our system on the TUM RGB-D dataset. As summa-rized in Tab. 4, our sparse edge-guided tracking framework achieves the highest frame rate among all compared meth-ods, while maintaining competitive accuracy. Specifically, our system requires only ∼2k Gaussians per tracking itera-tion, yet still converges reliably across all test sequences. In practice, the runtime of tracking iteration is not strictly proportional to the number of Gaussians, because each Gaussian requires non-trivial computations and many of them overlap in the image; in our case, the SD Gaussians are sparse and almost non-overlapping, so reducing their number translates much more directly into faster tracking. It is worth noting that with a Levenberg–Marquardt (LM) style second-order optimizer, our method is able to run at 8.61 total FPS with an ATE RMSE of 1.13 cm on TUM-RGBD fr2/xyz. However, a fast front-end requires the back-
+
+Table 4. Number of Gaussians used for tracking and speed on TUM-RGBD per scene. Note that Gaussian-SLAM and SplaTAM use a fixed number of optimization iterations per frame.                                                                   
+
+> Method Scene #G (track) / Iter. Iter. to convg. Per-iter [ms] Tracking FPS Total FPS
+> Gaussian-SLAM fr1/desk 46k —6.36 0.79 0.37 fr2/xyz 59k —9.88 0.51 0.33 fr3/office 35k —7.24 0.70 0.33 SplaTAM fr1/desk 412k —14.85 0.37 0.28 fr2/xyz 2690k —58.05 0.09 0.07 fr3/office 335k —13.45 0.37 0.31 MonoGS–RGBD fr1/desk 9k 78.52 7.01 1.82 1.58 fr2/xyz 12k 52.17 7.16 2.68 2.40 fr3/office 10k 63.07 7.38 2.15 1.92
+> Ours
+> fr1/desk 2k 95.89 3.22 3.24 2.25
+> fr2/xyz 2k 47.98 3.10 6.72 4.29
+> fr3/office 2k 91.08 3.13 3.51 2.57
+
+Table 5. Ablation on TUM-RGBD (RMSE ATE [cm]). w/o = without; w/ = with; Pyr. = pyramid; Semi-iso = semi-isotropic. 
+
+Configuration fr1/desk fr2/xyz fr3/office Average 
+
+w/o Pyr., w/o Semi-iso 5.04 0.97 7.40 4.47 w/ Pyr., w/o Semi-iso 3.29 1.01 3.00 2.43 w/o Pyr., w/ Semi-iso 2.90 0.54 7.09 3.51 w/ Pyr., w/ Semi-iso 1.64 0.54 4.15 2.11 end to optimize Gaussians at a higher speed to ensure accu-racy, where our method shows potential advantages thanks to the significantly reduced number of Gaussian points; a sparse differential rasterization could further push our sys-tem towards real-time usage. 
+
+4.3. Ablation Study 
+
+We conduct the ablation study of image pyramids and semi-isotropic loss on TUM-RGBD dataset. The results are shown in Tab. 5. We can see that a pyramid strategy can significantly improve system’s tracking accuracy under long sequences like fr3/office. And a semi-isotropic loss can help tracking accuracy for scenes with sharp edges like fr1/desk and fr2/xyz, however it slightly reduces tracking accuracy in fr3/office where spatially smooth spherical objects fre-quently appear, causing spurious edges in space. 
+
+## 5. Conclusion 
+
+In this work, we introduced a spatial difference descrip-tor that uses 3D Gaussians as a representation in 3D space, alongside a localization strategy. Our method reconstructs clear, geometrically meaningful sparse maps with consider-ably reduced resource usage. By combining emerging hy-brid pixel cameras, we not only maintain robust tracking ac-curacy under extreme motions where other methods fail, but also reconstruct dense maps with clear textures even from blurred inputs. Our system balances tracking robustness, high-fidelity reconstruction, and system efficiency. 4867 Acknowledgment 
+
+This work was supported by the National Key Research and Development Program of China (No. 2025YFG0100200). 
+
+## References 
+
+[1] Christian Brandli, Raphael Berner, Minhao Yang, Shih-Chii Liu, and Tobi Delbruck. A 240 × 180 130 db 3 μs latency global shutter spatiotemporal vision sensor. IEEE Journal of Solid-State Circuits , 49(10):2333–2341, 2014. 3 [2] Carlos Campos, Richard Elvira, Juan J. G´ omez, Jos´ e M. M. Montiel, and Juan D. Tard´ os. ORB-SLAM3: An accurate open-source library for visual, visual-inertial and multi-map SLAM. IEEE Transactions on Robotics , 37(6):1874–1890, 2021. 2 [3] Siyu Chen, Shenghai Yuan, Thien-Minh Nguyen, Zhuyu Huang, Chenyang Shi, Jin Jing, and Lihua Xie. Egs-slam: Rgb-d gaussian splatting slam with events. IEEE Robotics and Automation Letters , 2025. 3 [4] Seongbo Ha, Jiung Yeon, and Hyeonwoo Yu. Rgbd gs-icp slam. In European conference on computer vision , pages 180–197. Springer, 2024. 2 [5] Binbin Huang, Zehao Yu, Anpei Chen, Andreas Geiger, and Shenghua Gao. 2d gaussian splatting for geometrically accu-rate radiance fields. In SIGGRAPH 2024 Conference Papers .Association for Computing Machinery, 2024. 4 [6] Huajian Huang, Longwei Li, Cheng Hui, and Sai-Kit Yeung. Photo-slam: Real-time simultaneous localization and photo-realistic mapping for monocular, stereo, and rgb-d cameras. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , 2024. 2 [7] Jian Huang, Chengrui Dong, Xuanhua Chen, and Peidong Liu. Inceventgs: Pose-free gaussian splatting from a single event camera. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , 2025. 3 [8] Nikhil Keetha, Jay Karhade, Krishna Murthy Jatavallabhula, Gengshan Yang, Sebastian Scherer, Deva Ramanan, and Jonathon Luiten. Splatam: Splat track & map 3d gaussians for dense rgb-d slam. In Proceedings of the IEEE/CVF con-ference on computer vision and pattern recognition , pages 21357–21366, 2024. 3, 7 [9] Bernhard Kerbl, Georgios Kopanas, Thomas Leimk¨ uhler, and George Drettakis. 3d gaussian splatting for real-time radiance field rendering. ACM Transactions on Graphics , 42 (4), 2023. 1 [10] Kazutoshi Kodama, Yusuke Sato, Yuhi Yorikado, Raphael Berner, Kyoji Mizoguchi, Takahiro Miyazaki, Masahiro Tsukamoto, Yoshihisa Matoba, Hirotaka Shinozaki, Atsumi Niwa, et al. 1.22 μm 35.6 mpixel rgb hybrid event-based vision sensor with 4.88 μm-pitch event pixels and up to 10k event frame rate by adaptive control on event sparsity. In 2023 IEEE International Solid-State Circuits Conference (ISSCC) , pages 92–94. IEEE, 2023. 1, 3 [11] Bruce D Lucas and Takeo Kanade. An iterative image reg-istration technique with an application to stereo vision. In 
+
+IJCAI’81: 7th international joint conference on Artificial in-telligence , pages 674–679, 1981. 5 [12] Hidenobu Matsuki, Riku Murai, Paul H. J. Kelly, and An-drew J. Davison. Gaussian Splatting SLAM. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pat-tern Recognition , 2024. 3, 4, 7 [13] Linfei Pan, Daniel Barath, Marc Pollefeys, and Jo-hannes Lutz Sch¨ onberger. Global Structure-from-Motion Revisited. In European Conference on Computer Vision (ECCV) , 2024. 2 [14] Johannes Lutz Sch¨ onberger and Jan-Michael Frahm. Structure-from-motion revisited. In Conference on Com-puter Vision and Pattern Recognition (CVPR) , 2016. 2 [15] Julian Straub, Thomas Whelan, Lingni Ma, Yufan Chen, Erik Wijmans, Simon Green, Jakob J. Engel, Raul Mur-Artal, Carl Ren, Shobhit Verma, Anton Clarkson, Mingfei Yan, Brian Budge, Yajie Yan, Xiaqing Pan, June Yon, Yuyang Zou, Kimberly Leon, Nigel Carter, Jesus Briales, Tyler Gillingham, Elias Mueggler, Luis Pesqueira, Manolis Savva, Dhruv Batra, Hauke M. Strasdat, Renzo De Nardi, Michael Goesele, Steven Lovegrove, and Richard Newcombe. The Replica dataset: A digital replica of indoor spaces. arXiv preprint arXiv:1906.05797 , 2019. 6 [16] J¨ urgen Sturm, Nikolas Engelhard, Felix Endres, Wolfram Burgard, and Daniel Cremers. A benchmark for the evalua-tion of rgb-d slam systems. In 2012 IEEE/RSJ international conference on intelligent robots and systems , pages 573–580. IEEE, 2012. 6 [17] Jianyuan Wang, Nikita Karaev, Christian Rupprecht, and David Novotny. Vggsfm: Visual geometry grounded deep structure from motion. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition ,pages 21686–21697, 2024. 2 [18] Jianyuan Wang, Minghao Chen, Nikita Karaev, Andrea Vedaldi, Christian Rupprecht, and David Novotny. Vggt: Visual geometry grounded transformer. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , 2025. 2 [19] Tianci Wen, Zhiang Liu, and Yongchun Fang. Segs-slam: Structure-enhanced 3d gaussian splatting slam with appear-ance embedding. In Proceedings of the IEEE/CVF Interna-tional Conference on Computer Vision , pages 28103–28113, 2025. 2, 7 [20] Qi Wu, Janick Martinez Esturo, Ashkan Mirzaei, Nicolas Moenne-Loccoz, and Zan Gojcic. 3dgut: Enabling distorted cameras and secondary rays in gaussian splatting. Confer-ence on Computer Vision and Pattern Recognition (CVPR) ,2025. 4 [21] Chi Yan, Delin Qu, Dan Xu, Bin Zhao, Zhigang Wang, Dong Wang, and Xuelong Li. Gs-slam: Dense visual slam with 3d gaussian splatting. In CVPR , 2024. 3 [22] Zheyu Yang, Taoyi Wang, Yihan Lin, Yuguo Chen, Hui Zeng, Jing Pei, Jiazheng Wang, Xue Liu, Yichun Zhou, Jianqiang Zhang, et al. A vision chip with complementary pathways for open-world sensing. Nature , 629(8014):1027– 1033, 2024. 1, 2, 3, 6 [23] Vladimir Yugay, Yue Li, Theo Gevers, and Martin R. Os-wald. Gaussian-slam: Photo-realistic dense slam with gaus-sian splatting, 2024. 3, 7 4868 [24] Jianhao Zheng, Zihan Zhu, Valentin Bieri, Marc Pollefeys, Songyou Peng, and Armeni Iro. Wildgs-slam: Monocular gaussian splatting slam in dynamic environments. In Pro-ceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) , 2025. 7 4869

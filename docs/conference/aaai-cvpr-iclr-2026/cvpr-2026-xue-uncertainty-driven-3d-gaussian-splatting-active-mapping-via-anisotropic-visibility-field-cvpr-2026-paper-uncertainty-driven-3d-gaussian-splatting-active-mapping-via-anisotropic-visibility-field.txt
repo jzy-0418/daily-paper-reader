@@ -1,0 +1,525 @@
+Title: Uncertainty-driven 3D Gaussian Splatting Active Mapping via Anisotropic Visibility Field
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Xue_Uncertainty-driven_3D_Gaussian_Splatting_Active_Mapping_via_Anisotropic_Visibility_Field_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:46:46 GMT
+
+Number of Pages: 13
+
+Markdown Content:
+# Uncertainty-driven 3D Gaussian Splatting Active Mapping via Anisotropic Visibility Field 
+
+## Shangjie Xue *† Jesse Dill * Dhruv Ahuja * Frank Dellaert Panagiotis Tsiotras Danfei Xu Georgia Institute of Technology 
+
+## Abstract 
+
+We present Gaussian Splatting Anisotropic Visibility Field (GAVIS), a novel framework for uncertainty quan-tification and active mapping in 3DGS. Our key insight is that regions unseen from the training views yield unreliable predictions from the 3DGS. To address this, we introduce a principled and efficient method for quantifying the visibility field in 3DGS, defined as the anisotropic visibility of each particle with respect to the training views, and represented using spherical harmonics. The resulting visibility field is integrated into a Bayesian Network-based uncertainty-aware 3DGS rasterizer, enabling real-time (200 FPS) un-certainty quantification for synthesized views. Active map-ping is further performed within a maximum information gain framework building on this formulation. Extensive experiments across diverse environments demonstrate that GAVIS consistently and significantly outperforms prior ap-proaches in both accuracy and efficiency. Moreover, beyond standalone use, our method can be applied post-hoc to im-prove the performance of existing approaches. 
+
+## 1. Introduction 
+
+When an autonomous robot is deployed in a new environ-ment, it should explore and understand its surroundings. This process, known as active mapping [7, 51, 105], is essential for applications such as household robots, space robots, and search-and-rescue robots. One common goal of active mapping is to achieve comprehensive visual cov-erage of the scene, formulated as a planning objective that reduces uncertainty in the reconstructed map [8, 104]. Asuitable representation is critical for active mapping, as it must not only enable high-quality and fast reconstruction but also enable accurate uncertainty quantification [67]. Recent advancements in radiance fields [57] have demonstrated remarkable capabilities in high-quality scene reconstruction. Notably, the emergence of 3D Gaussian Splatting (3DGS) [39] has shown superior reconstruction quality and rendering speed. However, due to the large        
+
+> *Equal contribution. †xsj@gatech.edu GT Reconstruction Uncertainty Map
+> Region Visible to
+> Training Views
+> Region Invisible to
+> Training Views
+> High
+> Uncertainty
+> Low
+> Uncertainty
+> Visible
+> Region
+> Invisible
+> Region
+
+Figure 1. GAVIS overview. Gaussian Splatting Anisotropic Visi-bility Field (GAVIS) quantifies uncertainty in 3DGS by modeling 
+
+visibility , i.e., whether a region is observed by the training views. Observed regions have low uncertainty (left room), whereas unob-served regions have high uncertainty (right room). 
+
+number of trainable parameters in 3DGS, accurately and efficiently quantifying its uncertainty remains challeng-ing. Recent approaches to uncertainty quantification in 3DGS adopted established epistemic uncertainty quantifica-tion methods from machine learning, including variational inference [54] and Laplace approximation [32], to tackle this challenge. However, a gap exists between the objec-tive of machine learning uncertainty quantification and ac-tive mapping. In active mapping, the robot aims to achieve high-quality reconstruction by providing visual coverage of the entire scene, where predictions for regions never visi-ble in the training views are always considered unreliable. However, as an approximation method, existing learning-based uncertainty quantification techniques are unable to guarantee this, and often underestimate the uncertainty in these unseen, out-of-distribution regions [22, 64, 95]. We propose 3D Gaussian Splatting Anisotropic Visibil-ity Field (GAVIS), a principled method that reliably assigns high uncertainty to unobserved regions for active mapping, while incurring minimal computational overhead. This method can be used independently or integrated seamlessly, as a post-hoc module, into existing learning-based uncer-tainty quantification framework that estimates uncertainty in 3DGS parameters or volumetric radiance field outputs, thereby improving its performance. This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 5014 Scene      
+
+> Planned View
+> Synthesized Views
+> argmax
+> Candidate Views
+> Uncertainty Maps
+> Next Best View Sec 4.2, 7 & 8
+> VF
+> CONST
+> VF
+> QUERY
+> UA 3DGS
+> Rasterizer
+> Training Views
+> Visibility
+> Field
+> Directional
+> Visibility
+> 3DGS Sec 4.3 & 9 PSNR SSIM LPIPS CR VIS UQ (FPS)
+> TUP (s)
+> 21 23 25 0.68 0.77 0.85 0.2 0.27 0.33 0.25 0.5 0.75 0.25 0.5 0.75 73 147 220 0.4 3.4 29.2
+> FisherRF VIMC NVF GAVIS (ours)
+
+Figure 2. GAVIS framework. (Left) Given a trained 3DGS, GAVIS constructs a visibility field (VF CONST) to represent regions invisible to the training views. It then quantifies uncertainty over sampled candidate views using an uncertainty-aware 3DGS rasterizer (UA 3DGS Rasterizer) that queries the visibility field (VF QUERY). Finally, the maximum-uncertainty view is selected as the next observation. (Right) GAVIS achieves top performance across all evaluation metrics (see Sec. 5 for details). 
+
+GAVIS extends the 3D Gaussian Splatting framework to quantify the extent to which each region is covered by the training views, inspired by NVF [104], which shows that visibility is closely related to regional uncertainty. However, NVF relies on training a neural network to ap-proximate a view-independent (isotropic) visibility field for NeRF, making it computationally expensive and impractical for real-world applications, while also introducing approxi-mation errors and neglecting the inherently view-dependent nature of visibility. In contrast, GAVIS explicitly mod-els the view-dependent visibility of each Gaussian parti-cle relative to all training views (see Sec. 4.1 for details), with analytical, efficient, gradient-free computation. The uncertainty-aware 3DGS rasterization is then modeled as a Bayesian network, which integrates both field-based uncer-tainty and visibility into the ray-based camera observations. Within this framework, the color distribution along a ray is modeled as a Gaussian Mixture Model (GMM). The en-tropy of the GMM serves as an objective to guide the agent in selecting the optimal poses for active mapping. Extensive evaluations are conducted across diverse envi-ronments, including standard NeRF Blender assets, indoor scenes, and space robot scenarios. The results demonstrate that our method outperforms all existing approaches in both accuracy and efficiency. Moreover, we also demonstrate that our method can be used independently or as a post-hoc method to enhance the performance of existing methods. To summarize, our main contributions are: • We propose a principled uncertainty quantification method for 3DGS that incorporates anisotropic visibility. • The proposed method can be used independently or inte-grated seamlessly as a post-hoc enhancement to improve the performance of existing frameworks. • Through extensive evaluations across diverse environ-ments, we demonstrate that our method is both effective for active mapping tasks and computationally more effi-cient than existing approaches. 
+
+## 2. Related Work 
+
+Uncertainty Quantification in Radiance Fields. With the introduction of NeRF [57], subsequent work has improved efficiency [20, 39, 59] and enabled online SLAM [36, 55] with explicit representations such as 3DGS [39]. Uncer-tainty quantification in radiance fields [41] has seen grow-ing interest for artifact removal [23, 96] and active map-ping [32, 46, 104]. Parameter uncertainty is estimated via ensembles [90], variational inference [48, 54, 77], condi-tional flows [78], Fisher information via Laplace approxi-mation [23, 32, 49], or Monte Carlo dropout [21]. Alterna-tively, radiance field outputs can be modeled as probability distributions [33, 46, 47, 65, 71, 100, 104, 107], including as Gaussian-distributed RGB [65, 71], occupancy from NeRF density [19, 46, 79, 107] or 3DGS opacity [12, 35, 50], or as a volume rendering weighted GMM to incorporate visibility into ray-wise uncertainty [104]. 
+
+Active Mapping. Active mapping is typically posed as an optimization over information gain [5, 6, 9, 10, 14, 43, 56, 58, 66, 72, 83, 86, 87, 94, 98], and augmented with frontier-based [15, 18, 24, 26, 37, 38, 52, 69, 72, 75, 76, 93, 105, 106] or sampling-based [7, 8, 16, 44, 66, 69, 75, 80, 91, 93, 113] heuristics to reduce computational cost [67]. Recent radiance field active mapping methods pair voxel grids [12, 19, 34, 35, 103, 108] or Voronoi graphs [45, 50], while a complementary line of work learns planning policies end-to-end [11, 42, 62, 97, 114]. 
+
+Radiance Fields Visibility. Visibility has received grow-ing attention in radiance fields for uncertainty quantifica-tion and active mapping, providing a measure of where the scene is poorly observed. Matsuki et al. [55] define single-view visibility via an occupancy threshold; in 3DGS this reduces to particle opacity [12, 50]; however, single-view metrics ignore prior observations. Multi-view meth-ods [60, 104] aggregate visibility across views, yet face lim-itations, specifically, NVF [104] requires neural-network training to approximate positional visibility, and ProvN-eRF [60] models per-point provenance via additional post-hoc optimization, both incur minutes to hours of runtime, limiting real-time applicability. Beyond active mapping, visibility also serves as a cue for inpainting by identify-ing high-uncertainty regions [82], and has been incorpo-rated into radiance-field pipelines for relighting [85], ma-terial decomposition [111], occlusion-aware view synthe-sis [13, 27, 81, 109], and scene reconstruction [84, 112]. 5015 3. Background 
+
+This section reviews the background on radiance fields, uncertainty-aware volume rendering, and active mapping, with further details available in appendix Sec. 8, 9, and [39, 57, 104]. 
+
+Radiance field. A radiance field [57] FΘ maps a 3D lo-cation x ∈ R3 and a view direction d ∈ S2 to color 
+
+c(x, d) ∈ R3 and volume density σ(x) ∈ R≥0. Given a camera ray r(t) = o + td with near/far bounds tn, t f , the pixel color is computed via volume rendering: 
+
+C(r) = 
+
+Z tf
+
+> tn
+
+T (t) σ r(t) c r(t), d dt,  (1) where T (t) = exp 
+
+
+
+− R ttn σ r(s) ds
+
+
+
+represents the (accu-mulated) transmittance from the near bounds tn to point t.In practice, the integral is discretized and computed numeri-cally. In NeRF [57], FΘ is a neural network with parameters 
+
+Θ; in 3DGS [39], the scene is explicitly represented by a trainable mixture of ellipsoidal Gaussian primitives param-eterized by Θ.
+
+Active Mapping. Active mapping, or next-best-view (NBV) planning, aims to determine the robot’s next action that most effectively reduces the uncertainty of the recon-structed map. A practical formulation is to select the action with the highest predicted entropy in observation: 
+
+τ ∗ = arg max 
+
+> τ
+
+H(Zτ ) , (2) where τ denotes the action (i.e., a candidate camera pose) and Zτ is the random variable which represents the observa-tion obtained after executing action τ , and H is the entropy. This objective has been widely adopted in methods that rep-resent scenes using radiance fields [46, 54, 104, 107], and can be interpreted as an approximation of the fundamen-tal objective of maximizing the expected information gain of the map obtained from new observations (see Sec. 9 for details). However, despite these advances, a key challenge remains: accurately and efficiently quantifying the uncer-tainty of synthesized views generated by a radiance field. 
+
+Uncertainty-aware Volume Rendering. To quantify synthesized-view uncertainty, NVF [104] extends determin-istic volume rendering of NeRF to a stochastic formula-tion. By assuming the emitted color c is Gaussian, the probability density functions (PDF) of the pixel colors are modeled as Gaussian mixture models (GMM) induced by a Bayesian-network view of uncertainty-aware volume ren-dering, specifically p(z) = P 
+
+> i
+
+wiN (μci , Qci ), where 
+
+p(z) is the PDF of observed pixel color, μci and Qci are the mean and variance of emission color at point i, wi is the mixture weight, which can be obtained from (1) (details in Sec. 8). NVF [104] highlighted the crucial role of visibil-ity in uncertainty quantification and active mapping, as pre-dictions for regions unseen by training views are unreliable. Accordingly, a visibility correction term is incorporated into the GMM of the pixel-color PDF:             
+
+> p(z0) = X
+> i
+> w∗
+> iviN μci,Qci
+> +N μ0,Q0
+>  X
+> i
+> w∗
+> i(1 −vi).(3)
+
+where w∗ 
+
+> i
+
+denotes the visibility-corrected mixture weight (see Sec. 8 for details), N (μ0, Q0) is a prior distribution with large variance representing emitted color of invisible regions, vi represents the probability that the scene point at xi is visible in at least one training view, quantified as 
+
+vi = V (xi), where V : R3 → [0 , 1] is the (isotropic) visi-bility field as a function of position. In NVF [104], a neural network is used to both learn the radiance field and approx-imate the visibility field Vθ (xi). Moreover, its accuracy is limited since it relies on a neural approximation and models visibility solely as a function of position, ignoring direc-tional anisotropy. Details are discussed in the next section. 
+
+## 4. Method 
+
+The main challenge in applying radiance-field-based uncer-tainty quantification to active mapping lies in accurately es-timating uncertainty that enables effective exploration while maintaining a practical runtime. Visibility-field-based ap-proaches [104], which assign high uncertainty to unseen regions, could potentially facilitate efficient exploration. However, existing methods [104] typically require retrain-ing a neural network for the visibility field at every planning step, which takes several minutes and severely limits their applicability to real-world robotic systems. To address this challenge, we propose 3D Gaussian Splatting Anisotropic Visibility Field (GAVIS), which ex-plicitly models the visibility field using the 3DGS represen-tation. This formulation enables analytical construction of the visibility field without training, achieving construction 
+
+within 1 second , which is 500× faster than NVF [104], while providing more accurate uncertainty quantification that leads to more effective exploration. In this section, we first formulate the visibility field within the 3DGS representation (Sec. 4.1). In particular, we introduce a direction-aware visibility field that can ac-count for visibility change given a specific viewing direc-tion. We then introduce an efficient method to construct and query the visibility field (Sec. 4.2) by representing it with spherical harmonics. Finally, we summarize the over-all active mapping pipeline that integrates the visibility field with uncertainty-aware 3DGS rasterization (Sec. 4.3). 
+
+4.1. Formulation 
+
+In this subsection, we introduce a novel formulation of vis-ibility field in 3DGS. Notably, a straightforward extension of the Neural Visibility Field [104] (as a function of po-sition only) from NeRF to 3DGS (i.e. assigning a scalar visibility value to each Gaussian) is insufficient for reliable 5016 uncertainty quantification. Since a 3DGS particle can oc-clude itself (i.e. self-occlusion), observing a particle from one direction provides little information about its appear-ance from the opposite side. As a simple example, viewing only one side of a wall reveals nothing about the opposite side. A reliable uncertainty quantification method should assign high uncertainty there to drive exploration. To account for this, a visibility field should depend on the viewing direction. We therefore define the Anisotropic Visibility Field V (i)(d) for 3DGS, where for each Gaus-sian particle i, the visibility is formulated as a function of the rendering direction d, with d being the unit vector point-ing toward the synthesized view. To obtain V (i)(d), which is the visibility with respect to the entire training set (views observed so far), we first com-pute the visibility with respect to a single training view. Let 
+
+V (i) 
+
+> p
+
+(d) denote the visibility from a specific camera pose 
+
+p ∈ P , where P = {p1, p2, . . . } is the set of camera poses in the training set. We have 
+
+V (i) 
+
+> p
+
+(d) = Φ i, p
+
+|{z} 
+
+> FOV
+
+Tp(tp 
+
+> i
+
+)
+
+| {z } 
+
+> Transmittance
+
+ν(d; dp)
+
+| {z }
+
+> Directional Visibility
+
+(4) where 
+
+ν(d; dp) := ζ exp( κd · dp), ζ = exp( −κ)
+
+This equation consists of three components: 
+
+FOV Φi, p ∈ { 0, 1} is a binary indicator denoting whether the particle i lies within the field of view of camera p, where 
+
+Φi, p = 1 if it is within the field of view and 0 otherwise. 
+
+Transmittance Tp(tp 
+
+> i
+
+) denotes the probability that the ray travels along dp from xp to particle i without occlusion, where dp = xi−xp 
+
+> || xi−xp||
+
+, xp is the position of camera view 
+
+p. This term can be directly obtained from the radiance field output. The first two terms Φi, pTp(tp 
+
+> i
+
+) define isotropic visibility, identical to the formulation of NVF [104]. 
+
+Directional Visibility Function ν(d; dp) captures how vis-ibility V (i) 
+
+> p
+
+(d) changes as the rendering direction d of a novel view deviates from the training view direction dp.Viewing an object from one direction does not imply knowl-edge of its appearance from the opposite side; the larger the angular difference between d and dp, the lower the visi-bility and the higher the uncertainty. We use the spherical function ζ exp( κd · dp), proportional to the widely used von Mises-Fisher distribution, an analogue of the Gaus-sian distribution for spherical data. Here, κ is analogous to the reciprocal of variance in the Gaussian distribution, con-trolling the concentration around the mean direction, and 
+
+ζ = exp( −κ) is a constant factor ensuring ν(dp; dp) = 1 
+
+when the rendering direction matches the training direction. Therefore, the anisotropic visibility field for the entire training set can be computed from the per-training-view anisotropic visibility V (i) 
+
+> p
+
+(d) (i.e., the probability of being Single view                        
+
+> (Full transmission)
+> 3DGS particle
+> Training view
+> Direction
+> Occlusion particle
+> Single view
+> (Partial occlusion)
+> Multiple views
+> Anisotropic Visibility
+> (As a function of viewing direction, in polar coordinates) =
+> 𝑌 00𝑌 1−1 𝑌 10𝑌 11
+> …
+> ෨𝑉(𝐝)
+> 𝛾 00 ⋅+𝛾 1ഥ 1⋅+𝛾 10 ⋅+𝛾 11 ⋅
+> + 𝛾 2ഥ 2⋅+𝛾 2ഥ 1⋅+𝛾 20 ⋅+𝛾 21 ⋅+𝛾 22 ⋅
+> 𝑌 2−2 𝑌 2−1 𝑌 20𝑌 21𝑌 22
+> High
+> Vis.
+> Low
+> Vis.
+
+Figure 3. Schematic of directional visibility. (Top) A 2D illus-tration of how visibility varies with viewing direction. Anisotropic visibility is plotted in polar coordinates for (1) a single training view, (2) a single training view with occlusion, and (3) multiple training views. (Bottom) A 3D illustration of spherical harmonics expansion of ˜V (d). See Secs. 4.1 and 4.2 for details. 
+
+visible from a single view). Specifically, the probability that particle i is visible to at least one camera in P is given by 
+
+V (i)(d) = 1 − Y
+
+> p∈P
+
+(1 − V (i) 
+
+> p
+
+(d)) . (5) An illustrative example of the anisotropic visibility field un-der different occlusion conditions is provided in Fig. 3. In the following subsection, we present an accurate and effi-cient algorithm for visibility field construction and query-ing, built upon the above formulation. 
+
+4.2. Efficient Construction and Querying of Anisotropic Visibility Field 
+
+So far, we have introduced the formulation of the anisotropic visibility field. However, directly applying the analytical expression obtained by combining (4) and (5) for uncertainty quantification and active mapping is impractical in real-world scenarios. Querying visibility from a single direction d requires accessing all training view directions 
+
+dp, where p ∈ P , causing both runtime and memory cost to scale with the length of the history trajectory. For real-world robotic applications, it is crucial to ensure fast construction and querying of the visibility field. Following the same philosophy as radiance fields, we seek a representation of the anisotropic visibility field V (i)(d) that can be stored in constant memory and queried in constant time, indepen-dent of the trajectory length. Unlike NVF [104], which re-lies on a neural network to approximate the (isotropic) vis-5017 ibility field, we propose an analytical representation of the anisotropic visibility field based on spherical harmonics that is both more accurate and computationally efficient. In this subsection, we present the core components of our method that enable accurate and efficient construction and querying of V (i)(d) for uncertainty-driven active mapping. 
+
+Overview. Inspired by volumetric radiance field [20, 59], and 3DGS, where the directional appearance component (color) is represented using spherical harmonics [39], we express the anisotropic visibility field in the orthonormal basis of spherical harmonics (SH) Y mℓ (d), as in Fig. 3 
+
+˜V (i)(d) = 
+
+> L
+
+X
+
+> ℓ=0
+> ℓ
+
+X
+
+> m=−ℓ
+
+γP 
+
+> ℓm
+
+Y mℓ (d), (6) where ˜V (i)(d) is an auxiliary function related to visibility field V (i)(d), and γP 
+
+> ℓm
+
+denotes the spherical harmonics co-efficients, L denotes the maximum degree of the spherical harmonics. Next, we define ˜V (i)(d), describe how it is used to compute the visibility field V (i)(d), and show how the coefficients γP 
+
+> ℓm
+
+are computed analytically during visibility-field construction. 
+
+SH Representation of ν(d; dp). We notice that the direc-tional visibility function ν(d; dp) can be decomposed into spherical harmonics as 
+
+ν(d; dp) = ζ
+
+> ∞
+
+X
+
+> ℓ=0
+> ℓ
+
+X
+
+> m=−ℓ
+
+aℓm Y mℓ (d), (7) where the coefficients aℓm can be computed analytically as 
+
+aℓm = 4 π i ℓ(κ) Y m∗ 
+
+> ℓ
+
+(dp), (8) and Y mℓ (d) represents the spherical harmonic basis func-tion, and Y m∗ 
+
+> ℓ
+
+(dp) is its complex conjugate, iℓ(κ) denotes the modified spherical Bessel function of the first kind. We include the full derivation in appendix Sec. 7.1. 
+
+SH Representation of V (i)(d). Since spherical harmon-ics form a linear basis, the sum of two functions expressed in spherical harmonics can be obtained by simply adding their corresponding coefficients. However, the multiplica-tion of two spherical harmonics is computationally expen-sive [53, 99]. Directly substituting (7) and (4) into (5) to compute the SH coefficients of V (i)(d) is impractical, as it requires a computational complexity of O(|P| 4L3) and a memory cost of O(|P| 2L2) to store the parameters of 
+
+V (i)(d) (see Sec. 7.2 for details). Consequently, the query-time complexity scales quadratically with the number of training views |P| , which is not suitable for real-time ap-plications. To address this, we propose an efficient method that bypasses the direct multiplication of spherical harmon-ics, achieving computational complexity that is linear in |P| 
+
+during construction and constant during query time. Specif-ically, we can obtain a lower bound of V (i)(d) by applying the arithmetic-geometric mean (AM-GM) inequality to (5): 
+
+Algorithm 1 Query Anisotropic Visibility Field 
+
+Input: SH coefficients {γ(g) 
+
+> ℓm
+
+} for particle g; query direc-tion d; SH degree L; number of training views |P|  
+
+> 1:
+
+˜V ← PLℓ=0 
+
+Pℓm=−ℓ γ(g) 
+
+> ℓm
+
+Y mℓ (d) 
+
+> 2:
+
+V (g)(d) ← 1 − (1 − ˜V 
+
+> |P|
+
+)|P|  ▷ AM–GM lower-bound estimator  
+
+> 3:
+
+return V (g)(d)
+
+V (i)(d) ≥ 1 −
+
+
+
+1 − ˜V (i)(d)
+
+> |P|
+
+|P| 
+
+. (9) where 
+
+˜V (i)(d) := X
+
+> p
+
+V (i) 
+
+> p
+
+(d) (10) By substituting (4) into (10) and comparing it with (6), we can obtain the SH coefficients of ˜V (i)(d) as 
+
+γP 
+
+> ℓm
+
+= 4 π ζ i ℓ(κ) X
+
+> p∈P
+
+Φi, p Tp(tp 
+
+> i
+
+) Y m∗ 
+
+> ℓ
+
+(dp). (11) More details are provided in Sec. 7.3. 
+
+Visibility Field Construction. During the construction stage of the visibility field, given a trained 3DGS, we first use (11) to compute the SH coefficients of ˜V (i)(d), where the single-view particle visibility Φi, p Tp(tp 
+
+> i
+
+) is efficiently computed using a modified 3DGS rasterizer (see appendix Alg. 2 for details). For each particle, the set of coefficients 
+
+{γP
+
+> ℓm
+
+} is stored as the parameters of the visibility field, re-quiring (L + 1) 2 parameters per particle. In practice, we find that L = 2 is sufficient to accurately capture visibility anisotropy. This SH degree is also commonly used in 3DGS to represent view-dependent color [39]. 
+
+Constant-time Visibility Field Query. So far, we have in-troduced an efficient algorithm that constructs the visibility field using spherical harmonics and stores its parameters in the coefficients {γP
+
+> ℓm
+
+}. When querying the visibility field in a given direction d, we first compute ˜V (i)(d) from (6) us-ing the visibility field parameters {γP
+
+> ℓm
+
+}. We then apply the lower bound in (9) to estimate the anisotropic visibility (see Alg. 1 for details). Importantly, this formulation enables 
+
+constant-time querying of the visibility field .
+
+Visibility Field Density Control. A core component of 3DGS is its adaptive density control [39]: particles are den-sified in regions of interest and pruned in free space, yield-ing high-quality constructions without substantial memory or runtime overhead. However, this mechanism compli-cates uncertainty estimation. Empty regions may corre-spond either to true free space (pruned) or to underexplored areas with too few initialized particles (e.g., from sparse SfM/depth initialization). Because particles in unseen areas contribute no loss, they receive no gradient and thus are not 5018 densified, making both cases appear similarly empty. As a result, particle-centric uncertainty measures often overlook such regions and falsely assign uniformly low uncertainty to both, even though distinguishing them is crucial for ac-tive mapping, where the uncertainty quantification method should assign high uncertainty to underexplored areas. To tackle this challenge, we propose using virtual par-ticles to distinguish free space from underexplored re-gions. Given a trained 3DGS, we uniformly sample par-ticles across the scene with zero opacity and compute their visibility as 1 − Q 
+
+> p∈P
+
+(1 − Φi, p Tp(tp 
+
+> i
+
+)) with respect to all training views. Low visibility indicates that a particle lies in an underexplored (unseen) region, while high visibility suggests it resides in free space. Therefore, we prune vir-tual particles in free space using a visibility threshold and concatenate the remaining particles with the trained 3DGS for uncertainty quantification, where the visibility of vir-tual particles is set to V (i)(d) = 0 for all directions. We find that using a relatively small number of virtual particles (approximately 5–10% of the total particles) is sufficient to distinguish underexplored regions from free space. Further implementation details are provided in appendix Sec. 7.5. 
+
+4.3. Active Mapping Pipeline 
+
+So far, we have introduced our core contribution: an ac-curate and efficient method to compute the 3DGS visibility field V (i)(d). We then discuss how to apply it to uncertainty quantification and active mapping. Our approach extends the NeRF-based uncertainty-aware volume rendering pipeline in NVF [104] to 3DGS rasterization, while providing significant improvements in visibility estimation and computational efficiency. Given the observed images and corresponding camera poses, a 3DGS is first trained. We then construct the visibility field by computing the visibility field parameters {γP
+
+> ℓm
+
+} using (11), and integrating virtual particles that identify the un-derexplored regions. Once the visibility field is constructed, uncertainty quantification is performed by evaluating the entropy of synthesized views within a candidate view set sampled from a prior distribution (see Sec. 5.1). For each candidate view, uncertainty-aware 3DGS rasterization (see Alg. 6) is applied following (3), where vi is obtained by querying the visibility field V (i)(d) along ray direction d
+
+using (9). Finally, the next best view is selected as the one that maximizes entropy, as defined in (2). An overview of this pipeline is illustrated in Fig. 2, and further details are provided in appendix Sec. 8 & 9. 
+
+## 5. Experiments 
+
+In this section, we design experiments to address the fol-lowing key questions: ( Q1 ) Can GAVIS accurately quan-tify uncertainty to enable effective active mapping? (Q2 )Can GAVIS operate efficiently in practice? ( Q3 ) How ef-fective is each component of GAVIS? ( Q4 ) Can GAVIS be applied as a post-hoc method to improve the performance of existing uncertainty quantification approaches? 
+
+5.1. Experiment Setups 
+
+Environments. To demonstrate the advantages of our method across diverse scenes and robotic applications, we conduct experiments on three types of scenarios spanning 3 domains and 4 datasets: (1) the standard NeRF Synthetic dataset [57] for object reconstruction; (2) a space dataset [104] consisting of the Hubble Space Telescope (HST) and the International Space Station (ISS) for space robotics; and (3) indoor scenes, including eight environments from the Habitat-Matterport 3D (HM3D) [70] and eight from Gib-son [101] datasets, for household robotics. We set the planning steps to 10 (NeRF-Synthetic), 40 (Gibson), and 80 (HM3D), determined as the minimal steps at which the strongest methods achieve reasonable reconstruction qual-ity. Further details are provided in appendix Sec. 11.1. 
+
+Baselines. We evaluate GAVIS against state-of-the-art (SOTA) uncertainty quantification approaches for radi-ance fields in active mapping, including 3DGS-based Fish-erRF [32], VIMC [54], and NeRF-based NVF [104]. To ensure a fair comparison of uncertainty quantification meth-ods, we use the same active mapping pipeline for all meth-ods by following the setup in NVF [104]. All methods use the same view sampler that uniformly draws collision-free poses from the scene without any additional heuristics to fairly evaluate the performance of the uncertainty quan-tification method. Further details on baseline and training setup are provided in Sec. 11.3. 
+
+Metrics. For each method, we evaluate performance after mapping is complete using PSNR, SSIM, and LPIPS [110], as well as mesh-based metrics including completion ratio (CR) [89] and scene visual coverage (VIS) [104], to assess the effectiveness of active mapping. We additionally report mesh metrics, including completion (Comp) and accuracy (Acc), in the appendix Sec. 12.1. However, we note that Acc is not well aligned with the objective of active map-ping under 3DGS, further discussion is provided in Ap-pendix Sec. 11.4. To evaluate the computational efficiency of each method, we measure the runtime during active map-ping. Since planning time depends on the number of candi-date views used for uncertainty quantification, we decom-pose the runtime into two components: (a) Uncertainty Preparation Time ( TU P ), the additional time required af-ter training the radiance field, independent of the number of candidate views. For GAVIS and NVF, this corresponds to visibility field construction; for FisherRF, to estimate the Hessian matrix of model parameters; and for VIMC, to the extra time compared to standard 3DGS training. (b) Un-certainty Quantification Time (UQ FPS) , the frame rate (FPS) for evaluating uncertainty for each candidate view. 5019 Method NeRF Synthetic Space PSNR ↑ SSIM ↑ LPIPS ↓ CR ↑ VIS ↑ UQ FPS ↑ TU P ↓ PSNR ↑ SSIM ↑ LPIPS ↓ CR ↑ VIS ↑ UQ FPS ↑ TU P ↓                                                                                                                                                                                                                            
+
+> FisherRF 22 .34 ±0.31 0.870 ±0.004 0.119 ±0.003 0.626 ±0.011 0.376 ±0.010 146 .30.42 24 .17 ±0.08 0.834 ±0.004 0.158 ±0.002 0.547 ±0.017 0.474 ±0.016 141 .50.37
+> VIMC 23 .14 ±0.25 0.880 ±0.003 0.107 ±0.003 0.651 ±0.010 0.407 ±0.011 144 .59.48 24 .56 ±0.55 0.841 ±0.004 0.150 ±0.002 0.612 ±0.008 0.510 ±0.009 127 .617 .75
+> NVF 22 .59 ±0.26 0.859 ±0.005 0.147 ±0.004 0.549 ±0.014 0.431 ±0.005 11 .9149 .13 23 .76 ±0.46 0.796 ±0.012 0.202 ±0.010 0.499 ±0.019 0.564 ±0.017 10 .7140 .54
+> GAVIS (ours) 24 .26 ±0.25 0.894 ±0.002 0.097 ±0.002 0.711 ±0.009 0.437 ±0.006 251 .50.17 26 .14 ±0.10 0.857 ±0.003 0.140 ±0.002 0.630 ±0.019 0.582 ±0.017 232 .40.17
+> Method Gibson HM3D PSNR ↑SSIM ↑LPIPS ↓CR ↑VIS ↑UQ FPS ↑TU P ↓PSNR ↑SSIM ↑LPIPS ↓CR ↑VIS ↑UQ FPS ↑TU P ↓
+> FisherRF 18 .11 ±0.50 0.720 ±0.007 0.419 ±0.006 0.431 ±0.031 0.469 ±0.035 39 .80.90 18 .32 ±0.44 0.693 ±0.009 0.446 ±0.009 0.447 ±0.025 0.558 ±0.030 37 .71.59
+> VIMC 15 .70 ±0.20 0.668 ±0.003 0.465 ±0.003 0.337 ±0.013 0.366 ±0.014 57 .090 .47 17 .15 ±0.26 0.645 ±0.006 0.477 ±0.006 0.476 ±0.017 0.618 ±0.020 50 .1114 .51
+> NVF 23 .29 ±0.12 0.798 ±0.001 0.402 ±0.002 0.880 ±0.002 0.915 ±0.002 4.2219 .87 22 .69 ±0.14 0.760 ±0.002 0.434 ±0.002 0.819 ±0.003 0.873 ±0.001 4.2285 .26
+> GAVIS (ours) 24 .42 ±0.14 0.812 ±0.003 0.323 ±0.004 0.831 ±0.005 0.890 ±0.003 207 .30.42 23 .97 ±0.07 0.791 ±0.001 0.338 ±0.002 0.820 ±0.003 0.876 ±0.001 192 .60.79
+
+Table 1. Quantitative results. Active mapping performance on all datasets across all baselines and our method. Best results are in bold ;second-best are underlined. Here, TU P denotes the uncertainty preparation time, and UQ FPS is the frame rate (FPS) for quantifying uncertainty for each candidate view. See Sec. 5 for details. 
+
+We also report the Area Under the Sparsification Error curve (AUSE) [29, 68] for uncertainty quality. Because the standard depth-based variant (AUSE-D) [23, 32, 54] can be misaligned with active mapping goals, we additionally in-troduce a visibility-based variant (AUSE-V) that better cor-relates with active mapping performance. Details and anal-ysis are provided in Sec. 11.4. PSNR ↑ SSIM ↑ LPIPS ↓ CR ↑ VIS ↑
+
+GAVIS 24 .70 ±0.08 0.839 ±0.001 0.224 ±0.001 0.748 ±0.006 0.697 ±0.005 
+
+Isotropic 23 .97 ±0.08 0.827 ±0.001 0.231 ±0.001 0.741 ±0.004 0.671 ±0.006 
+
+w/o DC 24 .18 ±0.08 0.830 ±0.001 0.234 ±0.001 0.712 ±0.006 0.668 ±0.007 
+
+Iso. w/o DC 23 .38 ±0.15 0.819 ±0.003 0.240 ±0.003 0.691 ±0.012 0.625 ±0.011 
+
+Table 2. Ablation study. We evaluate GAVIS for active mapping by isolating the effects of (i) anisotropic visibility ( ν(d; dp) = 1 )and (ii) the Visibility-Field Density Control module. 
+
+PSNR ↑ SSIM ↑ LPIPS ↓ CR ↑ VIS ↑
+
+Fisher 20 .73 ±0.18 0.779 ±0.003 0.285 ±0.003 0.513 ±0.011 0.469 ±0.012 
+
+VIMC 20 .14 ±0.17 0.758 ±0.002 0.300 ±0.002 0.519 ±0.006 0.475 ±0.007 
+
+Fisher+GAVIS 24 .70 ±0.10 0.842 ±0.001 0.220 ±0.001 0.748 ±0.004 0.699 ±0.006 
+
+VIMC+GAVIS 24 .21 ±0.11 0.833 ±0.001 0.227 ±0.001 0.719 ±0.004 0.672 ±0.004 
+
+Table 3. GAVIS as post-hoc module. Active mapping results showing that applying GAVIS post hoc improves the performance of baseline 3DGS uncertainty-quantification methods. 
+
+GAVIS (Ours) NVF FisherRF VIMC AUSE-D ↓ 0.224 0.381 0.463 0.504 AUSE-V ↓ 0.176 0.231 0.496 0.447 
+
+Table 4. Uncertainty quantification. Quality of uncertainty is evaluated using the depth-based AUSE (AUSE-D) and visibility-based variant (AUSE-V). See Sec. 5 for details. 
+
+5.2. Core Results 
+
+GAVIS accurately quantifies uncertainty and enables ef-fective active mapping. As shown in the quantitative re-sults (Tab. 1) and qualitative results (Fig. 5, and Fig. 4), our method consistently outperforms all 3DGS-based base-lines (FisherRF and VIMC) across all datasets and evalua-tion metrics. The improvement is particularly pronounced in challenging indoor scenes such as Gibson and HM3D, where GAVIS significantly surpasses FisherRF and VIMC. This is because these methods do not model visibility, high-lighting that visibility modeling is crucial for active map-ping in complex scenes, which is consistent with the find-ings in [104]. GAVIS significantly outperforms NVF across all image-based metrics. This highlights the importance of analytical anisotropic visibility modeling for high-quality novel view synthesis. For visibility and mesh metrics, the gains are less pronounced because these metrics are in-herently isotropic and direction-agnostic: a mesh face is marked visible once it is observed from any single direc-tion, and a single depth observation may be sufficient to re-construct the local geometry. Consequently, the benefits of anisotropic visibility, which encourages revisiting the same region from diverse directions, are not fully captured. To further demonstrate that GAVIS accurately quantifies un-certainty and enables effective exploration, particularly by assigning higher uncertainty to unseen regions, we present qualitative results of the quantified uncertainty maps. We train all methods with the same set of views covering only part of a room, leaving remaining areas underexplored to mimic a robot exploration process. As shown in Fig. 6, GAVIS successfully identifies unseen regions, such as ar-eas behind doors or walls, consistent with the ground-truth visibility derived from the mesh (brighter indicates unseen during training, darker indicates seen). In contrast, other 3DGS-based baselines fail to detect these regions, assign-ing falsely low uncertainty and thus reducing their incentive to explore them. While NVF captures some underexplored regions (e.g., behind walls), its neural network-based ap-proximation struggles to accurately detect smaller unseen areas (e.g., behind doors). We emphasize that a reliable UQ method should assign high uncertainty to regions with low GT visibility; however, high uncertainty does not necessar-ily imply low GT visibility (e.g., when the test view direc-tion significantly deviates from training views direction, see Sec.11.4 for details). We additionally evaluate uncertainty quantification on 5 representative scenes across all datasets using AUSE-D and AUSE-V, as shown in Tab. 4. GAVIS achieves the best results on both metrics, demonstrating the superior quality of its uncertainty estimates. 
+
+GAVIS is significantly more computationally efficient than existing methods. We conduct extensive runtime evaluations to demonstrate the speed advantage of GAVIS over existing baselines. To ensure fair comparison, all methods are trained with the same views obtained from a representative trajectory that fully explores each scene, and 5020 runtime is measured at five evenly spaced steps along the trajectory, mimicking different levels of scene exploration. Experiments were run on a single NVIDIA A40 GPU. As shown in Tab. 1, our method significantly outperforms all baselines in both uncertainty preparation and quantification time. Compared to our closest counterpart, NVF, which is the strongest baseline in active mapping performance, GAVIS achieves about 500 × speedup in visibility field construction, thanks to our efficient spherical-harmonics-based construction and fast visibility query algorithm. It is also 30 × faster in uncertainty quantification. GAVIS further surpasses other 3DGS-based baselines: FisherRF requires gradient backpropagation through the 3DGS ras-terizer, leading to high computational cost for uncertainty preparation and quantification; while VIMC must co-train a stochastic radiance field and, during inference, perform multiple rasterizations from each sample of the field param-eters, resulting in substantially higher runtime. 
+
+Ablation studies show that each major component of GAVIS plays a crucial role. We ablate two key com-ponents of our method: (1) anisotropic visibility and (2) visibility field density control. Results averaged over all datasets are reported in Tab. 2. Removing either component causes a noticeable drop across all metrics, while jointly re-moving both reduces the model to a direct 3DGS extension of NVF, yielding the worst performance. We include ad-ditional qualitative results in the appendix Fig. 7 to further illustrate the importance of each component. 
+
+GAVIS can be applied post-hoc to improve the perfor-mance of existing active mapping methods. We integrate GAVIS into the existing baselines FisherRF and VIMC as a post-hoc module to refine their field uncertainty estima-tion, assigning higher uncertainty to low-visibility regions. Details of the derivation and implementation are provided in appendix Sec. 10. Results averaged over all datasets are reported in Tab. 3. GAVIS significantly improves the per-formance of both baseline methods, highlighting the cru-cial role of visibility in active mapping. Notably, Fish-erRF+GAVIS only marginally outperforms GAVIS alone, consistent with the observation in [104] that visibility mod-eling is the dominant factor in effective active mapping. Meanwhile, VIMC+GAVIS still underperforms GAVIS, as VIMC relies on sampling-based uncertainty estimation, where the noise introduced by sampling overshadows the benefit of visibility modeling. 
+
+## 6. Conclusion 
+
+In this work, we present Gaussian Splatting Anisotropic Visibility Field (GAVIS), a principled approach to quanti-fying uncertainty in 3D Gaussian Splatting through accu-rate visibility modeling. We propose an analytical method for computing the anisotropic visibility field in 3DGS using spherical harmonics, representing a substantial improve-      
+
+> Figure 4. Qualitative active mapping. Reconstruction results and camera-view distributions (green frustums) from different meth-ods’ active-mapping trajectories on Gibson scene (top) and HM3D scene (bottom). Full results are provided in Sec. 12.
+> Figure 5. Qualitative active mapping. Reconstruction results and camera-view distributions (green frustums) from different meth-ods’ active-mapping trajectories on HST scene (top) and Lego scene (bottom). Full results are provided in Sec. 12.
+> Figure 6. Qualitative uncertainty estimation. All methods are trained on the same set of views that only partially cover the scene, leaving some regions underexplored. GT Vis. indicates rasterized ground-truth mesh visibility (binary face labels), where brighter denotes higher uncertainty (invisible faces) and darker denotes lower uncertainty (visible faces). Our method accurately assigns high uncertainty to invisible regions, aligning with GT Vis.
+
+ment over prior work that relies on training neural networks, and achieving significant gains in both efficiency and ac-curacy. Empirically, GAVIS consistently outperforms all baselines across diverse evaluation scenes. The proposed anisotropic visibility field is not limited to active mapping and can potentially be extended to other tasks that require visibility estimation in 3DGS. 5021 Acknowledgments 
+
+This work is supported by NSF grant 2101250. We thank the anonymous reviewers for their valuable suggestions. 
+
+## References 
+
+[1] Milton Abramowitz and Irene A Stegun. Handbook of mathematical functions with formulas, graphs, and math-ematical tables . US Government printing office, 1948. 14 [2] Lewis AG Stuart, Andrew Morton, Ian Stavness, and Michael P Pound. 3dgs-to-pc: 3d gaussian splatting to dense point clouds. In Proceedings of the IEEE/CVF In-ternational Conference on Computer Vision , pages 3730– 3739, 2025. 22 [3] NASA Visualization Technology Applications and De-velopment (VTAD). Hubble space telescope 3d model. https://science.nasa.gov/resource/ hubble-space-telescope-3d-model-2/ , 2019. 21 [4] NASA Visualization Technology Applications and De-velopment (VTAD). International space station 3d model. https://science.nasa.gov/resource/ international - space - station - 3d - model/ ,2019. 21 [5] Nikolay Atanasov, Jerome Le Ny, Kostas Daniilidis, and George J Pappas. Decentralized active information acquisi-tion: Theory and application to multi-robot slam. In 2015 IEEE International Conference on Robotics and Automa-tion (ICRA) , pages 4775–4782. IEEE, 2015. 2 [6] Ana Batinovic, Antun Ivanovic, Tamara Petrovic, and Stjepan Bogdan. A shadowcasting-based next-best-view planner for autonomous 3d exploration. IEEE Robotics and Automation Letters , 7(2):2969–2976, 2022. 2 [7] Andreas Bircher, Mina Kamel, Kostas Alexis, Helen Oleynikova, and Roland Siegwart. Receding horizon” next-best-view” planner for 3d exploration. In 2016 IEEE in-ternational conference on robotics and automation (ICRA) ,pages 1462–1468. IEEE, 2016. 1, 2 [8] Andreas Bircher, Mina Kamel, Kostas Alexis, Helen Oleynikova, and Roland Siegwart. Receding horizon path planning for 3d exploration and surface inspection. Au-tonomous Robots , 42(2):291–306, 2018. 1, 2 [9] Luca Carlone, Jingjing Du, Miguel Kaouk Ng, Basilio Bona, and Marina Indri. Active slam and exploration with particle filters using kullback-leibler divergence. Journal of Intelligent & Robotic Systems , 75(2):291–311, 2014. 2 [10] Henry Carrillo, Ian Reid, and Jos´ e A Castellanos. On the comparison of uncertainty criteria for active slam. In 2012 IEEE International Conference on Robotics and Automa-tion , pages 2080–2087. IEEE, 2012. 2 [11] Fanfei Chen, John D Martin, Yewei Huang, Jinkun Wang, and Brendan Englot. Autonomous exploration under uncer-tainty via deep reinforcement learning on graphs. In 2020 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) , pages 6140–6147. IEEE, 2020. 2 [12] Liyan Chen, Huangying Zhan, Kevin Chen, Xiangyu Xu, Qingan Yan, Changjiang Cai, and Yi Xu. Activegamer: Active gaussian mapping through efficient rendering. arXiv preprint arXiv:2501.06897 , 2025. 2 [13] Xingyu Chen, Qi Zhang, Xiaoyu Li, Yue Chen, Ying Feng, Xuan Wang, and Jue Wang. Hallucinated neural radiance fields in the wild. In Proceedings of the IEEE/CVF Confer-ence on Computer Vision and Pattern Recognition , pages 12943–12952, 2022. 2 [14] Cl Connolly. The determination of next best views. In Pro-ceedings. 1985 IEEE international conference on robotics and automation , pages 432–435. IEEE, 1985. 2 [15] Anna Dai, Sotiris Papatheodorou, Nils Funk, Dimos Tzoumanikas, and Stefan Leutenegger. Fast frontier-based information-driven autonomous exploration with an mav. In 2020 IEEE international conference on robotics and au-tomation (ICRA) , pages 9570–9576. IEEE, 2020. 2 [16] Tung Dang, Frank Mascarich, Shehryar Khattak, Christos Papachristos, and Kostas Alexis. Graph-based path plan-ning for autonomous robotic exploration in subterranean environments. In 2019 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) , pages 3105– 3112. IEEE, 2019. 2 [17] Kangle Deng, Andrew Liu, Jun-Yan Zhu, and Deva Ra-manan. Depth-supervised nerf: Fewer views and faster training for free. In Proceedings of the IEEE/CVF con-ference on computer vision and pattern recognition , pages 12882–12891, 2022. 21 [18] Christian Dornhege and Alexander Kleiner. A frontier-void-based approach for autonomous exploration in 3d. Ad-vanced Robotics , 27(6):459–468, 2013. 2 [19] Ziyue Feng, Huangying Zhan, Zheng Chen, Qingan Yan, Xiangyu Xu, Changjiang Cai, Bing Li, Qilun Zhu, and Yi Xu. Naruto: Neural active reconstruction from uncertain target observations. In Proceedings of the IEEE/CVF Con-ference on Computer Vision and Pattern Recognition , pages 21572–21583, 2024. 2 [20] Sara Fridovich-Keil, Alex Yu, Matthew Tancik, Qinhong Chen, Benjamin Recht, and Angjoo Kanazawa. Plenoxels: Radiance fields without neural networks. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 5501–5510, 2022. 2, 5 [21] Yarin Gal and Zoubin Ghahramani. Dropout as a bayesian approximation: Representing model uncertainty in deep learning. In international conference on machine learning ,pages 1050–1059. PMLR, 2016. 2 [22] Jakob Gawlikowski, Cedrique Rovile Njieutcheu Tassi, Mohsin Ali, Jongseok Lee, Matthias Humt, Jianxiang Feng, Anna Kruspe, Rudolph Triebel, Peter Jung, Ribana Roscher, et al. A survey of uncertainty in deep neural net-works. Artificial Intelligence Review , 56(Suppl 1):1513– 1589, 2023. 1 [23] Lily Goli, Cody Reading, Silvia Sell´ an, Alec Jacobson, and Andrea Tagliasacchi. Bayes’ rays: Uncertainty quantifi-cation for neural radiance fields. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 20061–20070, 2024. 2, 7, 20, 22 5022 [24] Clara Gomez, Alejandra C Hernandez, and Ramon Barber. Topological frontier-based exploration and map-building using semantic information. Sensors , 19(20):4595, 2019. 2[25] Chuan Guo, Geoff Pleiss, Yu Sun, and Kilian Q Weinberger. On calibration of modern neural networks. In International conference on machine learning , pages 1321–1330. PMLR, 2017. 22 [26] Dirk Holz, Nicola Basilico, Francesco Amigoni, and Sven Behnke. Evaluating the efficiency of frontier-based explo-ration strategies. In ISR 2010 (41st International Sympo-sium on Robotics) and ROBOTIK 2010 (6th German Con-ference on Robotics) , pages 1–8. VDE, 2010. 2 [27] Xuan Huang, Hanhui Li, Zejun Yang, Zhisheng Wang, and Xiaodan Liang. 3d visibility-aware generalizable neural ra-diance fields for interacting hands. In Proceedings of the AAAI Conference on Artificial Intelligence , pages 2400– 2408, 2024. 2 [28] Marco F Huber, Tim Bailey, Hugh Durrant-Whyte, and Uwe D Hanebeck. On entropy approximation for gaussian mixture random vectors. In 2008 IEEE International Con-ference on Multisensor Fusion and Integration for Intelli-gent Systems , pages 181–188. IEEE, 2008. 18 [29] Eddy Ilg, Ozgun Cicek, Silvio Galesso, Aaron Klein, Osama Makansi, Frank Hutter, and Thomas Brox. Uncer-tainty estimates and multi-hypotheses networks for optical flow. In Proceedings of the European Conference on Com-puter Vision (ECCV) , pages 652–667, 2018. 7, 22 [30] John David Jackson. Classical Electrodynamics . John Wi-ley & Sons, Inc., Hoboken, NJ, 3rd edition, 1999. 14 [31] Wen Jiang, Boshu Lei, Katrina Ashton, and Kostas Dani-ilidis. Ag-slam: Active gaussian splatting slam. 2024. 19 [32] Wen Jiang, Boshu Lei, and Kostas Daniilidis. Fisherrf: Ac-tive view selection and uncertainty quantification for radi-ance fields using fisher information. ECCV , 2024. 1, 2, 6, 7, 16, 18, 19, 20, 22 [33] Liren Jin, Xieyuanli Chen, Julius R¨ uckin, and Marija Popovi´ c. Neu-nbv: Next best view planning using uncer-tainty estimation in image-based neural rendering. In 2023 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) , pages 11305–11312. IEEE, 2023. 2, 22 [34] Liren Jin, Xingguang Zhong, Yue Pan, Jens Behley, Cyrill Stachniss, and Marija Popovi´ c. Activegs: Active scene re-construction using gaussian splatting. IEEE Robotics and Automation Letters , 2025. 2 [35] Rui Jin, Yuman Gao, Yingjian Wang, Yuze Wu, Haojian Lu, Chao Xu, and Fei Gao. Gs-planner: A gaussian-splatting-based planning framework for active high-fidelity recon-struction. In 2024 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) , pages 11202– 11209. IEEE, 2024. 2 [36] Nikhil Keetha, Jay Karhade, Krishna Murthy Jatavallab-hula, Gengshan Yang, Sebastian Scherer, Deva Ramanan, and Jonathon Luiten. Splatam: Splat track & map 3d gaus-sians for dense rgb-d slam. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition ,pages 21357–21366, 2024. 2 [37] Matan Keidar and Gal A Kaminka. Robot exploration with fast frontier detection: Theory and experiments. In 
+
+Proceedings of the 11th International Conference on Au-tonomous Agents and Multiagent Systems-Volume 1 , pages 113–120, 2012. 2 [38] Matan Keidar and Gal A Kaminka. Efficient frontier de-tection for robot exploration. The International Journal of Robotics Research , 33(2):215–236, 2014. 2 [39] Bernhard Kerbl, Georgios Kopanas, Thomas Leimk¨ uhler, and George Drettakis. 3d gaussian splatting for real-time radiance field rendering. ACM Trans. Graph. , 42(4):139–1, 2023. 1, 2, 3, 5, 15, 17, 21 [40] Andreas Kirsch and Yarin Gal. Unifying approaches in active learning and active sampling via fisher informa-tion and information-theoretic quantities. arXiv preprint arXiv:2208.00549 , 2022. 19, 20 [41] Marcus Klasson, Riccardo Mereu, Juho Kannala, and Arno Solin. Sources of uncertainty in 3d scene reconstruction. In 
+
+European Conference on Computer Vision , pages 271–289. Springer, 2025. 2 [42] Thomas Kollar and Nicholas Roy. Trajectory optimization using reinforcement learning for map exploration. The In-ternational Journal of Robotics Research , 27(2):175–196, 2008. 2 [43] Yves Kompis, Luca Bartolomei, Ruben Mascaro, Lucas Teixeira, and Margarita Chli. Informed sampling explo-ration path planner for 3d reconstruction of large scenes. 
+
+IEEE Robotics and Automation Letters , 6(4):7893–7900, 2021. 2 [44] Georgios Kopanas and George Drettakis. Improving nerf quality by progressive camera placement for free-viewpoint navigation. 2023. 2 [45] Zijia Kuang, Zike Yan, Hao Zhao, Guyue Zhou, and Hong-bin Zha. Active neural mapping at scale. In 2024 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) , pages 7152–7159. IEEE, 2024. 2 [46] Soomin Lee, Le Chen, Jiahao Wang, Alexander Liniger, Suryansh Kumar, and Fisher Yu. Uncertainty guided pol-icy for active robotic 3d reconstruction using neural radi-ance fields. IEEE Robotics and Automation Letters , 7(4): 12070–12077, 2022. 2, 3, 19 [47] Sibeak Lee, Kyeongsu Kang, Seongbo Ha, and Hyeon-woo Yu. Bayesian nerf: Quantifying uncertainty with volume density for neural implicit fields. arXiv preprint arXiv:2404.06727 , 2024. 2 [48] Ruiqi Li and Yiu-ming Cheung. Variational multi-scale rep-resentation for estimating uncertainty in 3d gaussian splat-ting. Advances in Neural Information Processing Systems ,37:87934–87958, 2024. 2 [49] You Li, Rui Li, Shengjun Tang, and Yanjie Gu. Bavs-nerf: Batch active view selection for neural radiance field using scene uncertainty. In The First Workshop on Popu-lating Empty Cities–Virtual Humans for Robotics and Au-tonomous Driving at CVPR 2024 . 2 [50] Yuetao Li, Zijia Kuang, Ting Li, Qun Hao, Zike Yan, Guyue Zhou, and Shaohui Zhang. Activesplat: High-fidelity scene reconstruction through active gaussian splatting. IEEE Robotics and Automation Letters , 2025. 2, 22 5023 [51] Iker Lluvia, Elena Lazkano, and Ander Ansuategi. Active mapping and robot exploration: A survey. Sensors , 21(7): 2445, 2021. 1 [52] Liang Lu, Carlos Redondo, and Pascual Campoy. Optimal frontier-based autonomous exploration in unconstructed environment using rgb-d sensor. Sensors , 20(22):6507, 2020. 2 [53] Shengjie Luo, Tianlang Chen, and Aditi S Krish-napriyan. Enabling efficient equivariant operations in the fourier basis via gaunt tensor products. arXiv preprint arXiv:2401.10216 , 2024. 5, 15 [54] Linjie Lyu, Ayush Tewari, Marc Habermann, Shunsuke Saito, Michael Zollh¨ ofer, Thomas Leimk¨ uhler, and Chris-tian Theobalt. Manifold sampling for differentiable uncer-tainty in radiance fields. In SIGGRAPH Asia 2024 Confer-ence Papers , pages 1–11, 2024. 1, 2, 3, 6, 7, 16, 18, 19, 20, 22, 23 [55] Hidenobu Matsuki, Riku Murai, Paul HJ Kelly, and An-drew J Davison. Gaussian splatting slam. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pat-tern Recognition , pages 18039–18048, 2024. 2, 21 [56] Zehui Meng, Hailong Qin, Ziyue Chen, Xudong Chen, Hao Sun, Feng Lin, and Marcelo H Ang. A two-stage opti-mized next-view planning framework for 3-d unknown en-vironment exploration, and structural reconstruction. IEEE Robotics and Automation Letters , 2(3):1680–1687, 2017. 2 [57] Ben Mildenhall, Pratul P Srinivasan, Matthew Tancik, Jonathan T Barron, Ravi Ramamoorthi, and Ren Ng. Nerf: Representing scenes as neural radiance fields for view syn-thesis. Communications of the ACM , 65(1):99–106, 2021. 1, 2, 3, 6, 21 [58] Beipeng Mu, Matthew Giamou, Liam Paull, Ali-akbar Agha-mohammadi, John Leonard, and Jonathan How. Information-based active slam via topological feature graphs. In 2016 IEEE 55th Conference on decision and control (Cdc) , pages 5583–5590. IEEE, 2016. 2 [59] Thomas M¨ uller, Alex Evans, Christoph Schied, and Alexander Keller. Instant neural graphics primitives with a multiresolution hash encoding. ACM transactions on graphics (TOG) , 41(4):1–15, 2022. 2, 5 [60] Kiyohiro Nakayama, Mikaela Angelina Uy, Yang You, Ke Li, and Leonidas J Guibas. Provnerf: Modeling per point provenance in nerfs as a stochastic field. Advances in Neural Information Processing Systems , 37:99145–99160, 2024. 2 [61] Michael Niemeyer, Jonathan T Barron, Ben Mildenhall, Mehdi SM Sajjadi, Andreas Geiger, and Noha Radwan. Regnerf: Regularizing neural radiance fields for view syn-thesis from sparse inputs. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition ,pages 5480–5490, 2022. 17 [62] Farzad Niroui, Kaicheng Zhang, Zendai Kashino, and Goldie Nejat. Deep reinforcement learning robot for search and rescue applications: Exploration in unknown cluttered environments. IEEE Robotics and Automation Letters , 4 (2):610–617, 2019. 2 [63] Frank WJ Olver. NIST handbook of mathematical functions hardback and CD-ROM . Cambridge university press, 2010. 14 [64] Yaniv Ovadia, Emily Fertig, Jie Ren, Zachary Nado, David Sculley, Sebastian Nowozin, Joshua Dillon, Balaji Laksh-minarayanan, and Jasper Snoek. Can you trust your model’s uncertainty? evaluating predictive uncertainty under dataset shift. Advances in neural information processing systems ,32, 2019. 1 [65] Xuran Pan, Zihang Lai, Shiji Song, and Gao Huang. Ac-tivenerf: Learning where to see with uncertainty estima-tion. In European Conference on Computer Vision , pages 230–246. Springer, 2022. 2 [66] Christos Papachristos, Shehryar Khattak, and Kostas Alexis. Uncertainty-aware receding horizon exploration and mapping using aerial robots. In 2017 IEEE inter-national conference on robotics and automation (ICRA) ,pages 4568–4575. IEEE, 2017. 2 [67] Julio A Placed, Jared Strader, Henry Carrillo, Nikolay Atanasov, Vadim Indelman, Luca Carlone, and Jos´ e A Castellanos. A survey on active simultaneous localization and mapping: State of the art and new frontiers. IEEE Transactions on Robotics , 2023. 1, 2, 19 [68] Matteo Poggi, Filippo Aleotti, Fabio Tosi, and Stefano Mat-toccia. On the uncertainty of self-supervised monocular depth estimation. In Proceedings of the IEEE/CVF con-ference on computer vision and pattern recognition , pages 3227–3237, 2020. 7, 22 [69] Wenchuan Qiao, Zheng Fang, and Bailu Si. Sample-based frontier detection for autonomous robot exploration. In 2018 IEEE International Conference on Robotics and Biomimetics (ROBIO) , pages 1165–1170. IEEE, 2018. 2 [70] Santhosh Kumar Ramakrishnan, Aaron Gokaslan, Erik Wi-jmans, Oleksandr Maksymets, Alexander Clegg, John M Turner, Eric Undersander, Wojciech Galuba, Andrew West-bury, Angel X Chang, Manolis Savva, Yili Zhao, and Dhruv Batra. Habitat-matterport 3d dataset (HM3d): 1000 large-scale 3d environments for embodied AI. In Thirty-fifth Conference on Neural Information Processing Systems Datasets and Benchmarks Track , 2021. 6, 21 [71] Yunlong Ran, Jing Zeng, Shibo He, Jiming Chen, Lincheng Li, Yingfeng Chen, Gimhee Lee, and Qi Ye. Neurar: Neural uncertainty for autonomous 3d reconstruction with implicit neural representations. IEEE Robotics and Automation Let-ters , 8(2):1125–1132, 2023. 2 [72] Victor Massagu´ e Respall, Dmitry Devitt, Roman Fe-dorenko, and Alexandr Klimchik. Fast sampling-based next-best-view exploration algorithm for a mav. In 2021 IEEE International Conference on Robotics and Automa-tion (ICRA) , pages 89–95. IEEE, 2021. 2 [73] Jun John Sakurai and Jim Napolitano. Modern quantum mechanics . Cambridge University Press, 2020. 14 [74] Manolis Savva, Abhishek Kadian, Oleksandr Maksymets, Yili Zhao, Erik Wijmans, Bhavana Jain, Julian Straub, Jia Liu, Vladlen Koltun, Jitendra Malik, et al. Habitat: Aplatform for embodied ai research. In Proceedings of the IEEE/CVF international conference on computer vision ,pages 9339–9347, 2019. 21 5024 [75] Magnus Selin, Mattias Tiger, Daniel Duberg, Fredrik Heintz, and Patric Jensfelt. Efficient autonomous explo-ration planning of large-scale 3-d environments. IEEE Robotics and Automation Letters , 4(2):1699–1706, 2019. 2[76] PGCN Senarathne and Danwei Wang. Towards au-tonomous 3d exploration using surface frontiers. In 2016 IEEE International Symposium on Safety, Security, and Rescue Robotics (SSRR) , pages 34–41. IEEE, 2016. 2 [77] Jianxiong Shen, Adria Ruiz, Antonio Agudo, and Francesc Moreno-Noguer. Stochastic neural radiance fields: Quan-tifying uncertainty in implicit 3d representations. In 2021 International Conference on 3D Vision (3DV) , pages 972– 981. IEEE, 2021. 2 [78] Jianxiong Shen, Antonio Agudo, Francesc Moreno-Noguer, and Adria Ruiz. Conditional-flow nerf: Accurate 3d mod-elling with reliable uncertainty quantification. In European Conference on Computer Vision , pages 540–557. Springer, 2022. 2 [79] Jianxiong Shen, Ruijie Ren, Adria Ruiz, and Francesc Moreno-Noguer. Estimating 3d uncertainty field: Quan-tifying uncertainty for neural radiance fields. In 2024 IEEE International Conference on Robotics and Automa-tion (ICRA) , pages 2375–2381. IEEE, 2024. 2 [80] Shaojie Shen, Nathan Michael, and Vijay Kumar. Stochas-tic differential equation-based exploration algorithm for au-tonomous indoor 3d exploration with a micro-aerial vehi-cle. The International Journal of Robotics Research , 31 (12):1431–1444, 2012. 2 [81] Yujiao Shi, Hongdong Li, and Xin Yu. Self-supervised vis-ibility learning for novel view synthesis. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 9675–9684, 2021. 2 [82] Meng-Li Shih, Wei-Chiu Ma, Lorenzo Boyice, Aleksander Holynski, Forrester Cole, Brian Curless, and Janne Kon-tkanen. Extranerf: Visibility-aware view extrapolation of neural radiance fields with diffusion models. In Proceed-ings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 20385–20395, 2024. 2 [83] Robert Sim and Nicholas Roy. Global a-optimal robot ex-ploration in slam. In Proceedings of the 2005 IEEE in-ternational conference on robotics and automation , pages 661–666. IEEE, 2005. 2 [84] Nagabhushan Somraj and Rajiv Soundararajan. Vip-nerf: Visibility prior for sparse input neural radiance fields. In 
+
+ACM SIGGRAPH 2023 conference proceedings , pages 1– 11, 2023. 2 [85] Pratul P Srinivasan, Boyang Deng, Xiuming Zhang, Matthew Tancik, Ben Mildenhall, and Jonathan T Barron. Nerv: Neural reflectance and visibility fields for relighting and view synthesis. In Proceedings of the IEEE/CVF con-ference on computer vision and pattern recognition , pages 7495–7504, 2021. 2 [86] Cyrill Stachniss, Dirk Hahnel, and Wolfram Burgard. Ex-ploration with active loop-closing for fastslam. In 2004 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)(IEEE Cat. No. 04CH37566) , pages 1505–1510. IEEE, 2004. 2 [87] Cyrill Stachniss, Giorgio Grisetti, and Wolfram Bur-gard. Information gain-based exploration using rao-blackwellized particle filters. In Robotics: Science and sys-tems , pages 65–72, 2005. 2 [88] Edgar Sucar, Shikun Liu, Joseph Ortiz, and Andrew J Davi-son. imap: Implicit mapping and positioning in real-time. In Proceedings of the IEEE/CVF International Conference on Computer Vision , pages 6229–6238, 2021. 22 [89] Edgar Sucar, Shikun Liu, Joseph Ortiz, and Andrew J Davi-son. imap: Implicit mapping and positioning in real-time. In Proceedings of the IEEE/CVF international conference on computer vision , pages 6229–6238, 2021. 6 [90] Niko S¨ underhauf, Jad Abou-Chakra, and Dimity Miller. Density-aware nerf ensembles: Quantifying predictive un-certainty in neural radiance fields. In 2023 IEEE Inter-national Conference on Robotics and Automation (ICRA) ,pages 9370–9376. IEEE, 2023. 2 [91] Donny Sutantyo, Paul Levi, Christoph M¨ oslinger, and Mark Read. Collective-adaptive l´ evy flight for underwater multi-robot exploration. In 2013 IEEE International Conference on Mechatronics and Automation , pages 456–462. IEEE, 2013. 2 [92] Yuezhan Tao, Dexter Ong, Varun Murali, Igor Spasojevic, Pratik Chaudhari, and Vijay Kumar. Rt-guide: Real-time gaussian splatting for information-driven exploration. IEEE Robotics and Automation Letters , 2025. 19 [93] Hassan Umari and Shayok Mukhopadhyay. Autonomous robotic exploration based on multiple rapidly-exploring randomized trees. In 2017 IEEE/RSJ International Con-ference on Intelligent Robots and Systems (IROS) , pages 1396–1402. IEEE, 2017. 2 [94] Rafael Valencia and Juan Andrade-Cetto. Active pose slam. In Mapping, planning and exploration with pose SLAM ,pages 89–108. Springer, 2017. 2 [95] Deng-Bao Wang, Lei Feng, and Min-Ling Zhang. Rethink-ing calibration of deep neural networks: Do not be afraid of overconfidence. Advances in Neural Information Process-ing Systems , 34:11809–11820, 2021. 1 [96] Frederik Warburg, Ethan Weber, Matthew Tancik, Alek-sander Holynski, and Angjoo Kanazawa. Nerfbusters: Re-moving ghostly artifacts from casually captured nerfs. In 
+
+Proceedings of the IEEE/CVF International Conference on Computer Vision , pages 18120–18130, 2023. 2 [97] Shuhuan Wen, Yanfang Zhao, Xiao Yuan, Zongtao Wang, Dan Zhang, and Luigi Manfredi. Path planning for active slam based on deep reinforcement learning under unknown environments. Intelligent Service Robotics , 13(2):263–272, 2020. 2 [98] Peter Whaite and Frank P Ferrie. Autonomous exploration: Driven by uncertainty. IEEE Transactions on Pattern Anal-ysis and Machine Intelligence , 19(3):193–205, 1997. 2 [99] Eugene Wigner. Group theory: and its application to the quantum mechanics of atomic spectra . Elsevier, 2012. 5, 14 [100] Joey Wilson, Marcelino Almeida, Min Sun, Sachit Maha-jan, Maani Ghaffari, Parker Ewen, Omid Ghasemalizadeh, Cheng-Hao Kuo, and Arnie Sen. Modeling uncertainty in 5025 3d gaussian splatting through continuous semantic splat-ting. In 2025 IEEE International Conference on Robotics and Automation (ICRA) , pages 3284–3290. IEEE, 2025. 2 [101] Fei Xia, Amir R Zamir, Zhiyang He, Alexander Sax, Jiten-dra Malik, and Silvio Savarese. Gibson env: Real-world perception for embodied agents. In Proceedings of the IEEE conference on computer vision and pattern recogni-tion , pages 9068–9079, 2018. 6, 21 [102] Hanggao Xin, Zhiqian Zhou, Di An, Ling-Qi Yan, Kun Xu, Shi-Min Hu, and Shing-Tung Yau. Fast and accurate spher-ical harmonics products. ACM Trans. Graph. , 40(6):280–1, 2021. 15 [103] Zijun Xu, Rui Jin, Ke Wu, Yi Zhao, Zhiwei Zhang, Jieru Zhao, Fei Gao, Zhongxue Gan, and Wenchao Ding. Hgs-planner: Hierarchical planning framework for active scene reconstruction using 3d gaussian splatting. In 2025 IEEE International Conference on Robotics and Automa-tion (ICRA) , pages 14161–14167. IEEE, 2025. 2 [104] Shangjie Xue, Jesse Dill, Pranay Mathur, Frank Dellaert, Panagiotis Tsiotras, and Danfei Xu. Neural visibility field for uncertainty-driven active mapping. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 18122–18132, 2024. 1, 2, 3, 4, 6, 7, 8, 17, 18, 19, 21, 22, 23 [105] Brian Yamauchi. A frontier-based approach for au-tonomous exploration. In Proceedings 1997 IEEE In-ternational Symposium on Computational Intelligence in Robotics and Automation CIRA’97.’Towards New Compu-tational Principles for Robotics and Automation’ , pages 146–151. IEEE, 1997. 1, 2 [106] Brian Yamauchi. Frontier-based exploration using multiple robots. In Proceedings of the second international confer-ence on Autonomous agents , pages 47–53, 1998. 2 [107] Dongyu Yan, Jianheng Liu, Fengyu Quan, Haoyao Chen, and Mengmeng Fu. Active implicit object reconstruc-tion using uncertainty-guided next-best-view optimization. 
+
+IEEE Robotics and Automation Letters , 2023. 2, 3, 19 [108] Jing Zeng, Qi Ye, Tianle Liu, Yang Xu, Jin Li, Jinming Xu, Liang Li, and Jiming Chen. Multi-robot autonomous 3d reconstruction using gaussian splatting with semantic guid-ance. IEEE Robotics and Automation Letters , 2025. 2 [109] Dongbin Zhang, Chuming Wang, Weitao Wang, Peihao Li, Minghan Qin, and Haoqian Wang. Gaussian in the wild: 3d gaussian splatting for unconstrained image collections. In 
+
+European Conference on Computer Vision , pages 341–359. Springer, 2024. 2 [110] Richard Zhang, Phillip Isola, Alexei A Efros, Eli Shecht-man, and Oliver Wang. The unreasonable effectiveness of deep features as a perceptual metric. In Proceedings of the IEEE conference on computer vision and pattern recogni-tion , pages 586–595, 2018. 6 [111] Xiuming Zhang, Pratul P Srinivasan, Boyang Deng, Paul Debevec, William T Freeman, and Jonathan T Barron. Ner-factor: Neural factorization of shape and reflectance under an unknown illumination. ACM Transactions on Graphics (ToG) , 40(6):1–18, 2021. 2 [112] Yikang Zhang and Rui Fan. Visibility-aware densification for 3d gaussian splatting in dynamic urban scenes. arXiv preprint arXiv:2510.09364 , 2025. 2 [113] Zichao Zhang and Davide Scaramuzza. Perception-aware receding horizon navigation for mavs. In 2018 IEEE Inter-national Conference on Robotics and Automation (ICRA) ,pages 2534–2541. IEEE, 2018. 2 [114] Yuke Zhu, Roozbeh Mottaghi, Eric Kolve, Joseph J Lim, Abhinav Gupta, Li Fei-Fei, and Ali Farhadi. Target-driven visual navigation in indoor scenes using deep reinforce-ment learning. In 2017 IEEE international conference on robotics and automation (ICRA) , pages 3357–3364. IEEE, 2017. 2 5026
