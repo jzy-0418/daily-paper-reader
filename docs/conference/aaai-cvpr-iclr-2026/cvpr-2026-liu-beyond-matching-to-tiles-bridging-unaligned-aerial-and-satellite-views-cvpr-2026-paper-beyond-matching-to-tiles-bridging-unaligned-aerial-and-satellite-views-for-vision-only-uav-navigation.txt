@@ -1,0 +1,387 @@
+Title: Beyond Matching to Tiles: Bridging Unaligned Aerial and Satellite Views for Vision-Only UAV Navigation
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Liu_Beyond_Matching_to_Tiles_Bridging_Unaligned_Aerial_and_Satellite_Views_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:46:49 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# Beyond Matching to Tiles: Bridging Unaligned Aerial and Satellite Views for Vision-Only UAV Navigation 
+
+# Kejia Liu 1∗, Haoyang Zhou 1∗, Ruoyu Xu 1∗, Peicheng Wang 1*, Mingli Song 1,2,3, Haofei Zhang 2,3 †
+
+> 1
+
+# College of Computer Science and Technology, Zhejiang University, 
+
+> 2
+
+# State Key Laboratory of Blockchain and Data Security, Zhejiang University, 
+
+> 3
+
+# Hangzhou High-Tech Zone (Binjiang) Institute of Blockchain and Data Security 
+
+# Abstract 
+
+Recent advances in cross-view geo-localization (CVGL) methods have shown strong potential for supporting un-manned aerial vehicle (UAV) navigation in GNSS-denied environments. However, existing work predominantly fo-cuses on matching UAV views to onboard satellite tiles, which introduces an inherent trade-off between accuracy and storage overhead, and overlooks the importance of the UAV’s heading during navigation. Moreover, the substan-tial discrepancies and varying overlaps in cross-view sce-narios have been insufficiently considered, limiting their generalization to real-world scenarios. In this paper, we present Bearing-UAV, a purely vision-driven cross-view navigation method that jointly predicts UAV absolute lo-cation and heading from neighboring features, enabling accurate, lightweight, and robust navigation in the wild. Our method leverages global and local structural features and explicitly encodes relative spatial relationships, mak-ing it robust to cross-view variations, misalignment, and feature-sparse conditions. We also present Bearing-UAV-90K, a multi-city benchmark for evaluating cross-view local-ization and navigation. Extensive experiments show encour-aging results that Bearing-UAV yields lower localization errors than previous matching/retrieval paradigms across diverse terrains. Our code is publicly available at https: //github.com/liukejia121/bearinguav .
+
+# 1. Introduction 
+
+Recent years have witnessed the widespread deployment of unmanned aerial vehicles (UAVs) across critical domains such as the low-altitude economy [17, 36], emergency re-sponse [27], and industrial applications [24]. However, cur-rent UAV localization and navigation systems, which rely heavily on wireless signals and manual operation, remain 
+
+> *These authors contributed equally.
+> †Corresponding author, email: haofeizhang@zju.edu.cn
+> Figure 1. Bearing-UAV overview. Given a UAV-view patch (UVP) and four adjacent remote-sensing tile (RST) features with relative coordinates ( C), the model jointly regresses position and heading.
+
+vulnerable to interference and face persistent challenges in ensuring both safety and autonomy [12, 20, 21, 55, 56]. Cross-view geo-localization (CVGL), a set of purely vision-based UAV navigation approaches [3, 11, 19, 22], has been proposed to address these challenges by match-ing UAV-captured views with geo-referenced satellite tiles encoded by deep models [28, 46, 52]. Current methods following the matching-to-tile (M2T) paradigm fall into two major classes. One class of methods predicts the UAV’s position by matching UAV views to on-board satellite tiles [13, 22, 23, 26, 49]. These approaches repeatedly encode tiles, leading to significant computational overhead and carrying complete satellite imagery makes stor-age scale quadratically. The other class of approaches pre-encodes satellite tiles into lightweight and discretized feature vectors using deep models [6, 18, 52, 55, 56]. While con-ducting similarity search to retrieve current location greatly improves storage and computational efficiency, the localiza-tion accuracy is constrained by the grid density. This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 5359 However, supporting UAV navigation requires not only accurate localization but also reliable heading information, which is largely overlooked by current methods, limiting their ability to drive end-to-end navigation. Recently, An-gleRobust [44] directly predicts azimuth from a sequence of UAV views, but its applicability is confined to a single, densely sampled corridor. More importantly, existing navi-gation models are typically trained on datasets that overlook the inherent differences and misalignment between UAV views and satellite tiles, making them difficult to generalize well to real-world scenarios. Therefore, bridging unaligned aerial-satellite views for vision-only UAV navigation beyond tile matching remains an open problem. Towards this end, we propose a novel cross-view position-and-heading regression network for learning visual bearing, termed Bearing-UAV , along with a dataset Bearing-UAV-90K, containing 90k cross-view image pairs for training and evaluation. The proposed Bearing-UAV jointly estimates the precise coordinates beyond M2T resolution and the heading angle under cross-view conditions, while remaining robust to variations in misalignment, weather and M2T density, thereby supporting UAV autonomous navigation in the wild. As shown in Fig. 1, Bearing-UAV takes features of four adjacent remote-sensing tiles (RSTs, i.e ., satellite-view tiles) and one UAV-view patch (UVP) as inputs, and directly re-gresses absolute position and heading angle. Instead of M2T paradigm, which ties localization accuracy to tile density, Bearing-UAV exploits surrounding information to regress UAV position beyond the M2T’s resolution. Furthermore, to bridge the aerial-satellite view gap, we leverage relative positional cues from adjacent tiles to provide localization guidance and employ cross-attention to focus on overlapping regions, hence improving the accuracy of both position and heading regression under misalignment and feature sparsity. Extensive experiments on our proposed Bearing-UAV-90K demonstrate that: (1) the localization accuracy of Bearing-UAV surpasses existing matching/retrieval paradigms by a large margin; (2) thanks to the heading branch, Bearing-UAV enables end-to-end navigation with a high success rate under the cross aerial-satellite view condition; (3) Bearing-UAV remains robust to various weather effects. Our main contributions are summarized as: • We propose a novel geo-localization paradigm beyond M2T, achieving higher localization accuracy. • We introduce a lightweight, multi-task model which en-ables efficient localization and heading prediction, thereby supporting reliable long-range navigation. • To address viewpoint-induced parallax, misalignment, and feature sparsity in UAV-satellite cross-view settings, we construct Bearing-UAV-90K dataset to ensure that our paradigm can be applied to more realistic scenarios. 
+
+# 2. Related Work 
+
+As a core component of remote-sensing-based vision naviga-tion, CVGL aims to solve geo-localization between UAV’s low-altitude oblique imagery and high-altitude, orthorecti-fied satellite references. A key challenge is the significant viewpoint-induced parallax at the same geographic location due to different viewpoints. 
+
+2.1. Cross-View Geo-Localization 
+
+By enabling cross-view matching between ground-view and satellite-view (G-S) images [16, 21, 30, 52, 56], CVGL has been a very important alternative for localization in GNSS-denied environments [11]. Inspired by advances in G-S cross-view localization, researchers are introducing CVGL for UAV vision-based localization [3]. University-1652 [52] constructed and publicly released the first cross-view dataset for UAV and satellite (U-S) and successfully localized build-ings from the UAV perspective via feature retrieval, which in turn motivated more UAV CVGL datasets [6, 15, 55] and re-lated algorithms [2, 4, 48]. Further, several works [6, 18, 55] adopt discrete but spatially contiguous satellite tiles to better approximate real scenes. However, this shift exacerbates spatial misalignment and feature sparsity, ultimately degrad-ing retrieval/matching accuracy. To address these issues, some approaches improve feature discrimination via feature segmentation [5], multi-scale feature [15], or local-feature aggregation [10, 51]. Others introduce attention mecha-nisms [2, 4, 48] or new models and schemes [18, 48]. At a broader level, CurBench [54] and CurML [53] provide the first benchmark and library for curriculum learning. It still remains an open question of robust cross-view localiza-tion under misalignment and low feature density, especially with varying IoUs. To this end, we build an end-to-end net-work that fuses cross-view features via skip connections and directly regresses UAV position. 
+
+2.2. Purely Vision-based Orientation Awareness 
+
+Most existing CVGL methods focus solely on localization in urban scenes and fail to suppress UAV rotational drift. Be-yond cross-view appearance gaps and misalignment, heading estimation is further constrained by visual-geometric ambi-guities, rotational symmetries, and the lack of an absolute ori-entation reference. Consequently, many works pursue purely vision-based heading perception [19, 34, 41, 43]. Among them, Wang et al. [32] first achieve G-S cross-view local-ization and orientation of ground-view images by retriev-ing the geographic location and then estimating orientation. Nevertheless, purely vision-based UAV orientation remains underexplored [47]. Although [1, 31] report high accuracy, their datasets are idealized and they rely on visual odometry for on-board camera poses. Existing purely vision-based approaches are predominantly two-stage: localize first, then orient. For instance, methods estimate heading via mutual in-5360 Figure 2. Bearing-UAV in training mode. Given four adjacent RSTs with their relative coordinates ( C) and one UVP within the same remote-sensing block (RSB), Bearing-UAV predicts the UAV’s absolute position and heading angle. Two GLUF submodules with shared parameters extract UVP/RST features. RCE encodes the relative coordinate of each RST. CA captures overlap-aware cross-view correspondences via cross-attention between UVP and RST features. PSG estimates a weighted position vector by aggregating UVP-RSTs patch similarities. We then fuse these output features via a residual-style connection, and apply two independent heads to jointly regress position and heading. 
+
+formation [38], motion-matrix rotation, or feature-geometry cues [25, 38]; multi-rotation matching is also common [45]. These methods require the localization result as a global pose anchor, thereby propagating localization errors to orientation. [39] uses single-stage pure vision pose estimation but has large heading errors in cross-view scenarios. To address this challenge, we augment our model with parallel regression heads that use four adjacent satellite tiles to simultaneously estimate the UAV’s position and heading. Moreover, PnP-based methods estimate 6-DoF poses via geometric solvers [8, 29, 50], while sensor-fusion methods use onboard sensors [1, 14]. We focus on vision-only U-S cross-view localization rather than G-S setting [33, 35, 40]. 
+
+# 3. Method 
+
+We present Bearing-UAV and its navigation scheme Bearing-Naver in this section. Acronyms are listed in Suppl. A.1. 
+
+3.1. Cross-View Position-Heading Regression 
+
+As shown in Fig. 2, the overall procedure of Bearing-UAV includes a feature extraction module that extracts compre-hensive cross-domain features and positional cues, a fusion module that captures cross-domain correspondences, and dual regression heads that predict position and heading. We group four adjacent RSTs into a remote-sensing block (RSB). Leveraging four RSTs per UVP and modeling their interac-tions via cross-attention and similarity improves robustness to misalignment and sparse-feature conditions. 
+
+3.1.1. Feature Extraction Module 
+
+Building on the preceding discussion of cross-view localiza-tion, we target robustness under cross-view misalignment and varying IoUs. As shown in Fig. 3, we propose a Global-Local Unity Feature (GLUF) submodule that jointly encodes global contextual similarity and clustered local segments, enabling correspondences even when cross-domain images           
+
+> Figure 3. Global-Local Unity Feature (GLUF). A VGG-16 extracts feature map Ffrom input image I, a Non-local Block produces semi-global feature map Xcomposed of local descriptors xp. Two clustering branches compute cluster weights and similarities with learnable centers akto obtain feature X∗
+> k,p , which are aggregated across spatial sites and concatenated to form the GLUF vector u.
+
+overlap only partially. Moreover, the Relative Coordinate En-coder (RCE) encodes the relative coordinates of four RSTs into embeddings for the corresponding GLUF vectors. 
+
+Global-Local Unity Feature (GLUF). To jointly exploit global and local cues for accurate UAV localization, we first extract a feature map using a backbone network ( e.g ., VGG-16 [37]), a non-local block [42] is then applied to cap-ture long-range dependencies and enhance local responses. Following SGMNet [10], a clustering scheme generates mul-tiple semi-global descriptors, which are aggregated into a unified representation termed the GLUF vector. The GLUF-enhanced features provide global similarity cues for inter-tile matching while maintaining ordered, position-aware local feature segments for cross-attention. Such patch clustering module ( e.g. , SGMNet) can be replaced by other suitable feature extractors with only minor performance degradation. Let F ∈ RH×W ×D = backbone( I) be the encoded feature of the UVP or RST, the semi-global feature map is obtained by a non-local block: 
+
+X = NLConv( F ) ∈ RH×W ×D . (1) 5361 Let Ω = {(i, j ) : i = 1 , . . . , H, j = 1 , . . . , W } be the spatial sites ( i.e ., index set) for X. For position p ∈ Ω, let 
+
+xp ∈ RD be the site-level local descriptor , and let {ak}Kk=1 
+
+be K learnable cluster centers of site-level local features. Then, the cluster weight wp determines the assignment of 
+
+xp to the cluster centers ak as follows: 
+
+wp = softmax 
+
+a⊤ 
+
+> k
+
+xp − ∥ ak∥2
+
+Kk=1 
+
+
+
+. (2) The similarity score ρk,p = ReLU( a⊤ 
+
+> k
+
+xp) measures the affinity between xp and the center vector ak. The clustered feature X∗ ∈ RK×D×HW can be calculated by: 
+
+X∗ 
+
+> k,p
+
+= wk,p ρk,p xp. (3) Aggregating X∗ 
+
+> k,p
+
+∈ RD over space Ω yields the cluster-level local features dk ∈ RD and its normalized vector: 
+
+dk = X 
+
+> p∈Ω
+
+X∗
+
+> k,p
+
+, ˜dk = dk
+
+∥dk∥2
+
+. (4) Concatenating K normalized cluster descriptors and re-normalizing gives the GLUF vector u:
+
+u := norm 
+
+
+
+[ ˜d1 : ˜dK ]
+
+
+
+∈ RKD . (5) 
+
+Relative Coordinate Encoder (RCE). Bearing-UAV re-gresses the UVP’s position and heading from four adjacent RSTs. RCE is a lightweight multilayer perceptron (MLP) of depth L, the dimension of each layer is [d1, . . . , d L] with 
+
+d0 = 2 and dL = KD . Let C = {cj }4
+
+> j=1
+
+, cj ∈ R2, denote the 2D relative coordinates of the four RSTs w.r.t. the RSB center, where y(0)  
+
+> j
+
+= cj and σ(·) = ReLU( ·). The layer ℓ
+
+of RCE computes: 
+
+y(ℓ) 
+
+> j
+
+:= σ
+
+
+
+W RCE ℓ y(ℓ−1)  
+
+> j
+
++ bRCE ℓ
+
+
+
+, (6) where W RCE ℓ ∈ RDℓ×Dℓ−1 , bRCE ℓ ∈ RDℓ . The coordinate embedding is the output from the final layer ej = y(L) 
+
+> j
+
+.
+
+3.1.2. Cross-View Feature Fusion Module 
+
+The feature fusion module first injects tile positional cues for fusion using a ViT-style positional embedding [9], it then extracts cross-view feature via Cross-Attention (CA) sub-module and estimates a similarity-weighted guidance coor-dinate using the Patch Similarity-Guided (PSG) submodule. Finally, the cross-correlation feature, UVP descriptor, and guidance coordinate are concatenated to construct the fused representation for prediction. Let the GLUF vector of UVP be u ∈ RKD , the GLUF vectors {tj ∈ RKD }4 
+
+> j=1
+
+of the four RSTs form a tensor B ∈
+
+R2×2×KD , and the corresponding four relative-coordinate embeddings {ej }4 
+
+> j=1
+
+form a tensor E ∈ R2×2×KD . Since the GLUF vector is already normalized, we simply define 
+
+˜B := B + E as the position-injected RST features, which expose relative layout to the fusion stage and helps the net-work learn position-angle relationships under supervision. 
+
+Patch Similarity-Guided (PSG). Under our regression set-ting, the UVP mostly overlaps four adjacent RSTs. We leverage the U-S cross-view cosine similarity between the UVP and RSTs to compute a weighted guidance coordinate, providing a strong prior for position regression by emphasiz-ing RST regions corresponding to the UVP location. Reshape ˜B into {˜bj ∈ RKD }4
+
+> j=1
+
+, then we compute co-sine similarities across the four neighbors: 
+
+α = softmax 
+
+h
+
+cos( u, ˜bj )
+
+i4
+
+> j=1
+
+
+
+∈ R4. (7) Then, by taking a weighted sum of the RSTs’ relative coor-dinates cj , we obtain the similarity-guided coordinate: 
+
+q := X4 
+
+> j=1
+
+αj cj ∈ R2. (8) 
+
+Cross-Attention (CA). As the UVP generally overlaps the four RSTs to different degrees, we apply lightweight cross-attention submodule to extract overlap-aware associations, enabling the model to learn essential cross-view correspon-dences between the UVP and RSTs under misalignment and sparse-feature conditions. Thus, the resulting cross-view features support the joint regression of position and heading. Let Q = W Qu ∈ Rd, K = [ W K ˜b1, . . . , W K ˜b4] ∈
+
+R4×d, and V = [W V ˜b1, . . . , W V ˜b4] ∈ R4×d be the queries from UVP and keys/values from four adjacent RSTs, accordingly. The scaled dot-product attention computes the cross-view feature: 
+
+f := softmax 
+
+ QK ⊤
+
+√d
+
+
+
+V ∈ RKD . (9) The fused feature ϕ is the concatenated vector from the UVP descriptor u, the cross-attended feature f , and the similarity-guided coordinate q:
+
+ϕ := concat( u, f , q) ∈ RKD +KD +2 . (10) 
+
+3.1.3. Position-Heading Regression Module 
+
+Both regression heads take the same fused feature ϕ as input. Each head is an M -layer MLP with ReLU activations, where the final layer maps the intermediate features to position coordinate and heading angle. For the m-th layer, position feature p(m) and heading feature h(m) are computed as: 
+
+p(m) = σ
+
+
+
+W P R m p(m−1) + bP R m
+
+
+
+h(m) = σ
+
+
+
+W HR m h(m−1) + bHR m
+
+, (11) where p(0) = h(0) = ϕ; ˆp = p(M ) ∈ R2 represents the relative coordinates and ˆh = h(M ) = (cos ˆθ, sin ˆθ) ∈ R25362 Figure 4. Bearing-Naver’s operating mode. At each step, we first collect the UVP and its corresponding RST features, use Bearing-UAV to regress the position and heading, and then compute the azimuth from the current position to the next waypoint, aligning the heading with this azimuth to update UAV state for the next step. 
+
+represents the heading directional vector. We would like to point out that the heading angle is represented as a vector rather than a raw angle ˆθ to resolve the periodicity ambiguity and provide a continuous, well-behaved regression target. 
+
+3.2. Bearing-Naver 
+
+By modeling the satellite image as a set of overlapping RSBs and using the proposed Bearing-UAV method, we construct a purely vision-driven point-to-point navigation scheme along specified waypoints in urban scenes, termed Bearing-Naver .Initialized from a known start position in a certain RSB, this navigation scheme can be summarized as sequentially searching for the next step as shown in Fig. 4. Bearing-Naver supports pre-converting the onboard RSTs into a com-pact feature table, enabling lightweight and efficient lookup-based UAV flight. During training, the RSTs are instead encoded by the backbone to produce GLUF vectors. Let ri ∈ R2 be the real position at step i and ni ∈ R2
+
+be the nominal position (the UAV “believes” where it is and indexes RSB with ni), i.e ., the one-step-ahead location predicted by Bearing-UAV. Then, we obtain current UVP 
+
+IUi using ri from the UAV-view satellite image, while the corresponding RSB is simultaneously retrieved in the form of onboard RST features Bi = {ti,j }4 
+
+> j=1
+
+according to index 
+
+ni. We then perform cross-view regression by: 
+
+( ˆ pi, ˆhi) := FBearing −UAV 
+
+ IUi , Bi, C . (12) Given the current waypoint, we compute the azimuth ai
+
+from the UAV to the next waypoint for the next step, adjust the UAV’s heading to align with azimuth ai, and update 
+
+(ri+1 , ni+1 ) accordingly and proceed to the next iteration. Accurate heading alignment is crucial for purely vision-based navigation because horizontal rotational drift often occurs during long-range flights, and without reliable head-ing estimation, the UAV heading is difficult to align with the reference azimuth, leading to navigation drift.                                     
+
+> Table 1. Comparison between Bearing-UAV-90K and other geo-localization datasets. Existing datasets rarely consider unaligned scenarios. Ours focuses on arbitrary rotations (with varying IoUs and challenging misalignment) between UVPs and RSTs, and pro-vides heading-aware annotations, forming a more comprehensive testbed for UAV localization and navigation. SUES = SUES-200, Dense = DenseUAV, Contiguous *: RSTs form a contiguous map.
+> Datasets Uni-1652 SUES Dense GTA-UAV Ours
+> #UAV 37,854 24,210 18,198 33,763 90k ×2#Satellite 1,652 200 9,096 9,096 1,024 Scene Building Campus Campus City Multi-city GeoTag Fine Coarse Fine Synthetic Fine Contiguous *✗✗✓✓✓
+> Unaligned ✗✗✗✓✓
+> Heading ✗✗✗✗✓
+
+# 4. Experiments 
+
+4.1. Dataset 
+
+To evaluate purely vision-based UAV localization and navi-gation under unaligned U-S cross-view settings, we construct a new dataset, Bearing-UAV-90K , as shown in Tab. 1. We collect samples from Google Earth under two modes. In Google Earth 2D mode (satellite-view mode), we first download four contiguous satellite images from four cities and crop them into RSTs. Each image (4096 ×4096 pixels at 0.25 m/px) is partitioned into 16 × 16 RSTs. Any 2 ×2 block of adjacent RSTs forms an RSB, yielding 15 ×15 indexed RSBs. In Google Earth 3D mode (UAV-view mode), we directly sample UVPs over the same area. For each RSB, we sample 100 random camera positions and yaw angles via viewpoint roaming, resulting in 90k UVPs. Each UVP is paired with a JSON file containing geographic information. We also collect 90k satellite-view patches as an ideal refer-ence. See Suppl. A.3.1 and Fig. 1 therein for more details on satellite images, dataset construction, and data licensing. To the best of our knowledge, there is no public U-S cross-view, multi-city dataset with contiguous satellite tiles and abundant unaligned UAV views, that is specifically designed for purely vision-based UAV localization and navigation, as shown in Tab. 1. In contrast, Bearing-UAV-90K offers U-S cross-view discrete samples for retrieval/matching-based localization, heading annotations for orientation evaluation, and a navigation benchmark. Based on the multi-city maps, we design eight curved navigation routes with multiple way-points, and leverage contiguous cross-city overhead imagery together with Google Earth 3D mode to provide a realistic platform for evaluating purely vision-based UAV navigation. 
+
+4.2. Implementation 
+
+Network Configuration. We adopt VGG-16 [37] pretrained on ImageNet [7] as the visual backbone for all experiments 5363 Table 2. The geo-localization and navigation performance in satellite views and UAV views (U-S cross-view). WA: weather augmentation. 
+
+Geo-Localization Navigation Method Recall@1 ↑ LSR@15 ↑ HSR@15 ↑ MLE ↓ MHE ↓ SR@20 ↑ SPL ↑ NE ↓
+
+Sat. UAV Sat. UAV Sat. UAV Sat. UAV Sat. UAV Sat. UAV Sat. UAV Sat. UAV University-1652 [52] 63.29 60.20 16.31 15.11 – – 31.78 33.15 – – 0.00 0.00 0.00 0.00 546.33 602.96 SUES-200 [55] 71.96 66.60 16.78 15.76 – – 29.09 30.83 – – 0.00 0.00 0.00 0.00 439.50 618.85 DenseUAV [6] 80.04 73.43 17.23 16.54 – – 26.82 28.79 – – 0.00 0.00 0.00 0.00 627.64 651.93 GTA-UAV [18] 76.99 70.71 31.33 27.96 – – 25.24 28.43 – – 0.00 0.00 0.00 0.00 666.51 661.91 Ours VGG-16 90.76 83.17 98.33 89.36 98.12 77.21 5.66 8.61 4.15 12.90 62.50 50.00 45.18 29.82 25.61 275.61 Ours VGG-16 + WA 91.07 86.52 98.63 92.88 98.21 86.02 5.40 7.48 4.21 9.63 37.50 25.00 27.57 16.71 325.00 248.77 
+
+unless otherwise specified. We set the number of clusters in the GLUF to K = 4 and base feature dimension to D = 256 .For RCE, we adopt a layer configuration [d1, . . . , d L] = [2 , 64 , 256 , KD ], and the dual regressor branches use an MLP with dimensions [2050 , 1024 , 256 , 64 , 2] .We set C = {(−1, 1) , (−1, −1) , (1 , 1) , (1 , −1) } as the relative coordinates of four RSTs in each RSB, such that, given the RSB index, the absolute geo-localization can be re-covered deterministically, while the network only regresses a bounded, dimensionless target. This parameterization stabi-lizes optimization and circumvents the difficulties of directly regressing high-precision latitude/longitude values. 
+
+Training Setup. The dataset is split 7:2:1 for training, vali-dation, and test. We use Adam (lr=5×10 −5, batch size 16) for 100 epochs with Smooth L1 loss: Lsum = 0 .8Lp + 0 .2Lh,without weight decay. A ReduceLROnPlateau scheduler halves the learning rate upon a validation plateau, and the best model is selected by validation loss. Training and evaluation are conducted on an NVIDIA H100 GPU, while Bearing-Naver runs on a laptop with an RTX 4000 GPU. 
+
+4.3. Experimental Results 
+
+4.3.1. Evaluation Protocol and Setup 
+
+For localization/heading estimation, we report Recall@K, LSR/HSR, and MLE/MHE. For navigation, we report SR, SPL, and NE. We also report model size, inference time, and GFLOPs. See Suppl. A.1 for metric definitions. Experiments include comparisons with existing CVGL approaches, backbone replacements, analysis of dataset scale and city diversity, evaluation of weather augmentation, and long-range navigation with multiple waypoints. We also conduct parallel satellite-view localization and navigation experiments as an ideal-case reference benchmark. 
+
+4.3.2. Localization and Heading Performance 
+
+We summarize the Geo-Localization results in the first five columns of Tab. 2. The localization performance of four representative CVGL baselines improves from University-1652 to GTA-UAV, but our method consistently achieves the 10 20 30 40 50 60 70 80 90 100 Dataset Scale (%) 020 40 60 80 100 LSR (%)                             
+
+> @15 (Sat.) @10 (Sat.) @5 (Sat.) @15 (UAV) @10 (UAV) @5 (UAV)
+> 10 20 30 40 50 60 70 80 90 100 Dataset Scale (%) 020 40 60 80 100 HSR (%)
+> @15 (Sat.) @10 (Sat.) @5 (Sat.) @15 (UAV) @10 (UAV) @5 (UAV)
+> 10 20 30 40 50 60 70 80 90 100 Dataset Scale (%) 0510 15 20 25 MLE (m)  MLE (Sat.) MedLE (Sat.) MLE (UAV) MedLE (UAV)
+> 10 20 30 40 50 60 70 80 90 100 Dataset Scale (%) 015 30 45 60 MHE (°)
+> MHE (Sat.) MedHE (Sat.) MHE (UAV) MedHE (UAV)
+
+Figure 5. Localization and heading performance both consistently improve with increasing dataset scale and gradually begin to satu-rate once the dataset scale exceeds 60% of Bearing-UAV-90K. 
+
+best results. All baselines lack heading estimation ability and exhibit localization errors around 30 m, far larger than our regression error of 8.6 m. This is mainly because they treat the retrieved or matched tile center as the final position, which struggles under cross-view misalignment and varying IoUs. Our method improves SR@1 by ∼10% and LSR@15 by ∼60%, demonstrating a stronger ability to identify the RST closest to the UVP and accurately localize the UVP, reflecting the benefit of the regression paradigm. Notably, weather-augmented training improves per-formance, reducing MLE by 1.1 m and MHE by 3.3◦,see Sec. 4.3.5 for details. We also extensively evaluate addi-tional backbones (ResNet, ViT, MobileNet) in Suppl. A.2, and analyze the localization/heading error distribution and their causal factors at three granularity levels in Suppl. A.5. 
+
+4.3.3. Effect of Dataset Scale on Bearing-UAV 
+
+Bearing-UAV-90K provides 100 samples per RSB, resulting in 90k UAV-view patches. To study the impact of dataset size to our model, we vary the sampling rate and construct ten datasets of increasing scale for both satellite and UAV views. As shown in Fig. 5, localization and heading performance improve consistently with more training data. When the 5364 Table 3. Effect of multi-city diversity on model generalization per-formance. We design four distinct city combinations for training. 
+
+Cities Recall@1 ↑ LSR@15 ↑ MLE ↓ MHE ↓
+
+Sat. UAV Sat. UAV Sat. UAV Sat. UAV A 89.43 79.92 97.20 80.36 6.14 10.29 4.92 12.07 B 88.76 83.39 96.36 88.14 6.44 8.97 4.28 10.27 
+
+C 90.40 85.43 98.22 88.01 5.54 8.67 4.00 17.15 D 88.18 78.90 96.18 82.72 6.62 10.20 4.90 15.71 AD 89.58 80.54 97.96 83.14 6.03 10.00 4.97 14.65 BC 90.22 85.23 98.47 91.02 5.46 8.21 4.70 13.08 ABD 89.93 81.57 97.97 86.44 5.91 9.20 5.01 12.82 BCD 90.24 84.44 98.36 90.62 5.70 8.32 4.56 13.86 ABCD 90.76 83.17 98.33 89.36 5.66 8.61 4.15 12.90 dataset size reaches 54k (60% of the full dataset), the gains begin to saturate: in the UAV-view setting, MLE falls below 10 m and MHE below 17 ◦, while in the satellite-view setting, the model achieves below 7 m MLE and 7 ◦ MHE. Corre-spondingly, LSR and HSR also show a gradual convergence trend. For example, at 15 m/ ◦ success radius, they exceed 80% and 65% respectively once the dataset scale surpasses 60%, with the satellite-view curve exhibiting a higher and smoother trend. 
+
+4.3.4. Effect of City Combinations on Bearing-UAV 
+
+Unlike simply scaling the dataset size, this experiment fo-cuses on how well the model adapts to diverse urban terrains and layouts. See Suppl. Fig. 1 for satellite imagery details. We train our model on datasets constructed from different combinations of these cities. The results are summarized in Tab. 3 and Suppl. Fig. 3. From top to bottom, the four groups correspond to datasets of 1, 2, 3, and 4 cities respec-tively, with increasing diversity. In the single-city group, the satellite-view setting is relatively stable across cities, since there is no spatial visual discrepancy, only misalignment. In contrast, the UAV-view setting orientation performance varies significantly. City C shows the largest errors, fol-lowed by D, while B performs best. This is mainly because tall buildings in City C induce strong cross-view appear-ance changes, and the river region provides limited texture. City D combines mountainous areas with many similarly structured small buildings, resulting in limited visual dis-tinctiveness and thus larger localization and heading errors. City B offers rich, distinctive building patterns, while City A, although vegetation-dominant, still contains more diverse textures than City D, yielding slightly better results. These trends are consistent in the two-city combinations: the BC pair outperforms the AD pair, supporting the above observations. For three-city combinations, mixing hetero-geneous cities reduces variance, and the performance gap 
+
+> Table 4. Weather robustness. Rows 1–6: augmented model under six conditions; Baseline: no augmentation under normal weather.
+
+Weather LSR@15 ↑ HSR@15 ↑ MLE ↓ MHE ↓
+
+Sat. UAV Sat. UAV Sat. UAV Sat. UAV 
+
+Rain 95.63 89.75 93.65 79.06 6.70 8.41 6.15 12.04 Snow 94.80 88.79 94.33 79.28 6.95 8.64 6.04 12.04 Fog 95.61 89.02 93.86 78.72 6.68 8.55 6.36 12.56 Bright 98.02 92.25 97.59 83.71 5.72 7.69 4.68 10.31 Mixed 96.34 90.33 95.44 81.29 6.35 8.19 5.59 11.24 Normal 98.63 92.88 98.21 86.02 5.40 7.48 4.21 9.63 
+
+Baseline 98.33 89.36 98.12 77.21 5.66 8.61 4.15 12.90 between different triplets becomes smaller, similar to the results observed between City A and City C. Further details are discussed in Suppl. A.3.2. Most notably, as the number of cities increases from 1 to 4, the overall performance does not degrade despite larger inter-city variations and increased scene complexity; the averaged metrics even show a slight improvement. This indicates that our model generalizes well across diverse multi-city environments and benefits from richer geographic diversity. 
+
+4.3.5. Weather Augmentation Test 
+
+To assess weather effects, we augment Bearing-UAV-90K with illumination, fog, rain, and snow (20% each), as shown in Suppl. Fig. 4, to train a weather-augmented model, which we evaluate on six weather conditions and compare against the non-augmented baseline in Tab. 4 and Suppl. Fig. 5. Across all four metrics, especially in the U-S cross-view, the augmented model consistently outperforms the non-augmented baseline across various weather conditions in both localization and heading estimation. This indicates that expanding the training distribution via weather augmentation improves generalization. More importantly, it suggests that the model learns a shared, weather-robust representation, benefiting from diverse weather exposure rather than overfit-ting to a single appearance pattern. It is also worth noting that illumination augmentation yields the most significant performance gain. Given the large brightness discrepancy between UAV and satellite views, such augmentation effec-tively reduces the cross-view illumination gap for cross-view localization. See Suppl. A.4 for further discussion. 
+
+4.3.6. Bearing-Naver Navigation Test 
+
+We design two routes per city, each with a length between 500 m and 1200 m and more than ten waypoints covering diverse scene types. Assume the UAV uses a step size of 25 m, and the threshold radius for reaching a waypoint is 20 m. The test results are reported in Tab. 2. Most baseline methods fail to complete the full route, their localization errors cause drift or dithering, especially in feature-sparse or 5365 Figure 6. Navigation performance comparison. The purple dashed line here denotes the predefined navigation trajectory #1 in City D.                         
+
+> ■start, ⋆end, × failure, ▲success. The corresponding UAV-view frames across the 45 navigation steps are shown in Suppl. Fig. 10. Table 5. Model efficiency. MS: model size; IT: inference time. GFLOPs are computed at 256 ×256 or 384 ×384 as in prior work.
+> Metric Uni-1652 SUES Dense GTA-UAV Ours
+> MS ↓(MB) 102 658 86 326 66
+> IT ↓(ms) 10.1 1907.5 593.6 246.5 133.5 GFLOPs ↓16.4 @256 98.7 @384 8.5 @256 20.1 @384 10.5 @256
+
+visually confusing regions. In contrast, our method achieves high-precision localization and completes nearly half of the challenging, tortuous routes. Compared with Ours VGG-16, the reduced SR and SPL of the weather-augmented model are partly due to several highly deviated trajectories. Yet the NE drops from 275 m to 248 m, indicating that the UAV reaches the target more closely in more cases and thus has an improved ability to reach the goal. As shown in Fig. 6, trajectory #1 in City D is about 720 m long and contains 13 waypoints. It starts from the square marker in a feature-sparse open area, passes over dozens of similar-looking buildings and green spaces along a tortuous path, and ends at the star marker over a typical white rooftop. On this challenging route, only our method successfully reaches the final waypoint within 45 steps. DenseUAV com-pletes roughly half of the path, SUES-200 hovers over a row of rooftops near the beginning and then drifts away, while University-1652 and GTA-UAV deviate from the correct heading almost immediately after takeoff. During naviga-tion, the UAV views and the satellite views contain many unaligned U-S scenes with rapidly changing IoUs, com-pounded by cross-view parallax and feature-sparse regions, so methods with lower localization accuracy are much more likely to fail under this setting. The remaining seven trajec-tories and analysis are shown in Suppl. A.6. We report on-disk model size, single-step inference time, and GFLOPs for the five models in Tab. 5. Bearing-UAV is lightweight, achieves near real-time performance, and scales in constant time to larger maps and longer paths. 
+
+> Table 6. Ablation study of the Bearing-UAV on the UAV-view data.
+
+GLUF RCE PSG CA R@1 ↑ LSR ↑ HSR ↑ MLE ↓ MHE ↓
+
+✗ ✓ ✓ ✓ 67.19 57.29 61.10 14.90 21.62 
+
+✓ ✗ ✓ ✓ 82.66 87.77 70.80 8.93 14.99 
+
+✓ ✓ ✗ ✓ 83.97 88.68 75.28 8.67 13.44 
+
+✓ ✓ ✓ ✗ 83.70 89.06 76.68 8.59 13.20 
+
+✓ ✓ ✓ ✓ 83.17 89.36 77.21 8.61 12.90 
+
+4.4. Ablation Study 
+
+In this section, we conduct ablation studies on the key sub-modules of our model: GLUF, RCE, PSG, and CA. As summarized in Tab. 6, we report five metrics on UAV-view setting, with the satellite-view setting reported in Suppl. A.7. Removing GLUF causes a significant drop in performance, indicating that clustering and recombining feature maps helps extract more robust local and global structures, which is crucial for localization and heading estimation under cross-view misalignment. RCE has a clear impact on orientation: it reduces MHE by approximately 2◦ and improves HSR@15 by about 6.5%, showing that injecting positional embeddings into RSTs benefits heading regression. PSG and CA each contribute an additional 1–2 percentage points to localization and heading success rates, demonstrating that they further strengthen feature alignment. 
+
+# 5. Conclusion and Future Work 
+
+In this paper, we go beyond standard CVGL by jointly es-timating accurate geo-localization and reliable heading for GNSS-denied UAV navigation. Our goal is to jointly infer position and heading under cross-view, non-aligned, and ar-bitrarily rotated U-S image pairs, using only vision, without any auxiliary sensors or additional geometric reasoning. To this end, we propose a single-stage regression network that captures both global and local structural cues and explicitly encodes relative spatial relationships, enabling robustness to viewpoint-induced parallax, misalignment, varying IoUs, and sparse visual features. Besides, a benchmark cross-view, multi-city dataset and comprehensive evaluation metrics are constructed. Extensive experiments have shown encouraging results that the regression framework can reliably perform cross-view localization and heading estimation in complex scenarios. Limitations are discussed in Suppl. A.8. 
+
+# 6. Acknowledgements 
+
+This work is supported by the Hangzhou Joint Fund of the Zhejiang Provincial Natural Science Foundation of China (Grant No. LHZSD24F020001), and Zhejiang Province High-Level Talents Special Support Program “Leading Tal-ent of Technological Innovation of Ten-Thousands Talents Program” (No.2022R52046). 5366 References 
+
+[1] Long Chen, Bo Wu, Ran Duan, and Zeyu Chen. Real-time cross-view image matching and camera pose determination for unmanned aerial vehicles. Photogrammetric Engineering & Remote Sensing , 90(6):371–381, 2024. 2, 3 [2] Nanxing Chen, Jiqi Fan, Jiayu Yuan, and Enhui Zheng. Obtpn: A vision-based network for uav geo-localization in multi-altitude environments. Drones , 9(1):33, 2025. 2 [3] Andy Couturier and Moulay A. Akhloufi. A review on deep learning for uav absolute visual localization. Drones , 8(11): 622, 2024. 1, 2 [4] Zhuofan Cui, Pengwei Zhou, Xiaolong Wang, Zilun Zhang, Yingxuan Li, Hongbo Li, and Yu Zhang. A novel geo-localization method for uav and satellite images using cross-view consistent attention. Remote Sensing , 15(19):4667, 2023. 2[5] Ming Dai, Jianhong Hu, Jiedong Zhuang, and Enhui Zheng. A transformer-based feature segmentation and region alignment method for uav-view geo-localization. IEEE Transactions on Circuits and Systems for Video Technology , 32(7):4376–4389, 2022. 2 [6] Ming Dai, Enhui Zheng, Zhenhua Feng, Lei Qi, Jiedong Zhuang, and Wankou Yang. Denseuav2:vision-based uav self-positioning in low-altitude urban environments. IEEE Transactions on Image Processing , 33:493–508, 2024. 1, 2, 6 [7] Jia Deng, Wei Dong, Richard Socher, Li-Jia Li, Kai Li, and Li Fei-Fei. Imagenet: A large-scale hierarchical image database. In CVPR , pages 248–255, 2009. 5 [8] Oussema Dhaouadi, Riccardo Marin, Johannes Meier, Jacques Kaiser, and Daniel Cremers. Ortholoc: Uav 6-dof localization and calibration using orthographic geodata. arXiv preprint arXiv:2509.18350 , 2025. 3 [9] Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov, Dirk Weissenborn, Xiaohua Zhai, Thomas Unterthiner, Mostafa Dehghani, Matthias Minderer, Georg Heigold, Syl-vain Gelly, Jakob Uszkoreit, and Neil Houlsby. An image is worth 16x16 words: Transformers for image recognition at scale. In ICLR , 2021. 4 [10] Ran Duan, Long Chen, Zhaojin Li, Zeyu Chen, and Bo Wu. Sgmnet:a scene graph encoding and matching network for uav visual localization. IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing , 17:9890– 9902, 2024. 2, 3 [11] Abhilash Durgam, Sidike Paheding, Vikas Dhiman, and Vijay Devabhaktuni. Cross-view geo-localization: A survey. IEEE Access , 12:192028–192050, 2024. 1, 2 [12] Marius-Mihail Gurgu, Jorge Pe˜ na Queralta, and Tomi Wester-lund. Vision-based gnss-free localization for uavs in the wild. In ICMERR , pages 7–12, 2022. 1 [13] Jing He and Qian Wu. A localization method for uav aerial im-ages based on semantic topological feature matching. Remote Sensing , 17(10):1671, 2025. 1 [14] Yao He, Ivan Cisneros, Nikhil Keetha, Jay Patrikar, Zelin Ye, Ian Higgins, Yaoyu Hu, Parv Kapoor, and Sebastian Scherer. Foundloc: Vision-based onboard aerial localization in the wild. arXiv preprint arXiv:2310.16299 , 2023. 3 [15] Kaiji Hou, Qiang Tong, Na Yan, Xiulei Liu, and Shoulu Hou. Mcfa: Multi-scale cascade and feature adaptive alignment network for cross-view geo-localization. Sensors , 25(14): 4519, 2025. 2 [16] Sixing Hu, Mengdan Feng, Rang M. H. Nguyen, and Gim Hee Lee. Cvm-net: Cross-view matching network for image-based ground-to-aerial geo-localization. In CVPR , pages 7258–7267. IEEE, 2018. 2 [17] Imen Jarraya, Abdulrahman Al-Batati, Muhammad Bilal Kadri, Mohamed Abdelkader, Adel Ammar, Wadii Boulila, and Anis Koubaa. Gnss-denied unmanned aerial vehicle navi-gation: Analyzing computational complexity, sensor fusion, and localization methodologies. Satellite Navigation , 6(1):9, 2025. 1 [18] Yuxiang Ji, Boyong He, Zhuoyue Tan, and Liaoni Wu. Game4loc: A uav geo-localization benchmark from game data. AAAI , 39(4):3913–3921, 2025. 1, 2, 6 [19] Christopher Klammer and Michael Kaess. Bevloc: Cross-view localization and matching via birds-eye-view synthesis. In IROS , pages 5656–5663, 2024. 1, 2 [20] Haoling Li, Jiuniu Wang, Zhiwei Wei, and Wenjia Xu. Jointly optimized global-local visual localization of uavs. arXiv preprint arXiv:2310.08082 , 2023. 1 [21] Liu Liu and Hongdong Li. Cvact:lending orientation to neural networks for cross-view geo-localization. In CVPR , pages 5624–5633, 2019. 1, 2 [22] Andreas Masselli, Richard Hanten, and Andreas Zell. Local-ization of unmanned aerial vehicles using terrain classification from aerial images. In Intelligent Autonomous Systems 13 ,pages 831–842. Springer International Publishing, 2016. 1 [23] Muhammad Hamza Mughal, Muhammad Jawad Khokhar, and Muhammad Shahzad. Assisting uav localization via deep contextual image matching. IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing , 14:2445– 2457, 2021. 1 [24] Parham Nooralishahi, Clemente Ibarra-Castanedo, Shakeb Deane, Fernando L´ opez, Shashank Pant, Marc Genest, Nico-las P. Avdelidis, and Xavier P. V. Maldague. Drone-based non-destructive inspection of industrial sites: A review and case studies. Drones , 5(4):106, 2021. 1 [25] Xiong Qiu, Shouyi Liao, Dongfang Yang, Yongfei Li, and Shicheng Wang. High-precision visual geo-localization of uav based on hierarchical localization. Expert Systems with Applications , 267:126064, 2025. 3 [26] Yan Ren, Guohai Dong, Tianbo Zhang, Meng Zhang, Xinyu Chen, and Mingliang Xue. Uavs-based visual localization via attention-driven image registration across varying texture levels. Drones , 8(12):739, 2024. 1 [27] Maurizio Rossi, Davide Brunelli, Andrea Adami, Leandro Lorenzelli, Fabio Menna, and Fabio Remondino. Gas-drone: Portable gas sensing system on uavs for gas leakage local-ization. In 2014 IEEE SENSORS , pages 1431–1434, 2014. 1[28] Paul-Edouard Sarlin, Daniel DeTone, Tsun-Yi Yang, Armen Avetisyan, Julian Straub, Tomasz Malisiewicz, Samuel Rota Bulo, Richard Newcombe, Peter Kontschieder, and Vasileios Balntas. Orienternet: Visual localization in 2d public maps 5367 with neural matching. In CVPR , pages 21632–21642. IEEE, 2023. 1 [29] Michael Schleiss, Fahmi Rouatbi, and Daniel Cremers. Vpair - aerial visual place recognition and localization in large-scale outdoor environments. arXiv preprint arXiv:2205.11567 ,2022. 3 [30] Scott Workman, Richard Souvenir, and Nathan Jacobs. Cvusa:wide-area image geolocalization with aerial reference imagery. In ICCV , pages 3961–3969, 2015. 2 [31] Akshay Shetty and Grace Xingxin Gao. Uav pose estimation using cross-view geolocalization with satellite imagery. In 
+
+ICRA , pages 1827–1833, 2019. 2 [32] Yujiao Shi, Xin Yu, Dylan Campbell, and Hongdong Li. Where am i looking at? joint location and orientation estima-tion by cross-view matching. In CVPR , pages 4063–4071. IEEE, 2020. 2 [33] Yujiao Shi, Xin Yu, Liu Liu, Dylan Campbell, Piotr Koniusz, and Hongdong Li. Accurate 3-dof camera geo-localization via ground-to-satellite image matching. IEEE transactions on pattern analysis and machine intelligence , 45(3):2682–2697, 2022. 3 [34] Yujiao Shi, Fei Wu, Akhil Perincherry, Ankit Vora, and Hong-dong Li. Boosting 3-dof ground-to-satellite camera localiza-tion accuracy via geometry-guided cross-view transformer. In 
+
+ICCV , pages 21459–21469. IEEE, 2023. 2 [35] Yujiao Shi, Hongdong Li, Akhil Perincherry, and Ankit Vora. Weakly-supervised camera localization by ground-to-satellite image registration. In ECCV , pages 39–57. Springer, 2024. 3 [36] ASM Shihavuddin, Xiao Chen, Vladimir Fedorov, Anders Nymark Christensen, Nicolai Andre Brogaard Riis, Kim Bran-ner, Anders Bjorholm Dahl, and Rasmus Reinhold Paulsen. Wind turbine surface damage detection by deep learning aided drone inspection analysis. Energies , 12(4):676, 2019. 1 [37] Karen Simonyan and Andrew Zisserman. Very deep convo-lutional networks for large-scale image recognition. ICLR ,2015. 3, 5 [38] Jian Sun, Kangdao Liu, Chi Zhang, Chuangquan Chen, Junge Shen, and Chi-Man Vong. Pfed-cross-view uav geo-localization with precision-focused efficient design: A hierar-chical distillation approach with multi-view refinement. arXiv preprint arXiv:2510.22582 , 2025. 3 [39] Hanyu Wang, Qiang Shen, Zilong Deng, Xinyi Cao, and Xiaokang Wang. Absolute pose estimation of uav based on large-scale satellite image. Chinese Journal of Aeronautics ,37(6):219–231, 2024. 3 [40] Shan Wang, Yanhao Zhang, Akhil Perincherry, Ankit Vora, and Hongdong Li. View consistent purification for accurate cross-view localization. In ICCV , pages 8197–8206, 2023. 3 [41] Shan Wang, Chuong Nguyen, Jiawei Liu, Yanhao Zhang, Sundaram Muthu, Fahira Afzal Maken, Kaihao Zhang, and Hongdong Li. View from above: Orthogonal-view aware cross-view localization. In CVPR , pages 14843–14852. IEEE, 2024. 2 [42] Xiaolong Wang, Ross Girshick, Abhinav Gupta, and Kaiming He. Non-local neural networks. In CVPR , pages 7794–7803. IEEE, 2018. 3 [43] Xiaolong Wang, Runsen Xu, Zhuofan Cui, Zeyu Wan, and Yu Zhang. Fine-grained cross-view geo-localization using a correlation-aware homography estimator. In NeurIPS , pages 5301–5319. Curran Associates, Inc., 2023. 2 [44] Yuxin Wang, Zunlei Feng, Haofei Zhang, Yang Gao, Jie Lei, Li Sun, and Mingli Song. Angle robustness unmanned aerial vehicle navigation in gnss-denied scenarios. AAAI , 38(9): 10386–10394, 2024. 2 [45] Zhen Wang, Dianxi Shi, Chunping Qiu, Songchang Jin, Tongyue Li, Ziteng Qiao, and Yang Chen. Vecmaplocnet: Vision-based uav localization using vector maps in gnss-denied environments. ISPRS Journal of Photogrammetry and Remote Sensing , 225:362–381, 2025. 3 [46] Jiaping Xiao, Rangya Zhang, Yuhang Zhang, and Mir Fer-oskhan. Vision-based learning for drones: A survey. IEEE Transactions on Neural Networks and Learning Systems ,pages 1–21, 2025. 1 [47] Jianxing Yang, Enhui Zheng, Jiqi Fan, and Yuwen Yao. 3d positioning of drones through images. Sensors , 24(17):5491, 2024. 2 [48] Kaiqian Yang, Yujin Zhang, Li Wang, A. A. M. Muzahid, Ferdous Sohel, Fei Wu, and Qiong Wu. Vimgeo: An efficient visual model for cross-view geo-localization. Electronics , 14 (19):3906, 2025. 2 [49] Yuwen Yao, Cheng Sun, Tao Wang, Jianxing Yang, and Enhui Zheng. Uav geo-localization dataset and method based on cross-view matching. Sensors , 24(21):6905, 2024. 1 [50] Yibin Ye, Xichao Teng, Shuo Chen, Zhang Li, Leqi Liu, Qifeng Yu, and Tao Tan. Exploring the best way for uav visual localization under low-altitude multi-view observation condition: A benchmark. arXiv preprint arXiv:2503.10692 ,2025. 3 [51] Xiangkai Zhang, Xiang Zhou, Mao Chen, Yuchen Lu, Xu Yang, and Zhiyong Liu. Hierarchical image matching for uav absolute visual localization via semantic and structural constraints. arXiv preprint arXiv:2506.09748 , 2025. 2 [52] Zhedong Zheng, Yunchao Wei, and Yi Yang. University-1652: A multi-view multi-source benchmark for drone-based geo-localization. In ACM MM , pages 1395–1403, 2020. 1, 2, 6[53] Yuwei Zhou, Hong Chen, Zirui Pan, Chuanhao Yan, Fanqi Lin, Xin Wang, and Wenwu Zhu. Curml: A curriculum machine learning library. In ACM MM , pages 7359–7363, 2022. 2 [54] Yuwei Zhou, Zirui Pan, Xin Wang, Hong Chen, Haoyang Li, Yanwen Huang, Zhixiao Xiong, Fangzhou Xiong, Peiyang Xu, Wenwu Zhu, et al. Curbench: curriculum learning benchmark. In ICML , 2024. 2 [55] Runzhe Zhu, Ling Yin, Mingze Yang, Fei Wu, Yuncheng Yang, and Wenbo Hu. Sues-200: A multi-height multi-scene cross-view image benchmark across drone and satellite. IEEE Transactions on Circuits and Systems for Video Technology ,33(9):4825–4839, 2023. 1, 2, 6 [56] Sijie Zhu, Taojiannan Yang, and Chen Chen. Vigor: Cross-view image geo-localization beyond one-to-one retrieval. In 
+
+CVPR , pages 3640–3649, 2021. 1, 2 5368

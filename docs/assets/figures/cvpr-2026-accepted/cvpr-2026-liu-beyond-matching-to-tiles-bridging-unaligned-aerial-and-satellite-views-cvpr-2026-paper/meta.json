@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-beyond-matching-to-tiles-bridging-unaligned-aerial-and-satellite-views-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 1721,
+      "height": 1280
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-beyond-matching-to-tiles-bridging-unaligned-aerial-and-satellite-views-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 3,
+      "index": 2,
+      "width": 3739,
+      "height": 921
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-beyond-matching-to-tiles-bridging-unaligned-aerial-and-satellite-views-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 3,
+      "index": 3,
+      "width": 1660,
+      "height": 479
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-beyond-matching-to-tiles-bridging-unaligned-aerial-and-satellite-views-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 5,
+      "index": 4,
+      "width": 1962,
+      "height": 715
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-beyond-matching-to-tiles-bridging-unaligned-aerial-and-satellite-views-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 8,
+      "index": 5,
+      "width": 2969,
+      "height": 1461
+    }
+  ]
+}

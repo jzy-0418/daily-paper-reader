@@ -1,0 +1,381 @@
+Title: Dual-Agent Reinforcement Learning for Adaptive and Cost-Aware Visual-Inertial Odometry
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Pan_Dual-Agent_Reinforcement_Learning_for_Adaptive_and_Cost-Aware_Visual-Inertial_Odometry_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:50:24 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# Dual-Agent Reinforcement Learning for Adaptive and Cost-Aware Visual–Inertial Odometry 
+
+# Feiyang Pan 1†, Shenghe Zheng 2†, Chunyan Yin 1∗, Guangbin Dou 1 * 
+
+> 1
+
+# Southeast University 2 Harbin Institute of Technology 
+
+> 230238437@seu.edu.cn
+
+# Abstract 
+
+Visual-Inertial Odometry (VIO) is a critical component for robust ego-motion estimation, enabling foundational ca-pabilities such as autonomous navigation in robotics and real-time 6-DoF tracking for augmented reality. Exist-ing methods face a well-known trade-off: filter-based ap-proaches are efficient but prone to drift, while optimization-based methods, though accurate, rely on computationally prohibitive Visual-Inertial Bundle Adjustment (VIBA) that is difficult to run on resource-constrained platforms. Rather than removing VIBA altogether, we aim to reduce how of-ten and how heavily it must be invoked. To this end, we cast two key design choices in modern VIO, when to run the visual frontend and how strongly to trust its output, as se-quential decision problems, and solve them with lightweight reinforcement learning (RL) agents. Our framework intro-duces a lightweight, dual-pronged RL policy that serves as our core contribution: (1) a Select Agent intelligently gates the entire VO pipeline based only on high-frequency IMU data; and (2) a composite Fusion Agent that first estimates a robust velocity state via a supervised network , before an RL policy adaptively fuses the full (p, v, q) state. Experi-ments on the EuRoC MAV and TUM-VI datasets show that, in our unified evaluation, the proposed method achieves a more favorable accuracy–efficiency–memory trade-off than prior GPU-based VO/VIO systems: it attains the best aver-age ATE while running up to 1.77 × faster and using less GPU memory. Compared to classical optimization-based VIO systems, our approach maintains competitive trajec-tory accuracy while substantially reducing computational load. 
+
+# 1. Introduction 
+
+Accurate, robust, real-time ego-motion estimation is funda-mental for autonomous systems, underpinning navigation for mobile robots, UAVs, and self-driving cars in GPS- 
+
+> *Corresponding Author(gdou@seu.edu.cn). †Equal Contribution.
+
+denied environments, as well as real-time 6-DoF tracking for AR[10, 15, 28]. Visual-Inertial Odometry (VIO) has be-come a dominant paradigm, fusing visual and inertial data to deliver high-frequency, metrically scaled pose estimates. A typical VIO pipeline processes high-rate IMU measure-ments (via pre-integration) and low-rate visual frames (for feature tracking), which are then reconciled by a backend estimator into a single coherent state. The backend estimator for this reconciliation has his-torically been dominated by two paradigms. Filter-based approaches[4, 20, 22] offer high computational efficiency for real-time deployment, but their accuracy is sub-optimal due to linearization errors and noise accumulation. Con-versely, optimization-based methods achieve superior accu-racy by performing non-linear Visual-Inertial Bundle Ad-justment (VIBA)[7, 29, 30, 38]. However, the substan-tial computational burden of this backend VIBA optimiza-tion makes it challenging to deploy on resource-constrained edge devices . Recent advancements in deep learning (DL) have attempted to alleviate this trade-off. However, end-to-end DL models[1, 14, 33], while novel, still exhibit lim-itations in precision and generalization compared to ma-ture optimization frameworks. Hybrid methods have also emerged, integrating learned components for robustness[18, 27]. While promising, these hybrid approaches are still ultimately constrained by the exact same computational VIBA bottleneck they build upon . As a result, the accu-racy–efficiency trade-off remains a practical challenge for real-time VIO on resource-constrained platforms. Rather than attempting to remove VIBA altogether, our goal is to reduce how often and how heavily it must be in-voked. To this end, we focus on two key design choices in modern VIO: (i) when to run the visual frontend, and (ii) how strongly to trust its output relative to IMU-based prop-agation. We view these choices not as fixed heuristics or implicit byproducts of an optimizer, but as explicit sequen-tial decisions. Casting them as a decision process naturally leads to a reinforcement learning (RL) formulation: a policy can learn, from data, to trigger costly VO updates only when needed and to adapt fusion weights according to motion in-This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 24885 Figure 1. The accuracy-efficiency trade-off in VIO. (a) The tra-ditional tightly-coupled VIO framework, which relies on a mono-lithic and computationally expensive Visual-Inertial Bundle Ad-justment (VIBA) block. (b) Our proposed decoupled RL-based framework. We mitigate the VIBA bottleneck by introducing two intelligent agents. 
+
+tensity and visual reliability. As depicted in Figure 1(b), we introduce a novel, dual-pronged RL policy . This policy features a Select Agent that learns an intelligent scheduling policy; crucially, it makes an a prior decision based purely on high-frequency IMU data, allowing it to skip the entire costly VO pipeline on redundant frames. This is comple-mented by a composite Fusion Agent that first employs a supervised network (MLP1) to estimate a robust velocity state, after which its core RL policy (MLP2) learns to adap-tively fuse the full (p, v, q) state. This dual-RL approach mitigates the monolithic, costly VIBA with a flexible, low-overhead, and intelligent decision-making process, thereby mitigating the primary computational bottleneck. In sum-mary, the main contributions of this work can be summa-rized as follows: 
+
+• We cast two key VIO design problems, VO scheduling and visual–inertial fusion, as sequential decision tasks and solve them with lightweight RL agents. Instead of replac-ing the VO backend, this formulation learns a long-horizon, cost-aware policy that reduces the reliance on heavy VIBA. 
+
+• We design a dual-agent RL architecture consisting of (i) an IMU-only Select Agent that reduces computational load by deciding when to run the entire VO pipeline, and (ii) a composite Fusion Agent that combines a supervised ve-locity estimator with an RL-based full-state fusion policy, improving the accuracy–efficiency trade-off. 
+
+• We validate our framework on the EuRoC MAV and TUM-VI datasets, where it substantially reduces com-putational overhead while maintaining strong accuracy. In our unified evaluation, it achieves a better accu-racy–throughput–memory trade-off than prior GPU-based VO/VIO systems and remains competitive with classical optimization-based VIO methods. 
+
+# 2. Related Works 
+
+## 2.1. Classical VIO Paradigms 
+
+Classical VIO approaches are largely divided into two paradigms. Filter-based methods, such as the seminal MSCKF[22] and ROVIO[4], are highly computationally efficient, but their accuracy is often sub-optimal due to linearization errors and noise accumulation. Conversely, optimization-based methods[30, 38, 39], popularized by VINS-Mono[29] and advanced by systems like ORB-SLAM3[7], achieve state-of-the-art accuracy by performing non-linear Visual-Inertial Bundle Adjustment (VIBA). This superior precision, however, comes at the cost of a signifi-cant computational burden, which remains a primary bottle-neck for deployment on resource-constrained edge devices. Our work aims to resolve this fundamental trade-off. 
+
+## 2.2. Deep Learning in VO/VIO 
+
+The advent of deep learning (DL) has inspired two new VIO paradigms. End-to-end systems, such as VINet[14], BotVIO[41] and SelfVIO[1], attempt to regress ego-motion directly from raw sensor inputs, but have generally strug-gled to match the precision and generalization of clas-sical methods[19]. Consequently, a hybrid paradigm has emerged, integrating DL modules into traditional pipelines[5, 43]. Works like iSLAM[18] and DPVO[36] use learned components to enhance feature matching or back-end optimization[27, 35]. Several methods, such as RNIN-VIO [12] and CoVIO[37] learn inertial or fusion compo-nents on large-scale driving datasets and and evaluate pri-marily on KITTI outdoor benchmarks[24]. More closely related to our setting, adaptive visual-modality selection ap-proaches [27, 42] dynamically re-weight visual and iner-tial cues inside deep VIO pipelines to improve robustness. However, these methods operate at the feature or latent rep-resentation level and still run the visual encoder on every frame, targeting accuracy and adaptivity rather than explic-itly optimizing compute. In contrast, we target fully 6-DoF MAV and handheld scenarios with aggressive motion, and introduce a cost-aware decision layer on top of a VO back-end that (i) makes IMU-only scheduling decisions before any visual computation and (ii) learns fusion weights that jointly account for motion, VO reliability, and computa-tional budget. 
+
+## 2.3. Reinforcement Learning in VO/VIO 
+
+Reinforcement Learning (RL) has been successfully applied to high-level robotics tasks like autonomous exploration[8, 24886 9, 13], and more recently, to low-level control within odom-etry pipelines. A highly relevant work by Messikom-mer et al. reframes Visual Odometry (VO) as a sequen-tial decision-making task, using an RL agent within the VO pipeline to replace internal heuristics like keyframe selection[25]. Our work differs in two key ways. First, we use RL not to tune internal VO heuristics given already-computed visual features, but as a high-level, IMU-only scheduler that decides whether to run the entire VO pipeline at a given time step. This allows the policy to skip the costly visual optimization component altogether when IMU in-tegration is sufficient, yielding much larger computational savings than decisions that are conditioned on image fea-tures which have already been extracted. Second, we go beyond pure VO and address the full visual–inertial fusion problem: a second RL agent learns to adaptively fuse high-frequency IMU predictions with sparse VO updates using uncertainty-aware state representations. 
+
+# 3. Method 
+
+## 3.1. Motivation 
+
+Our design is guided by three practical goals for improving the accuracy–efficiency trade-off in VIO. First, we aim to reduce reliance on tightly coupled visual–inertial bundle adjustment (VIBA). While accu-rate, VIBA is expensive for resource-constrained platforms, whereas loosely coupled schemes with fixed-gain filters [2, 16] are efficient but cannot adapt well to changing motion and sensor conditions. Instead of using a fixed filter, we introduce a learned fusion policy and cast fusion as a se-quential decision problem, enabling RL to optimize a long-horizon, cost-aware policy. Second, we seek to avoid running the costly VO pipeline on redundant or uninformative frames. Existing keyframe selection strategies typically require image processing be-fore deciding whether a frame is useful. In contrast, our Se-lect Agent makes a priori scheduling decisions using only high-frequency IMU signals, allowing the system to skip entire VO passes and save computation. Third, our dual-agent strategy depends on accurate IMU state predictions. Because IMU integration is highly sen-sitive to sensor bias, we introduce a dedicated IMU Bias Estimator network that provides pre-compensated inertial measurements as a reliable foundation for both the Select and Fusion agents. 
+
+## 3.2. System Overview 
+
+Our overall framework, illustrated in Fig. 2, consists of four interacting modules. The IMU Preprocess module (Sec. 3.3) uses a Bias Encoder followed by pre-integration to produce inter-frame inertial states (∆ p, ∆q, ∆v, ∆t).These states are fed to the Select Agent (Sec. 3.4), an RL policy that decides whether to activate the high-cost Vi-sual Odometry (VO) module (Sec. 3.5). When invoked, the DPVO-inspired VO backend outputs a sparse, high-accuracy but non-metric pose Tk, which is converted to a metric observation using a scale s recovered during initial-ization (Sec. 3.6). The Fusion Agent (Sec. 3.6) then takes the scaled pose, VO confidence, the IMU pre-integration re-sult, and the previous fused pose T fk−1 to produce the final pose T fk . This fused pose is fed back to the state propaga-tion module as the starting point for the next cycle, closing the loop. 
+
+## 3.3. IMU Bias Estimator 
+
+A high-fidelity IMU prediction is foundational to our frame-work. We train a bias estimator rather than a signal de-noiser, as an estimator is more adept at modeling the dom-inant, slowly-varying bias patterns and is less prone to overfitting[11, 23, 26]. Our architecture consists of two lightweight encoder networks, f gbias (for gyro) and f abias 
+
+(for accelerometer). Each network ingests a window of raw, noisy sensor data along with the sensor’s calibrated intrin-sic parameters (noise density and bias stability). The gyro estimator f gbias inputs the raw angular velocity sequence 
+
+˜Ω = {˜ωk} and its noise profile ng , outputting a single 3-axis gyro bias estimate ˆbg = f gbias ( ˜Ω, ng ). Similarly, f abias 
+
+inputs the raw acceleration sequence ˜A = {˜ak} and its noise profile na, outputting ˆba = f abias ( ˜A, na). Training details in Appendix A. 
+
+Pre-integration[17]. At inference, the pre-trained f gbias and 
+
+f abias networks are used to correct the raw IMU measure-ments between two consecutive camera frames ( tk, t k+1 ). These corrected measurements, ˆω(k) and ˆa(k), are then fed into a standard IMU pre-integration process . This module’s final output, which is passed to the RL agents, consists of the relative motion ∆p, ∆q, ∆v and the estimated bias ˆb
+
+for that interval. The detailed IMU pre-integration equa-tions are provided in Appendix B. 
+
+## 3.4. RL-based Computational Scheduling 
+
+We treat VO scheduling as a sequential decision problem under uncertainty: activating the VO pipeline improves ac-curacy but increases computation, while skipping it saves resources at the risk of drift. We therefore formulate scheduling as a Markov Decision Process (MDP) [3] and learn a long-horizon, cost-aware observation policy via re-inforcement learning. During training, the Select Agent in-teracts with a log-driven but closed-loop simulator. 
+
+• State Space ( Ssel ): The Select Agent observes a com-pact IMU-only state ssel  
+
+> t
+
+= {∆pt, ∆qt, ∆vt, ∆tvo  
+
+> t
+
+}, which summarizes pose/velocity drift and the elapsed time since the last VO update. This allows scheduling decisions to be made purely from inertial signals, without computing any visual features. 24887 Figure 2. Overview of our proposed VIO pipeline. The system is composed of four decoupled modules: (1) IMU Preprocess , (2) Select Agent , (3) Visual Odometry , and (4) Fusion Agent . This framework leverages Reinforcement Learning to intelligently schedule and fuse sensor data, offering a highly computationally efficient alternative to traditional, tightly-coupled Visual-Inertial Bundle Adjustment. 
+
+• Action Space (Asel ): The action asel  
+
+> t
+
+∈{0 (Skip VO) , 1 (Run VO) } determines whether to in-voke the VO pipeline at time t. This binary design enables complete omission of the visual encoder on skipped frames, while still allowing adaptive activation when drift risk increases. 
+
+• Reward Function ( Rsel ): We combine a terminal, ATE-based objective with a dense per-step shaping term. At the end of each episode, we assign 
+
+Repisode = A
+
+ATE + ϵ − B · Nf , (1) where Nf is the number of VO calls in the episode, encour-aging low trajectory error with few VO invocations. During rollouts, each step t additionally receives a small penalty that depends on the instantaneous pose error, which stabi-lizes learning. We train the agent with PPO [32]; shaping coefficients, clipping ranges, and other hyperparameters are detailed in Appendix A. 
+
+• Policy Network: The Select Agent policy πsel (asel  
+
+> t
+
+| ssel  
+
+> t
+
+)
+
+is parameterized by a small multi-layer perceptron (MLP). 
+
+## 3.5. Visual Odometry Module 
+
+This module (Fig. 2) is activated only when the Select Agent(Sec. 3.4) outputs asel t = 1 . Its architecture is heavily inspired by the patch-based, recurrent optimization princi-ples of Deep Patch Visual Odometry (DPVO) [36]. The process, following our system diagram, is as follows: 1. Feature Encoder: A CNN processes the input image It
+
+to extract dense feature maps , which are used for both context and matching. 2. Correction Predictor: This module takes the feature maps from the Feature Encoder and the current state (poses T, patch depths P) as input. It first reprojects patch centers ˆP ′ 
+
+> kt
+
+= ωit (T, Pk) into the current frame. 
+
+> Figure 3. Visual summary of initialization.
+
+It then computes visual similarity (correlation) by com-paring the patch’s original features against the match-ing features Fmt sampled at ˆP ′
+
+> kt
+
+.This correlation signal, along with the context features Fct , is fed into its re-current network, which outputs the 2D correction target 
+
+δkt ∈ R2 and a confidence weight Σkt ∈ R2 .3. Map Points: The Map Points (patches P) and the Poses (Tk) form the set of variables to be optimized. The cor-rection targets ( δ, Σ) define the factors in a factor graph, representing the optimization objective. 4. Bundle Adjustment: This differentiable layer min-imizes the objective function defined by these fac-tors, solving for the optimal pose and depth updates (∆T, ∆P): 
+
+∆T, ∆P = arg min X
+
+> (k,t )
+
+ˆωit (T, Pk) − [ ˆP ′ 
+
+> kt
+
++ δkt ] 2Σkt 
+
+(2) The final optimized pose zVt = Tinit t · ∆T serves as the high-accuracy observation for our fusion policy. 
+
+## 3.6. RL-based Adaptive Fusion 
+
+We fuse high-rate IMU state propagation with sparse, high-accuracy VO. To resolve the monocular scale ambiguity, a single global scale is estimated at start-up before fusion pro-ceeds. 24888 1. System Initialization (R, T, S). We first align the world frame W with the initial IMU body frame b0, setting pw 
+
+> 0
+
+=
+
+0 and aligning the z-axis with the measured gravity g. This fixes the initial pose (Rw 
+
+> 0
+
+, Tw 
+
+> 0
+
+).To estimate the metric scale s and the initial body-frame velocities vwbk , we adapt the linear initialization of VINS-Mono. Over a sliding window of n keyframes (Fig. 3), we collect IMU pre-integrations (α, β) and VO-derived rela-tive translations p(k,k +1)  
+
+> vo
+
+.The metric IMU propagation provides 
+
+vwbk+1 = vwbk − gw∆tk + Rw⊤ 
+
+> bk
+
+βk,k +1 , (3) 
+
+pwbk+1 = pwbk + vwbk ∆tk − 12 gw∆t2 
+
+> k
+
++ Rw⊤ 
+
+> bk
+
+αk,k +1 . (4) 
+
+Camera pose from IMU via extrinsics. We obtain the cam-era orientation in the world, Rwck , from the IMU-derived body orientation Rwbk using the fixed camera–IMU extrin-sics (Rbc , tbc ) (body w.r.t. camera): 
+
+Rwck = Rwbk R⊤
+
+> bc
+
+, pwck = pwbk + Rwbk tbc .
+
+The extrinsics are obtained offline (e.g., Kalibr) and kept fixed during all experiments. 
+
+Scale–translation coupling. Relating IMU-propagated po-sitions to scaled VO translations gives the body–to–body displacement: 
+
+pwbk+1 − pwbk = Rwck
+
+ s p(k,k +1) 
+
+> vo
+
+ +  Rwck+1 − Rwck
+
+tbc . (5) Substituting (4) yields, for each pair (k, k + 1) , the linear constraint 
+
+Rwck p(k,k +1)  
+
+> vo
+
+s − ∆tk I v wbk = Rw⊤ 
+
+> bk
+
+αk,k +1 − 12 gw∆t2
+
+> k
+
+−  Rwck+1 − Rwck
+
+tbc .
+
+(6) Stacking (3)–(6) over n keyframes forms an over-determined linear system HX = b with X =[vwb0 , . . . , vwbn , s ]⊤. We solve it in least squares to obtain a single global metric scale s. Subsequently, all VO poses are scaled by s and aligned with the IMU-derived orientation before entering the fusion pipeline. 
+
+2. RL-based Adaptive Fusion Policy The Fusion Agent addresses the challenge of dynamically balancing high-rate inertial propagation and low-rate visual updates. Un-like static fusion schemes, it learns a long-term policy that adapts the sensor weighting according to the evolving un-certainty and motion dynamics. The module consists of three components: (1) MLP1 (VO Velocity Estimator): a supervised network that esti-mates metric velocity from scaled VO poses and IMU pre-integration. (2) State Propagation: a deterministic module that propagates the last fused state forward using IMU pre-integration and estimated velocity. (3) MLP2 (Adaptive Fu-sion Policy): an RL agent that learns to weigh the IMU pre-diction against the VO observation to maximize long-term estimation consistency. 
+
+Policy Formulation (for MLP2) : We model the fusion process as a Markov Decision Process, where each fusion step influences future drift and uncertainty. The state stacks VO and IMU pose/velocity estimates together with confi-dence cues, where VO confidence is derived from parallax and backend residuals and IMU confidence from the bias estimator and the integration horizon since the last VO up-date. The policy outputs per-axis fusion weights 
+
+w = [ wpx , w py , w pz , w vx , w vy , w vz , w q ] ∈ [0 , 1] 7,
+
+Each component is interpreted as the VO mixing weight and we use a convex per-axis blend: the IMU weight is 1 − w
+
+for the same axis. Let Wp = diag( wpx , w py , w pz ) and 
+
+Wv = diag( wvx , w vy , w vz ). Then 
+
+pk = Wp pVO  
+
+> k
+
++( I−Wp) pIk, vk = Wv vVO  
+
+> k
+
++( I−Wv ) vIk,
+
+and orientation is updated via slerp  qIk, q VO  
+
+> k
+
+, w q
+
+ to pre-serve quaternion normalization[34]. When VO is skipped, 
+
+w defaults to zero and the system relies purely on IMU propagation. The reward encourages long-term consistency rather than per-step accuracy, formulated as: 
+
+rk = −∥ pk − pgt ∥22 − λ Tr( Σk) (7) The first term drives the agent to reduce trajectory er-ror, while the trace penalty discourages overconfident yet inaccurate updates by penalizing large predicted uncer-tainty. Σk denotes a low-cost approximation of the fused-state uncertainty, constructed from the IMU residual stan-dard deviation σimu  
+
+> k
+
+and VO confidence cvo  
+
+> k
+
+as Σk =
+
+αdiag(( σimu  
+
+> k
+
+)2) + diag((1 − cvo  
+
+> k
+
+)2).
+
+Training Protocol : We adopt a two-stage training scheme: MLP1 is trained under supervision, and MLP2 is initialized with a supervised fusion loss before PPO fine-tuning. The PPO fine-tuning is performed on real-world trajectories (EuRoC, TUM-VI) in a Gym-style replay envi-ronment, where recorded IMU–VO pairs are replayed step-by-step to compute fusion rewards. This setup inherently captures real sensor drift and noise, eliminating the need for synthetic domain randomization. 
+
+# 4. Experiment 
+
+## 4.1. Experimental Setup 
+
+Datasets. Our visual net is first pre-trained on the large-scale synthetic TartanAir dataset [40]. To adapt to real-world sensor characteristics, we fine-tune the IMU Bias Estimator and both RL agents on a single validation se-quence from each dataset (MH 01 in EuRoC[6], Corridor 4 in TUM-VI[31]) and evaluate on all remaining sequences without further tuning. All datasets used for training and evaluation are publicly available. 
+
+Evaluate Metrics. We evaluate our method against base-lines using three key criteria: 24889 Table 1. Comparison with traditional CPU-based monocular visual-inertial odometry systems on the EuRoC MAV dataset. We report the SE(3)-aligned RMSE ATE (m). The Scale Error (%) row for our method reports the percentage error of our initial scale estimation. 
+
+Method MH2 MH3 MH4 MH5 V11 V12 V13 V21 V22 V23 Avg MSCKF[22] 0.45 0.23 0.37 0.48 0.34 0.20 0.67 0.10 0.16 1.13 0.413 OKVIS[21] 0.37 0.25 0.27 0.39 0.094 0.14 0.21 0.090 0.17 0.23 0.221 ROVIO[4] 0.25 0.25 0.49 0.52 0.10 0.10 0.14 0.12 0.14 0.14 0.225 VINS-MONO[29] 0.15 0.22 0.32 0.30 0.079 0.11 0.18 0.080 0.16 0.27 0.187 VI-DSO[39] 0.044 0.117 0.132 0.121 0.059 0.067 0.096 0.040 0.062 0.174 0.091 DM-VIO[38] 0.044 0.097 0.102 0.096 0.048 0.045 0.069 0.029 0.050 0.114 0.069 ORB-SLAM3[7] 0.037 0.046 0.075 0.057 0.049 0.015 0.037 0.042 0.021 0.027 0.041 Ours 0.064 0.119 0.112 0.112 0.047 0.125 0.073 0.055 0.036 0.179 0.092 Scale Error (%) 1.1 1.5 1.4 1.4 0.1 1.1 1.5 0.8 0.5 1.7 1.11   
+
+> Table 2. Comparison with traditional CPU-based monocular vi-sual–inertial odometry systems on the TUM-VI dataset. We report SE(3)-aligned RMSE ATE (m). For each scene type, the value is the average over the three corresponding sequences (1–3); full per-sequence results are provided in the Appendix D.
+
+Seq VINS OKVIS DM-VIO Ours Corr(1-3) 1.05 0.46 0.30 0.38 Mag(1-3) 1.90 2.48 2.09 1.96 Room(1-3) 0.083 0.24 0.083 0.10 Slide(1-3) 0.74 1.86 0.59 0.74 Avg 0.94 1.22 0.77 0.80 • Accuracy: We report the Absolute Trajectory Error (ATE) in meters. This is computed after aligning the es-timated trajectory with the ground truth using an SE (3) 
+
+similarity transformation. We also report the final Scale Error to evaluate the accuracy of our initialization. • Efficiency: We report the average Throughput (FPS) ,this metric is computed as the total number of image frames divided by the total runtime (in seconds). • Resources: For our method and other deep learning-based baselines, we report the peak GPU Memory (VRAM) usage in Gigabytes. This is a critical metric for evaluating the feasibility of deployment on resource-constrained edge devices. 
+
+Baselines. We evaluate our method against two distinct cat-egories of state-of-the-art baselines, each serving a specific evaluation purpose: • Classical VIO (CPU-based): We select high-performance, CPU-based methods such as VINS-Mono and ORB-SLAM3. Our comparison is intended to benchmark our final accuracy and honestly evaluate the trade-offs made to achieve high efficiency. • GPU-Based VIO (Learning-based): We compare against leading deep learning-based methods, such as iS-                 
+
+> Table 3. CPU-side breakdown per keyframe on EuRoC. BA/VIBA runs on CPU for all methods. ORB-SLAM3 DM-VIO Ours Tracking 23.22 (CPU) 10.34 (CPU) 9.83 (GPU) BA/VIBA (CPU) 121.09 26.49 12.77
+> Mapping excl. BA 70.41(CPU) 27.18(CPU) 32.15(GPU) Total (ms) 214.72 64.01 54.75
+> %BA of total 56% 41% 23%
+
+LAM and DPVO. These serve as our direct peers, as they operate on the same GPU hardware. This comparison is benchmark for evaluating overall performance, including accuracy, throughput, and resource consumption. All baseline results are obtained by running their publicly available, open-source implementations on our evaluation hardware to ensure a consistent and fair comparison. 
+
+Hardware. All experiments are conducted on a uniform platform. GPU-based methods are benchmarked on an NVIDIA RTX 3090 GPU. CPU-based methods are bench-marked on dual Intel Xeon Platinum 8260 processors. Anal-ysis of deployment feasibility in Appendix C. 
+
+## 4.2. Accuracy and Computational Analysis 
+
+We first evaluate the final trajectory accuracy of our frame-work to demonstrate that our decoupled architecture can compete with state-of-the-art (SOTA) classical VIO meth-ods. In Table 1 and 8, we compare the Absolute Trajectory Error (ATE) [m] of our method against the baselines on the EuRoC and TUM-VI dataset. The results clearly indicate that our framework’s accu-racy significantly surpasses filter-based approaches. Crit-ically, when compared against optimization-based SOTA, our method makes a clear trade-off: it does not match the gold-standard precision of systems like ORB-SLAM3, but it achieves an accuracy level comparable to other estab-24890 lished optimization methods like DM-VIO. This demon-strates that our decoupled architecture, which mitigates the monolithic VIBA, can achieve a robust and effective level of accuracy, positioning it as a strong candidate for high-speed applications. To examine the bottleneck fairly, we separate CPU and GPU timings. For all methods, BA/VIBA is measured on CPU only under the same CPU setup. Our approach uses a GPU front-end, which is reported separately. Table 3 re-ports the CPU-side breakdown: compared to ORB-SLAM3 and DM-VIO, our method lowers the CPU BA/VIBA time from 121.09 →12.77 ms and 26.49 →12.77 ms. This indi-cates a structural reduction in optimization load. The to-tal time includes GPU front-end where applicable; a device ledger is provided to keep the accounting transparent. 
+
+## 4.3. Efficiency and Resource Comparison 
+
+To conduct a fair evaluation of our system’s efficiency, we now benchmark our framework against leading GPU-based VIO/VO methods. Several recent methods [12, 37, 42] are trained and evaluated primarily on large-scale driving benchmarks with ground-vehicle motion priors, and their released models are tailored to those settings. In our prelim-inary test, directly applying the official VS-VIO model [42] to EuRoC caused much larger ATE than both classical VIO and our method (see Appendix D), highlighting the severe domain gap. We treat these driving-focused methods as conceptually related but do not include them as main nu-merical baselines on EuRoC/TUM-VI. Among the GPU-based methods we re-evaluate on Eu-RoC, our approach achieves the best average accuracy, the highest throughput, and the lowest VRAM usage Ta-ble 4. Our framework delivers a significantly higher aver-age throughput of 39 FPS, which is 1.77 times faster than DPVO. This comprehensive improvement that achieves higher accuracy and higher speed simultaneously is a direct consequence of our Select Agent. Unlike methods that pro-cess every incoming frame or use a fixed skip-rate, our RL policy learns to avoid redundant computation. This drasti-cally improves the average frame processing time without sacrificing trajectory accuracy. Furthermore, this efficiency extends to resource consumption. Our method consumes only 4.37GB of VRAM, representing a 45.2% reduction compared to the memory-intensive DROID-VO. These results indicate that our RL-based architecture offers a favorable accuracy–throughput–memory trade-off, making it a promising candidate for deployment on resource-constrained platforms. 
+
+## 4.4. Ablation Study 
+
+We now perform a series of ablation studies to validate the design choices of our framework. 
+
+Validation of IMU Bias Estimator. As our RL framework  
+
+> (a) (b)
+> Figure 4. Ablation study for the IMU Bias Estimator. (a) Com-pares final ATE with different bias components enabled. (b) Com-pares ATE for different bias output strategies.
+> Figure 5. Training curve of the Select Agent using PPO.
+
+relies on high-fidelity IMU predictions , we first validate our IMU Bias Estimator (Sec. 3.3). We created a test set of 100 5-second trajectory segments from EuRoC. In Figure 4a, we compare four estimator configurations on two metrics: pure IMU strapdown ATE (on the 5s clips) and final framework ATE. The No Bias Est baseline suffers from severe drift, while our full model (Omega + Accel) achieves the low-est ATE in both tests. This confirms that estimating both gyro and accelerometer biases is necessary for high-fidelity prediction and final system accuracy. We also validate our design choice of estimating a Fixed Bias (Sec. 3.3) versus a general Random Noise model. As shown in Figure 4b, the Fixed Bias model yields a lower final framework ATE. 
+
+Ablation on RL-based Computational Scheduling. As shown in Fig. 5, the PPO-trained Select Agent converges stably, with the mean episodic reward improving consis-tently over 1M timesteps. We analyze our Select Agent with two studies and introduce a strong RL baseline. 
+
+(1) Policy vs. Fixed/Heuristic vs. RL-gating (KF). 
+
+Beyond fixed-step skipping and heuristic gating, we imple-ment an RL-gating(KF) baseline that uses IMU+visual in-puts (I+V) to decide keyframe updates, mirroring keyframe-scheduling ideas in prior work. For fairness, all sched-ulers operate at similar average skip ratios ( ∼50%, ∼75%, 
+
+∼87.5%) by adjusting the reward coefficients in Eq. 1, and are trained under the same budget. As shown in Fig. 6a, accuracy at 50% skip is comparable across learned policies, but with aggressive skipping (75–87.5%) our IMU-only prior scheduling maintains a flatter degradation curve than heuristic gating and remains competitive with RL-gating(KF). This indicates the learned policy captures 24891 Table 4. Efficiency and resource comparison with SOTA GPU-based VO/VIO methods on the EuRoC MAV dataset. We report SE(3)-aligned RMSE ATE (m) for VIO, Sim(3) for VO, average throughput (FPS), and peak GPU VRAM usage (GB). 
+
+Method MH2 MH3 MH4 MH5 V11 V12 V13 V21 V22 V23 Avg FPS VRAM  
+
+> DPVO[36]
+
+0.055 0.158 0.137 0.114 0.050 0.140 0.086 0.057 0.049 0.211 0.106 22 4.92 iSLAM[18] 0.460 0.363 0.936 0.478 0.355 0.391 0.301 0.452 0.416 1.133 0.529 31 6.47 DROID[35] 0.121 0.242 0.399 0.270 0.103 0.165 0.158 0.102 0.115 0.204 0.188 14 8.63 
+
+Ours 0.064 0.119 0.112 0.112 0.047 0.125 0.073 0.055 0.036 0.179 0.092 39 4.37  
+
+> (a) (b)
+> Figure 6. Ablation study for the Select Agent (a) ATE vs. skip ratio comparing our IMU-only prior scheduling, fixed skipping, heuristic gating, and the RL-gating(KF) baseline (b) Throughput under a 50% skip target: IMU-only prior scheduling attains higher FPS than RL-gating(KF) with only a marginal ATE increase.
+
+motion-dependent uncertainty and selectively activates VO without relying on visual features at decision time. 
+
+(2) IMU-only vs.RL-gating (KF)[25] efficiency. 
+
+Fig. 6b compares throughput under a 50% average skip target. Our IMU-only policy yields substantially higher FPS because it avoids feature extraction during scheduling, while its ATE increase remains marginal ( < 3% in our setting). Thus, adding visual inputs provides limited incre-mental information for long-horizon scheduling yet incurs nontrivial compute, whereas IMU-only prior decisions preserve accuracy–latency trade-offs more efficiently. 
+
+Ablation on RL-based Adaptive Fusion. 
+
+On MH 04, we ablate the Fusion Agent by comparing three strategies: (i) a Heuristic Fusion baseline with a fixed 0.9 weight on VO, (ii) an EKF Fusion baseline, and (iii) our RL-trained agent. As shown in Table 5, the RL agent con-sistently yields the lowest ATE, suggesting that PPO fine-tuning by directly optimizing the long-horizon drift reward in Eq. 7 learns context-dependent fusion weights that adapt to motion and VO confidence. We further reuse the same Fusion Agent with a different VO frontend, DROID-VO, and again observe a substantial ATE reduction (Table 5). This indicates that the learned policy generalizes across VO backends, as its state–action definition depends only on physical quantities rather than architecture-specific features.           
+
+> Table 5. Ablation study on the Adaptive Fusion Agent. Experiment Method ATE (m) ↓
+> Strategy Comparison
+> Heuristic Fusion 0.143 EKF Fusion 0.127
+> Ours (RL Agent) 0.112 Generalization DROID-VO (Baseline) 0.399 DROID-VO + Ours 0.237
+> Table 6. Robustness to visual degradations on EuRoC MH 04. 5% / 10% of images are replaced by blurred, noise-corrupted versions.
+
+Method Clean +5% blur +10% blur DPVO [36] 0.137 0.174 0.192 
+
+Ours 0.112 0.138 0.153 
+
+## 4.5. Robustness to Visual Degradations 
+
+To assess robustness under visual quality deterioration, we synthetically corrupt the EuRoC MH 04 sequence by ran-domly replacing 5% and 10% of images with blurred ver-sions with added Gaussian noise, while keeping the IMU stream unchanged. The same corruption pattern is used for both methods. As reported in Table 6, the ATE of DPVO in-creases from 0.137 m on the clean sequence to 0.174 m and 0.192 m under 5% and 10% blur, respectively. Our method also experiences some degradation, but consistently main-tains lower absolute error, indicating that the learned Se-lect and Fusion agents help the system remain accurate even when a fraction of visual observations becomes unreliable. 
+
+# 5. Conclusion 
+
+We presented a dual-agent RL-based VIO framework that reduces reliance on VIBA through learned VO scheduling and adaptive visual–inertial fusion. Evaluations on EuRoC and TUM-VI show that our method maintains competi-tive accuracy while achieving higher throughput ( 1.77 × vs. DPVO) and a 9.5× reduction in average backend cost com-pared to ORB-SLAM3. Future work will further weaken the dependence on optimization backends and study robust-ness under extrinsic miscalibration and severe VO outages. 24892 References 
+
+[1] Yasin Almalioglu, Mehmet Turan, Muhamad Risqi U Sa-putra, Pedro PB De Gusm˜ ao, Andrew Markham, and Niki Trigoni. Selfvio: Self-supervised deep monocular visual– inertial odometry and depth estimation. Neural Networks ,150:119–136, 2022. 1, 2 [2] Hujun Bao, Weijian Xie, Quanhao Qian, Danpeng Chen, Shangjin Zhai, Nan Wang, and Guofeng Zhang. Robust tightly-coupled visual-inertial odometry with pre-built maps in high latency situations. IEEE Transactions on Visualiza-tion and Computer Graphics , 28(5):2212–2222, 2022. 3 [3] R Bellman. A markovian decision process. Indiana Univer-sity Mathematics Journal , 6(4):15, 1957. 3 [4] Michael Bloesch, Sammy Omari, Marco Hutter, and Roland Siegwart. Robust visual inertial odometry using a direct ekf-based approach. IEEE , pages 298–304, 2015. 1, 2, 6 [5] Michael Bloesch, Jan Czarnowski, Ronald Clark, Stefan Leutenegger, and Andrew J Davison. Codeslam—learning a compact, optimisable representation for dense visual slam. In Proceedings of the IEEE conference on computer vision and pattern recognition , pages 2560–2568, 2018. 2 [6] Michael Burri, Janosch Nikolic, Pascal Gohl, Thomas Schneider, Joern Rehder, Sammy Omari, Markus Achte-lik, and Roland Siegwart. The euroc micro aerial vehicle datasets. The International Journal of Robotics Research ,35, 2016. 5 [7] Carlos Campos, Richard Elvira, Juan J G´ omez Rodr´ ıguez, Jos´ e MM Montiel, and Juan D Tard´ os. Orb-slam3: An accurate open-source library for visual, visual–inertial, and multimap slam. IEEE transactions on robotics , 37(6):1874– 1890, 2021. 1, 2, 6 [8] Yuhong Cao, Rui Zhao, Yizhuo Wang, Bairan Xiang, and Guillaume Sartoretti. Deep reinforcement learning-based large-scale robot exploration. IEEE Robotics and Automa-tion Letters , 9(5):4631–4638, 2024. 2 [9] Devendra Singh Chaplot, Dhiraj Gandhi, Saurabh Gupta, Abhinav Gupta, and Ruslan Salakhutdinov. Learning to explore using active neural slam. arXiv preprint arXiv:2004.05155 , 2020. 3 [10] Changhao Chen and Xianfei Pan. Deep learning for iner-tial positioning: A survey. IEEE Transactions on Intelligent Transportation Systems , 25(9):10506–10523, 2024. 1 [11] Changhao Chen, Xiaoxuan Lu, Andrew Markham, and Niki Trigoni. Ionet: learning to cure the curse of drift in inertial odometry. AAAI Press, 2018. 3 [12] Danpeng Chen, Nan Wang, Runsen Xu, Weijian Xie, Hu-jun Bao, and Guofeng Zhang. Rnin-vio: Robust neural iner-tial navigation aided visual-inertial odometry in challenging scenes. In 2021 IEEE International Symposium on Mixed and Augmented Reality (ISMAR) , pages 275–283, 2021. 2, 7 [13] Reinis Cimurs, Il Hong Suh, and Jin Han Lee. Goal-driven autonomous exploration through deep reinforcement learn-ing. IEEE Robotics and Automation Letters , 7(2):730–737, 2021. 3 [14] Ronald Clark, Sen Wang, Hongkai Wen, Andrew Markham, and Niki Trigoni. Vinet: Visual-inertial odometry as a sequence-to-sequence learning problem. In Proceedings of the AAAI conference on artificial intelligence , 2017. 1, 2 [15] Shaveta Dargan, Shally Bansal, Munish Kumar, Ajay Mittal, and Krishan Kumar. Augmented reality: A comprehensive review. Archives of Computational Methods in Engineering ,30(2), 2023. 1 [16] Christian Forster, Matia Pizzoli, and Davide Scaramuzza. Svo: Fast semi-direct monocular visual odometry. In 2014 IEEE International Conference on Robotics and Automation (ICRA) , pages 15–22, 2014. 3 [17] Christian Forster, Luca Carlone, Frank Dellaert, and Davide Scaramuzza. Imu preintegration on manifold for efficient visual-inertial maximum-a-posteriori estimation. Robotics: Science and Systems (RSS) conference , 2015. 3 [18] Taimeng Fu, Shaoshu Su, Yiren Lu, and Chen Wang. islam: Imperative slam. IEEE Robotics and Automation Letters , 9 (5):4607–4614, 2024. 1, 2, 8 [19] Liming Han, Yimin Lin, Guoguang Du, and Shiguo Lian. Deepvio: Self-supervised deep learning of monocular vi-sual inertial odometry using 3d geometric constraints. 2019 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) , pages 6906–6913, 2019. 2 [20] R. E. Kalman. New results in linear filtering and prediction theory. J.basic Eng.asme Trans.ser.d , 83(83):109, 1961. 1 [21] Stefan Leutenegger, Paul Timothy Furgale, Vincent Rabaud, Margarita Chli, Kurt Konolige, and Roland Y. Siegwart. Keyframe-based visual-inertial slam using nonlinear opti-mization. In Robotics: Science and Systems , 2013. 6 [22] Mingyang Li and Anastasios I. Mourikis. High-precision, consistent ekf-based visual–inertial odometry. International Journal of Robotics Research , 32(6):690–711, 2013. 1, 2, 6 [23] Feng Liu, Hongyu Ge, Dan Tao, Ruipeng Gao, and Zhang Zhang. Smartphone-based pedestrian inertial tracking: Dataset, model, and deployment. IEEE Transactions on In-strumentation and Measurement , 73:1–13, 2024. 3 [24] Moritz Menze and Andreas Geiger. Object scene flow for autonomous vehicles. In Conference on Computer Vision and Pattern Recognition (CVPR) , 2015. 2 [25] Nico Messikommer, Giovanni Cioffi, Mathias Gehrig, and Davide Scaramuzza. Reinforcement learning meets visual odometry. In European Conference on Computer Vision ,pages 76–92. Springer, 2024. 3, 8 [26] Feiyang Pan, Shenghe Zheng, Chunyan Yin, and Guang-bin Dou. Moe-gyro: Self-supervised over-range reconstruc-tion and denoising for mems gyroscopes. arXiv preprint arXiv:2506.06318 , 2025. 3 [27] Youqi Pan, Wugen Zhou, Yingdian Cao, and Hongbin Zha. Adaptive vio: Deep visual-inertial odometry with online continual learning. In 2024 IEEE/CVF Conference on Com-puter Vision and Pattern Recognition (CVPR) , pages 18019– 18028. IEEE, 2024. 1, 2 [28] Prabin Kumar Panigrahi and Sukant Kishoro Bisoy. Local-ization strategies for autonomous mobile robots: A review. 
+
+Journal of King Saud University - Computer and Informa-tion Sciences , 34(8, Part B):6019–6039, 2022. 1 [29] Tong Qin, Peiliang Li, and Shaojie Shen. Vins-mono: A robust and versatile monocular visual-inertial state estimator. 24893 IEEE transactions on robotics , 34(4):1004–1020, 2018. 1, 2, 6[30] Tong Qin, Shaozu Cao, Jie Pan, and Shaojie Shen. A gen-eral optimization-based framework for global pose estima-tion with multiple sensors. arXiv preprint arXiv:1901.03642 ,2019. 1, 2 [31] D. Schubert, T. Goll, N. Demmel, V. Usenko, J. Stueck-ler, and D. Cremers. The tum vi benchmark for evaluating visual-inertial odometry. In International Conference on In-telligent Robots and Systems (IROS) , 2018. 5 [32] John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Rad-ford, and Oleg Klimov. Proximal policy optimization algo-rithms, 2017. 4 [33] E Jared Shamwell, Kyle Lindgren, Sarah Leung, and William D Nothwang. Unsupervised deep visual-inertial odometry with online error correction for rgb-d imagery. 
+
+IEEE transactions on pattern analysis and machine intelli-gence , 42(10):2478–2493, 2019. 1 [34] Ken Shoemake. Animating rotation with quaternion curves. 
+
+Proceedings of the 12th annual conference on Computer graphics and interactive techniques , 1985. 5 [35] Zachary Teed and Jia Deng. Droid-slam: Deep visual slam for monocular, stereo, and rgb-d cameras. Advances in neu-ral information processing systems , 34:16558–16569, 2021. 2, 8 [36] Zachary Teed, Lahav Lipson, and Jia Deng. Deep patch vi-sual odometry. Advances in Neural Information Processing Systems , 36:39033–39051, 2023. 2, 4, 8 [37] Niclas V¨ odisch, Daniele Cattaneo, Wolfram Burgard, and Abhinav Valada. Covio: Online continual learning for visual-inertial odometry. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) Workshops , pages 2464–2473, 2023. 2, 7 [38] Lukas Von Stumberg and Daniel Cremers. Dm-vio: Delayed marginalization visual-inertial odometry. IEEE Robotics and Automation Letters , 7(2):1408–1415, 2022. 1, 2, 6 [39] Lukas Von Stumberg, Vladyslav Usenko, and Daniel Cre-mers. Direct sparse visual-inertial odometry using dynamic marginalization. In 2018 IEEE International Conference on Robotics and Automation (ICRA) , pages 2510–2517. IEEE, 2018. 2, 6 [40] Wenshan Wang, Delong Zhu, Xiangwei Wang, Yaoyu Hu, Yuheng Qiu, Chen Wang, Yafei Hu, Ashish Kapoor, and Se-bastian Scherer. Tartanair: A dataset to push the limits of visual slam, 2020. 5 [41] Wenhui Wei, Yangfan Zhou, Yimin Hu, Zhi Li, Sen Wang, Xin Liu, and Jiadong Li. Botvio: A lightweight transformer-based visual–inertial odometry for robotics. IEEE Transac-tions on Robotics , 41:3760–3778, 2025. 2 [42] Mingyu Yang, Yu Chen, and Hun-Seok Kim. Efficient deep visual and inertial odometry with adaptive visual modality selection. arXiv preprint arXiv:2205.06187 , 2022. 2, 7 [43] Yuxuan Zhou, Xingxing Li, Shengyu Li, Xuanbin Wang, Shaoquan Feng, and Yuxuan Tan. Dba-fusion: tightly in-tegrating deep dense visual bundle adjustment with multi-ple sensors for large-scale localization and mapping. IEEE Robotics and Automation Letters , 9(7):6138–6145, 2024. 2 24894

@@ -1,0 +1,1453 @@
+Parallelizable Riemannian Alternating Direction Method of Multipliers for
+Non-convex Pose Graph Optimization
+Xin Chen1, Chunfeng Cui1*, Deren Han1, Liqun Qi2,
+1School of Mathematical Sciences, Beihang University, Beijing, China
+2Department of Applied Mathematics, The Hong Kong Polytechnic University, HKSAR, China
+{chenxin2020, chunfengcui, handr}@buaa.edu.cn, maqilq@polyu.edu.hk
+Abstract
+Pose graph optimization (PGO) is fundamental to robot
+perception and navigation systems, serving as the mathe-
+matical backbone for solving simultaneous localization and
+mapping (SLAM). Existing solvers suffer from polynomial
+growth in computational complexity with graph size, hinder-
+ing real-time deployment in large-scale scenarios. In this pa-
+per, by duplicating variables and introducing equality con-
+straints, we reformulate the problem and propose a Paral-
+lelizable Riemannian Alternating Direction Method of Multi-
+pliers (PRADMM) to solve it efﬁciently. Compared with the
+state-of-the-art methods that usually exhibit polynomial time
+complexity growth with graph size, PRADMM enables efﬁ-
+cient parallel computation across vertices regardless of graph
+size. Crucially, all subproblems admit closed-form solutions,
+ensuring PRADMM maintains exceptionally stable perfor-
+mance. Furthermore, by carefully exploiting the structures of
+the coefﬁcient matrices in the constraints, we establish the
+global convergence of PRADMM under mild conditions, en-
+abling larger relaxation step sizes within the interval (0, 2).
+Extensive empirical validation on two synthetic datasets and
+multiple real-world 3D SLAM benchmarks conﬁrms the su-
+perior computational performance of PRADMM.
+Code — https://github.com/HeartsHorizon/PRADMM
+1
+Introduction
+Pose graph optimization (PGO) (Lu and Milios 1997) is a
+fundamental technique for trajectory estimation from noisy
+sensor data. This optimization framework corrects cumula-
+tive errors in motion systems, serving as the computational
+core for sensor networks (So and Ye 2007) and simultaneous
+localization and mapping (SLAM) (Smith, Self, and Cheese-
+man 1990). In robotics and autonomous driving, PGO en-
+ables SLAM by optimally reconciling pose estimates with
+environmental observations (Montemerlo et al. 2002), while
+also supporting structure-from-motion (Martinec and Pajdla
+2007) and bundle adjustment (Bender et al. 2013).
+However, scalability remains a critical bottleneck: ex-
+isting solvers suffer from polynomial growth in computa-
+tional complexity with graph size, hindering real-time de-
+ployment in large-scale scenarios. To address this limitation,
+*Corresponding author.
+Copyright © 2026, Association for the Advancement of Artiﬁcial
+Intelligence (www.aaai.org). All rights reserved.
+we propose PRADMM—a Riemannian ADMM framework
+with convergence guarantees, enabling parallel computation
+across graph vertices.
+1.1
+Related Work
+Pose Graph Optimization
+Early ﬁrst-order methods such
+as stochastic gradient descent (Olson, Leonard, and Teller
+2006; Grisetti, Stachniss, and Burgard 2009) reduced com-
+putational complexity, while second-order techniques such
+as Gauss-Newton (Carlone and Dellaert 2015), Levenberg-
+Marquardt (Kümmerle et al. 2011) and trust-region meth-
+ods (Rosen, Kaess, and Leonard 2012) achieved faster lo-
+cal convergence. Nevertheless, these approaches remain sus-
+ceptible to convergence at local minima and have high
+computational complexity in Hessian construction. Efforts
+to construct sparse Hessians based on graph connectivity
+(Grisetti et al. 2010) ultimately fail to address this issue in
+dense graph models. To address non-convexity, initialization
+schemes such as chordal (Carlone et al. 2015b) and rota-
+tion synchronization (Nasiri, Moradi, and Hosseini 2018)
+have been proposed. Unlike prior methods, convex relax-
+ation techniques guarantee convergence to certiﬁably global
+optima regardless of initialization (Carlone et al. 2015a;
+Rosen et al. 2019). However, solving the resultant semi-
+deﬁnite programming or its low-rank approximations re-
+mains computationally prohibitive. Recent work further ac-
+celerated convergence via problem-aware ﬁrst-order meth-
+ods (Fan and Murphey 2023) and trigonometric parame-
+terizations (Nasiri, Hosseini, and Moradi 2020), balancing
+speed and accuracy. However, these methods scale poorly
+for large-scale or densely connected graphs, demanding the
+development of algorithms with near-constant complexity
+relative to graph scale.
+Riemannian ADMM
+ADMM is an efﬁcient algorithm
+widely applied in large-scale optimization across diverse do-
+mains (Gabay and Mercier 1976; Boyd et al. 2011). The
+emergence of optimization problems with manifold con-
+straints has prompted increasing research interest in extend-
+ing vanilla ADMM (see Table 1). Early approaches such
+as SOC (Lai and Osher 2014) and MADMM (Kovnatsky,
+Glashoff, and Bronstein 2016) demonstrated empirical ef-
+fectiveness but lacked theoretical convergence guarantees.
+Subsequent advancements, including ADMM-NSSC (Lu
+The Fortieth AAAI Conference on Artificial Intelligence (AAAI-26)
+36811
+
+
+Algorithm
+Manifold
+AN
+Stepsize
+Conv.
+G.C.
+ADMM (Wang, Yin, and Zeng 2019)
+Rn
+Im(A−N) ⊆Im(AN)
+1
+S.C.
+✓
+Prox-ADMM (Bo¸t and Nguyen 2020)
+Rn
+surjective
+(0, 2)
+S.C.
+✓
+iADMM (Hien, Phan, and Gillis 2022)
+Rn
+surjective
+(0, 2)
+S.C.
+✓1
+SOC (Lai and Osher 2014)
+Stiefel
+In
+1
+-
+-
+MADMM (Kovnatsky, Glashoff, and Bronstein 2016)
+Riemannian
+In
+1
+-
+-
+ADMM-NSSC (Lu et al. 2018)
+Orthogonal
+In
+1
+S.C.
+-
+Prox-ADMM (Zhang, Ma, and Zhang 2020)
+Riemannian
+In
+1
+E.C.
+-
+RADMM (Li, Ma, and Srivastava 2024)
+Riemannian
+In
+1
+E.C.
+-
+PieADMM (Chen et al. 2025)
+Spherical
+In
+1
+E.C.
+-
+PRADMM (Algorithm 2)
+Riemannian
+injective
+(0, 2)
+S.C.
+✓
+“S.C.”, “E.C.” and “ G.C.” represent “subsequence convergence”, “ ergodic complexity” and “global convergence”.
+A−N = [A1, . . . , AN−1], and relaxed stepsize τ comes from the update of dual variables (Algorithm 2).
+The symbol ✓1 denotes validity solely for τ = 1.
+Table 1: Comparison of recent developments of Riemannian ADMM and part of Euclidean ADMM for non-convex problems.
+et al. 2018), Prox-ADMM (Zhang, Ma, and Zhang 2020),
+RADMM (Li, Ma, and Srivastava 2024), and PieADMM
+(Chen et al. 2025), established rigorous convergence founda-
+tions for Riemannian ADMM variants. Notably, Li, Ma, and
+Srivastava (2024) enhanced the applicability of PRADMM
+to nonsmooth objectives via the Moreau smoothing tech-
+nique. However, two fundamental limitations persist: (i) Ex-
+isting theories (Lu et al. 2018; Zhang, Ma, and Zhang 2020;
+Li, Ma, and Srivastava 2024; Chen et al. 2025) uniformly re-
+quire the last block coefﬁcient matrix AN in the linear equal-
+ity constraints PN
+i=1 Aixi = b to be the identity matrix. This
+restriction persists even in Euclidean nonconvex ADMM
+theory (Wang, Yin, and Zeng 2019; Bo¸t and Nguyen 2020;
+Hien, Phan, and Gillis 2022), where AN must typically be
+bijective or surjective, conditions that fail to hold in speciﬁc
+application scenarios. (ii) All these manifold-constrained
+ADMM analyses establish only subsequence convergence
+or ergodic complexity, and exclusively for the relaxed dual
+stepsize τ = 1. Proving convergence for a wider range of
+step sizes and establishing global convergence remain sig-
+niﬁcant theoretical challenges.
+1.2
+Main Contributions
+Our speciﬁc contributions are summarized as follows.
+• We decouple vertex correlations through variable split-
+ting and constraint propagation and develop PRADMM
+with closed-form subproblem solutions. Given the spar-
+sity measurement s, each subproblem complexity is
+O(s), which is near-constant relative to graph scale.
+• We establish global convergence under row rank-
+deﬁcient coefﬁcient matrices, signiﬁcantly weaker con-
+ditions than existing requirements. Concurrently, we per-
+mit extended relaxed dual steps τ ∈(0, 2), surpassing
+conventional limits (τ ∈(0, (1 +
+√
+5)/2) for convex and
+τ = 1 for non-convex cases).
+• Our algorithm is evaluated on two synthetic datasets
+at varying scales and ﬁve widely-used 3D SLAM
+benchmark datasets. Experimental results demonstrate
+that PRADMM consistently outperforms state-of-the-art
+graph-SLAM methods. As the problem scale increases,
+iPRADMM exhibits superior computational scalability
+with signiﬁcantly less performance degradation.
+2
+Model
+PGO is mathematically represented by a directed graph
+G = (V, E) (Figure 1). The vertex set V contains n =
+|V| nodes, each corresponding to an unknown robot pose
+(˜qi, ti). The edge set E comprises m = |E| directed arcs,
+where each edge (i, j) represents a relative measurement
+(˜qij, tij) between poses. The objective is to recover the n
+unknown poses from these m noisy relative observations.
+Here, ˜qi, ˜qij ∈U are unit quaternions, and ti, tij ∈Rn are
+3-dimensional vectors for any i, j = 1, . . . , n.
+Given that the prior noise distribution is typically un-
+known in real-world scenarios, we leverage an augmented
+unit quaternion formulation with the following generative
+model (Chen et al. 2025):
+tij = R⊤
+i (tj −ti) + tϵ,
+where tϵ ∼N(0, Ω1),
+˜qij = ˜q∗
+i ˜qj ˜qϵ,
+where ˜qϵ ∼vMF([1, 0, 0, 0], κ),
+where Ri and ˜qi are the rotation representation of vertex i in
+SO(3) and unit quaternion, respectively. “vMF(µ, κ)” de-
+notes a d-dimensional von Mises-Fisher distribution where
+µ ∈Sd−1 and κ ≥0 are mean direction and concentration
+parameters, respectively. It is one of the most commonly
+used distributions to model data distributed on the surface
+of the unit hypersphere (Fisher 1953; Sra 2012; Hornik and
+Grün 2014). In fact, as κ increases, the vMF distribution be-
+comes increasingly concentrated at the mean direction µ.
+When κ = 0, it corresponds to the uniform distribution
+on Sd−1. When κ →+∞, the distribution approximates a
+Gaussian distribution with mean µ and covariance 1/κ. The
+MLE of the graph vertices yields the optimization problem
+min
+{˜qi,ti}
+X
+(i,j)∈E
+∥˜tj −˜ti −˜qi˜tij ˜q∗
+i ∥2
+Σ1 +∥˜q∗
+j ˜qi˜qij −1∥2
+Σ2
+s. t. ˜qi ∈U, ti ∈R3, i = 1, 2, . . . , n,
+(1)
+36812
+
+
+Figure 1: A pose-graph representation of the SLAM process.
+where Σ1 =
+ c
+0
+0
+Ω−1
+1
+
+and Σ2 = κI are positive
+semideﬁnite matrices, and c > 0 is an arbitrary scalar.
+˜ti = [0, ti] is a pure quaternion.
+3
+Algorithm
+3.1
+Reformulation via Structured Splitting
+Scalability remains a critical bottleneck in PGO: ex-
+isting solvers such as the proximal Riemannian gradi-
+ent method (Gabay 1982), Riemannian conjugate gradient
+(Smith 1994), and Riemannian Newton method (Hu et al.
+2018) suffer from polynomial growth in computational com-
+plexity with graph size. This bottleneck arises because com-
+puting gradients requires global pose information, resulting
+in high complexity O(m) and O(n2) for rotations and trans-
+lations, respectively.
+To overcome this limitation, we employ a splitting strat-
+egy that decouples these vertices. The existing splitting strat-
+egy, SOC (Lai and Osher 2014), in Riemannian optimization
+separates manifold constraints from variables. However, the
+absence of closed-form solutions in subproblems fundamen-
+tally prevents computational complexity reduction via this
+approach. The cost of SOC is O(km + n2) per iteration,
+where k is the number of internal cycles. Another splitting
+strategy, PieADMM (Chen et al. 2025), decouples rotation
+variables across vertices, achieving the computational com-
+plexity O(m/n). However, by overlooking the iteration cost
+for translation subproblems, the cost of t is still O(n2). By
+introducing auxiliary variables ˜pi and si, we reformulate (1)
+into an equivalent model:
+min
+{˜pi,˜qi,ti,si}
+X
+(i,j)∈E
+∥˜tj −˜si −˜qi˜tij ˜p∗
+i ∥2
+Σ1
+|
+{z
+}
+f( ˜p,˜q,t,s)
++∥˜p∗
+j ˜qi˜qij −1∥2
+Σ2
+|
+{z
+}
+g( ˜p,˜q)
+s. t.
+˜pi = ˜qi, ti = si, ˜pi ∈U, ˜qi ∈R4,
+ti ∈R3, si ∈R3, i = 1, . . . , n.
+(2)
+This reformulation yields two computational advantages, as
+demonstrated in the following:
+(i) The quartic polynomial in (1) transforms into a multi-
+linear model, enabling closed-form solutions for all sub-
+problems.
+(ii) Vertex interdependencies are decoupled, facilitating mas-
+sively parallel computation. Speciﬁcally, our PRADMM
+algorithm achieves O(m/n) computational complexity
+for both rotations and translations.
+Note that m depends on the density of the graph, i.e.,
+n ≤m ≤n2. Therefore, with ﬁxed graph sparsity (i.e.,
+constant ratio m/n), the theoretical iteration complexity be-
+comes scale-invariant.
+3.2
+PRADMM
+Let ˜p = (˜p1, ˜p2, . . . , ˜pn), ˜q
+= (˜q1, ˜q2, . . . , ˜qn), t =
+(t1, t2, . . . , tn), and s = (s1, s2, . . . , sn). The augmented
+Lagrangian function of (2) is
+Lβ(˜p, ˜q,t, s, λ, z) = f(˜p, ˜q, t, s) + g(˜p, ˜q)
++
+n
+X
+i=1
+
+−⟨λi, ˜pi −˜qi⟩+ β1
+2 ∥˜pi −˜qi∥2
+
++
+n
+X
+i=1
+
+−⟨zi, ti −si⟩+ β2
+2 ∥ti −si∥2
+
+,
+where λ ∈R4n and z ∈R3n are the Lagrange multipliers
+and β1, β2 > 0 are penalty parameters. In terms of algorithm
+design, we use the over-relaxation technique, which allows a
+larger step size for dual variables. The accelerated algorithm
+may reduce the number of iterations and achieve faster con-
+vergence. The iterative scheme of Parallelizable Riemannian
+ADMM is given by
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+˜pk+1 ∈arg min
+˜p∈Un
+Lβ( ˜p, ˜qk, tk, sk, λk, zk) + Q1( ˜p)
+(3a)
+˜qk+1 ∈arg min
+˜q
+Lβ( ˜pk+1, ˜q, tk, sk, λk, zk) + Q2(˜q)
+(3b)
+tk+1 ∈arg min
+t
+Lβ( ˜pk+1, ˜qk+1, t, sk, λk, zk) + Q3(t) (3c)
+sk+1 ∈arg min
+s
+Lβ( ˜pk+1, ˜qk+1, tk+1, s, λk, zk)+Q4(s) (3d)
+λk+1 = λk −τβ1( ˜pk+1 −˜qk+1)
+(3e)
+zk+1 = zk −τβ2(tk+1 −sk+1)
+(3f)
+where Qi(x) =
+1
+2∥x −xk∥2
+Hi; Hi ≻0, i = 1, . . . , 4,
+are positive deﬁnite matrices with diagonal structures. Here,
+1
+2∥˜p −˜pk∥2
+H1 can be split as
+1
+2
+Pn
+i=1 ∥˜pi −˜pk
+i ∥2
+H1,i. In
+other words, each block of H1 is still a diagonal matrix with
+H1,i = γ1,iI4. Assume H2, H3, H4 have similar structures.
+3.3
+Subproblems
+We partition the given directed graph G = (V, E) according
+to the vertices. We deﬁne Ein
+i
+= {(l, i) ∈E} for all l ∈V,
+and Eout
+i
+= {(i, j) ∈E} for all j ∈V. In other words, Ein
+i
+represents all directed edges that pointing to vertex i, while
+Eout
+i
+is the opposite. Then we have the properties that
+E =
+[
+i∈V
+ Ein
+i
+∪Eout
+i
+
+,
+Ein
+i
+∩Eout
+i
+= ∅for all i ∈V,
+Ein
+i
+∩Ein
+j
+= ∅, for all i̸ = j.
+36813
+
+
+Next, we analyze the subproblems (3a)–(3d). All detailed
+derivations can be found in the appendix.
+˜p–subproblem:
+The problem (3a) can be reformulated as
+arg min
+˜p∈Un
+n
+X
+i=1
+
+
+
+X
+(i,j)∈Eout
+i
+∥M(˜qk
+i )M(˜tij)D˜pi −(˜tk
+j −˜sk
+i )∥2
+Σ1
++
+X
+(l,i)∈Ein
+i
+∥W(˜qli)W(˜qk
+l )˜pi −1∥2
+Σ2
++β1
+2 ∥˜pi −(˜qk
+i + 1
+β1
+λk
+i )∥2 + 1
+2∥˜pi −˜pk
+i ∥2
+H1,i
+
+.
+(4)
+where M(·), W(·) ∈R4×4 are quaternion-generated matri-
+ces designed to simplify quaternion multiplication. The ma-
+trix D = diag(1, −1, −1, −1) is a diagonal matrix. Since ˜pi
+are fully separable, we can update them in parallel, i.e.,
+˜pk+1
+i
+= arg min
+˜pi∈U
+1
+2 ˜p⊤
+i Ak
+1,i˜pi + (bk
+1,i)⊤˜pi
+(5)
+where Ak
+1,i ∈R4×4 and bk
+1,i ∈R4 are obtained by rearrang-
+ing (4). When Σ1 and Σ2 are both scalar matrices, Ak
+1,i is
+also a scalar matrix. The solution is ˜pk+1
+i
+= −bk
+1,i/∥bk
+1,i∥if
+bk
+1,i is non-zero. When Σ1 and Σ2 are general matrices, the
+˜p-subproblem (5) is a special quadratic constraint quadratic
+programming with spherical constraint. We show the results
+in Lemma 1 that (5) admits an eigenvalue problem.
+Lemma 1. (Adachi et al. 2017) Consider the spherical con-
+strained problem
+min
+x∈Rn
+m(x) = g⊤x + 1
+2x⊤Ax,
+s. t. ∥x∥= ∆,
+(6)
+where A ∈Sn×n. For a solution (x∗, λ∗) of the problem
+(6), the multiplier λ∗is equal to the largest real eigenvalue
+of ˜Q(λ), where
+˜Q(λ) =
+
+−I
+A + λI
+A + λI
+−gg⊤
+∆2 .
+
+.
+From the above lemma, problem (5) aims at ﬁnding the
+largest real eigenvalue λ∗such that det( ˜Q(λ∗)) = 0. This
+can be reformulated as a generalized eigenvalue problem, in
+which we need to compute the rightmost eigenvalue λ∗such
+that Q1y = −λ∗Q2y, where
+Q1 =
+ −I4
+Ak
+1,i
+Ak
+1,i
+−bk
+1,i(bk
+1,i)⊤
+
+,
+Q2 =
+
+0
+I4
+I4
+0
+
+.
+Then we can derive an eigenvalue problem (Algorithm 1) for
+solving problem (5).
+˜qi, ti, and si subproblems
+Similar as (5), we can update
+˜qi, ti, and si in parallel. Since these subproblems can be
+formulated as least squares problems without manifold con-
+straints, they admit directly closed-form solutions.
+The pseudocode for solving (2) is summarized in Algo-
+rithm 2. All analytical expressions about Ak
+s,i and bk
+s,i can
+be found in the appendix.
+Algorithm 1: Eigenvalue problem for solving ˜p-subproblem
+(3a) .
+Input: Ak
+1,i and bk
+1,i, which are deﬁned in (5).
+1: Compute the rightmost eigenvalue λ∗such that Qy =
+−λ∗y, where
+Q =
+ Ak
+1,i
+−bk
+1,i(bk
+1,i)⊤
+−I4
+Ak
+1,i
+
+.
+2: ˜pk+1
+i
+= −(Ak
+1,i + λ∗I4)−1bk
+1,i.
+Output: ˜pk+1
+i
+.
+4
+Convergence Analysis
+For the ease of analysis, let us simplify the notations in
+model (2) as
+min
+xi
+f(x1, x2, x3, x4) + g(x1, x2),
+s. t.
+4
+X
+i=1
+Aixi = 0, x1 ∈M,
+(7)
+where A1
+=
+[I4n×4n, O3n×4n]⊤, A2
+=
+[−I4n×4n,
+O3n×4n]⊤,
+A3
+=
+[O4n×3n, I3n×3n]⊤,
+A4
+=
+[O4n×3n, −I3n×3n]⊤. O is a zero matrix. M
+⊆
+Rn1
+is
+a
+smooth
+Riemannian
+submanifold
+embedded
+in
+n1-dimensional
+Euclidean
+space.
+For
+PGO
+model
+(2), M is the Cartesian product of spheres. Denote
+x = (x1, x2, x3, x4), x−i
+= (x1, . . . , xi−1, xi+1, x4),
+and xk,i = (. . . , xk+1
+i−1 , xk+1
+i
+, xk
+i+1, . . . ). Let xk,0 = xk
+and xk,4 = xk+1. When we choose the same β1 and β2,
+Algorithm 2 can be rewritten as
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+for i = 1, 2, 3, 4,
+xk+1
+i
+= arg min
+xi∈Xi
+Lk
+β(xi) + 1
+2∥xi −xk
+i ∥2
+Hi,
+λk+1 = λk −τβ
+4
+X
+i=1
+Aixk+1
+i
+,
+(8)
+where Lβ(x, λ) is the augmented Lagrangian function of (7)
+and Lk
+β(xi) = Lβ(. . . , xk+1
+i−1 , xi, xk
+i+1, . . . , λk). Xi = M
+for i = 1, and Xi = Rni for others.
+First, we characterize the geometries of objective func-
+tions (2) in the following assumption.
+Assumption 1. We assume that
+(i) f and g are both proper and lower semicontinuous func-
+tions and bounded from below in the feasible region, i.e.,
+f ∗= infxi∈Xi f > −∞and g∗= infxi∈Xi g > −∞.
+(ii) The gradient of f(x) is Lipschitz continuous on bounded
+subset of Rn1 ×Rn2 ×Rn3 ×Rn4 with Lipschitz constant
+Lf > 0, i.e., for any x and y ∈Rn1 ×Rn2 ×Rn3 ×Rn4,
+it holds that
+∥∇f(x) −∇f(y)∥≤Lf∥x −y∥2.
+Similarly, the gradient of g is Lipschitz continuous on
+bounded subset of Rn3 × Rn4 with Lipschitz constant
+Lg > 0.
+36814
+
+
+Algorithm 2: PRADMM for solving PGO Model (2).
+Input: Graph G = (V, E), ˜qij ∈U, tij ∈R3 for all
+(i, j) ∈E.
+Initial points ˜p0 ∈Un, ˜q0 ∈Un, t0 ∈R3n, s0 ∈R3n,
+λ0 ∈R4n, z0 ∈R4n.
+Parameters β1, β2 > 0, τ ∈(0, 2), Hi ≻0, i = 1, . . . , 4.
+(For the choice of these parameters, see Theorem 1).
+1: for k = 1, 2, . . . do
+2:
+Update ˜pk+1
+i
+, i ∈[n] in parallel as follows
+˜pk+1
+i
+=
+
+
+
+
+
+−
+bk
+1,i
+∥bk
+1,i∥,
+if Σi are scalar matrices,
+run Algorithm 1,
+otherwise.
+3:
+Update ˜qk+1
+i
+, i ∈[n] in parallel by
+˜qk+1
+i
+= (Ak
+2,i)−1bk
+2,i.
+4:
+Update tk+1
+i
+, i ∈[n] in parallel by
+tk+1
+i
+= (Ak
+3,i)−1bk
+3,i.
+5:
+Update sk+1
+i
+, i ∈[n] in parallel by
+sk+1
+i
+= (Ak
+4,i)−1bk
+4,i.
+6:
+Update λ, z as follows
+λk+1 = λk −τβ1(˜pk+1 −˜qk+1),
+zk+1 = zk −τβ2(tk+1 −sk+1).
+7: end for
+Output: ˜pk+1 ∈Un and tk+1 ∈R3n.
+(iii) For any ﬁxed x−i, i = 1, . . . , 4, the partial gradient
+∇if(x) is globally Lipschitz with constant Lf,i(x−i) >
+0, that is, for any xi, yi ∈Rni,
+∥∇if(xi, x−i) −∇if(yi, x−i)∥≤Lf,i(x−i)∥xi −yi∥.
+Similarly, ∇ig(x1, x2), i = 1, 2, are also globally Lips-
+chitz with constants Lg,1(x2) > 0 and Lg,2(x1) > 0.
+(iv) If x−i lies in a bounded subset, then the Lipschitz con-
+stants of the partial gradient ∇if(x) and ∇ig(x) have
+uniform upper bounds, respectively, i.e.,
+sup
+xj,j̸=i
+Lf,i(x−i) ≤Lf,i, and sup
+xj,j̸=i
+Lg,i(x−i) ≤Lg,i.
+(v) f and g are block multi-convex functions, i.e., for each i
+with ﬁxed n −1 blocks x−i, and for any xi, yi ∈Rni,
+f(yi, x−i) ≥f(xi, x−i) + ⟨∇if(xi, x−i), yi −xi⟩.
+Remark 1. Assumption 1(ii) implies (iii), but (iii) may admit
+a smaller constant. Since f and g in PGO model (2) are
+polynomial functions, it is straightforward to verify that they
+satisfy this assumption (Chen et al. 2025).
+4.1
+Subsequential Convergence
+Our analysis circumvents a fundamental limitation in
+classical nonconvex ADMM convergence analysis. Ex-
+isting works typically require that A4 is surjective or
+Im([A1, A2, A3]) ⊂Im(A4) to bound the dual variable
+residuals (see (Bo¸t and Nguyen 2020; Hien, Phan, and Gillis
+2022; Wang, Yin, and Zeng 2019)). In contrast, we deﬁne
+A4 in (7) as injective which violates this standard assump-
+tion, necessitating a novel convergence analysis. Our key
+innovation lies in exploiting the invertibility of the com-
+bined matrix [A2, A4]—designed to facilitate alternating up-
+dates of x2 and x4 rather than conventional simultaneous
+updates. This novel framework enables us to bound the iter-
+ative residual ∥λk+1 −λk∥. We denote ∆xk
+i = xk
+i −xk−1
+i
+,
+∆xk = xk −xk−1, and ∆λk = λk −λk−1. This analysis
+framework follows the “bounded dual by primal” technique.
+Lemma
+2.
+Suppose
+that
+Assumption
+1
+holds.
+Let
+{(xk, λk)} be the sequence generated by (8) which is as-
+sumed to be bounded, then
+∥∆λk+1∥2 ≤α1
+ ∥∆λk∥2 −∥∆λk+1∥2
++ τα2
+
+∥∆xk+1
+1
+∥2
+7L2
+f +4L2
+g
++ ∥∆xk+1
+3
+∥2
+3L2
+f
++ ∥∆xk
+3∥2
+4L2
+f
++ ∥∆xk+1
+2
+∥2
+7L2
+f I+4L2
+gI+4H⊤
+2 H2
++ ∥∆xk
+2∥2
+4H⊤
+2 H2
++ ∥∆xk+1
+4
+∥2
+3L2
+f I+3H⊤
+4 H4
++ ∥∆xk
+4∥2
+4L2
+f I+3H⊤
+4 H4
+
+.
+(9)
+where
+α1 =
+|1 −τ|
+1 −|1 −τ|,
+α2 =
+τ
+(1 −|1 −τ|)2 .
+Next, we construct a Lyapunov function
+Ψk : = Ψ(xk, xk−1, λk, λk−1)
+= Lβ(xk, λk) + α1
+τβ ∥∆λk∥2 +
+4
+X
+i=1
+∥∆xk
+i ∥2
+Mi, (10)
+to prove the subsequential convergence.
+Theorem 1.
+Suppose that Assumption 1 holds. Let
+{(xk, λk)} be the sequence generated by (8) which is as-
+sumed to be bounded. There exists a constant β > 0, such
+that for all β > β, we have
+(i) {Ψk} is nonincreasing, i.e.,
+Ψk −Ψk+1 ≥
+4
+X
+i=1
+(1 −δi)∥∆xk
+i ∥2
+Mi,
+(11)
+with 0 < δi < 1, and the right-hand side is nonnegative.
+(ii) the sequences {∆xk
+i } and {∆λk} converge to 0.
+(iii) every limit point of the generated sequence {(xk, λk)} is
+a stationary point of Lβ.
+4.2
+Global Convergence
+Since the multiplication of two quaternion variables is a
+polynomial, the proposed model (2) satisﬁes the Riemannian
+Kurdyka–Łojasiewicz property (Theorem 3 in (Huang and
+Wei 2022)), which helps us establish the global convergence
+of (8). First, we prove the following bound for grad Ψk+1.
+36815
+
+
+σr = 0.01, σt = 0.01
+σr = 0.03, σt = 0.05
+σr = 0.05, σt = 0.1
+Algorithm
+Rel. Err.
+NRMSE
+Time (s)
+Rel. Err.
+NRMSE
+Time (s)
+Rel. Err.
+NRMSE
+Time (s)
+mG-N
+0.0711
+0.0354
+0.407
+0.3683
+0.1834
+0.401
+0.5024
+0.2502
+0.407
+SE-sync
+0.0711
+0.0354
+0.179
+0.3683
+0.1834
+0.166
+0.5025
+0.2502
+0.161
+RS+PS
+0.0699
+0.0348
+0.069
+0.3457
+0.1721
+0.065
+0.4861
+0.2420
+0.072
+RGD
+0.0692
+0.0344
+0.322
+0.3087
+0.1537
+0.355
+0.4729
+0.2355
+0.354
+SOC
+0.0691
+0.0344
+0.647
+0.3085
+0.1536
+0.425
+0.4729
+0.2354
+0.436
+PieADMM
+0.0689
+0.0343
+0.123
+0.3085
+0.1536
+0.131
+0.4729
+0.2354
+0.215
+PRADMM (ours)
+0.0689
+0.0343
+0.065
+0.3085
+0.1536
+0.034
+0.4724
+0.2352
+0.042
+Table 2: Numerical results of different noise levels of circular ring datasets with m = n = 100.
+Lemma
+3.
+Suppose
+that
+Assumption
+1
+holds.
+Let
+{(xk, λk)} be the sequence generated by (8) which is as-
+sumed to be bounded. If β > max{β′, β′′}, then there exist
+some constants ϱ1, ϱ2, ϱ3 > 0 such that
+∥grad Ψk+1∥≤ϱ1∥∆xk+1∥+ ϱ2∥∆xk∥+ ϱ3∥∆λk+1∥.
+Next, we show the whole sequence convergence. Let
+ˆz := (ˆx, ˆx, ˆλ, ˆλ) be a limit point of the sequence {zk :=
+(xk, xk−1, λk, λk−1)}. The set of all limit points of {zk} is
+denoted by
+Ω∗:=
+
+ˆz | ∃{zkj} such that zkj →ˆz as j →+∞
+	
+.
+Theorem 2. (A ﬁnite length property) Suppose that As-
+sumption 1 holds. Let {(xk, λk)} be the sequence gener-
+ated by (8) which is assumed to be bounded. If Ψ satis-
+ﬁes the Riemannian KŁ property at every point in Ω∗, and
+β > max{β′, β′′}, then
+(i) The sequence {(xk, λk)} has ﬁnite length, that is
++∞
+X
+k=1
+∥xk+1 −xk∥+ ∥λk+1 −λk∥< +∞.
+(12)
+(ii) The sequence {(xk, λk)} converges to a stationary point
+of Lβ.
+Remark 2. While the global convergence of nonconvex op-
+timization via KŁ
+functions has been extensively studied
+in (Bolte, Sabach, and Teboulle 2014; Pock and Sabach
+2016), these results cannot be directly extended to our al-
+gorithm due to their exclusion of dual variables λ. Prior
+work (Hien, Phan, and Gillis 2022; Hien and Papadim-
+itriou 2024) established global convergence for ADMM with
+over-relaxation at τ = 1, but convergence guarantees for
+0 < τ < 2 remained an open challenge. The core difﬁculty
+lies in bounding ∥∆λk+1∥rather than its squared counter-
+part ∥∆λk+1∥2.
+Although our analysis in Lemma 2 demonstrates that
+bounding ∥∆λk+1∥2 inherently includes the term ∥∆λk∥2−
+∥∆λk+1∥2. This term vanishes when τ = 1 but becomes in-
+tractable in our proof of global convergence with 0 < τ < 2.
+To overcome this persistent challenge, we develop a novel
+upper bound for ∥∆λk+1∥which enables term-by-term can-
+cellation throughout the summation analysis. This theorem
+extends prior ADMM frameworks and resolves a key lim-
+itation in relaxation parameter selection, while preserving
+validity on Riemannian manifolds.
+5
+Numerical Experiments
+We test the effectiveness of Algorithm 2 on different 3D
+pose graph datasets. As a basis for comparison, we also eval-
+uate the performance of several state-of-the-art pose-graph
+SLAM approaches, including the manifold-based Gauss-
+Newton (mG-N) method (Wagner, Birbach, and Frese 2011),
+SE-sync method (Rosen et al. 2019), pose synchronization
+(RS+PS) algorithm (Nasiri, Hosseini, and Moradi 2020),
+and PieADMM (Chen et al. 2025). The CPU time of SE-
+Sync is computed without the time spent on the optimal-
+ity check. In addition, we complement our test experimen-
+tal evaluation encompassing both the standard Riemannian
+gradient descent (Gabay 1982) with line search and special-
+ized manifold splitting methods, such as SOC (Lai and Os-
+her 2014). All experiments are performed using MATLAB
+2020a on an Intel i7-10700F CPU desktop computer with
+16GB of memory. More details of all experiments can be
+found in the appendix.
+5.1
+Synthetic Datasets
+Data Settings. We evaluate the performance on two syn-
+thetic datasets:
+(a). Circular ring: this is a single loop with a radius of 2 and
+odometric edges. The closed-loop constraint requires the
+ﬁrst point to coincide with the last point. Recovering the
+trajectory poses is particularly challenging because of the
+sparse observations, i.e., m = n.
+(b). Cube dataset: assume that a robot travels on a 2 × 2 × 2
+grid world and random loop closures are added between
+nearby nodes with probability pcube. The total number of
+vertices is n = ˆn3, where ˆn is the number of nodes on
+each side of the cube, and the expectation of the number
+of edges is E(m) = 2(2ˆn3 −3ˆn2 + 1)pcube + ˆn3 −1.
+The noisy relative pose measurements are generated by
+tij = R⊤
+i (tj −ti) + tϵ, where tϵ ∼N(0, σ2
+t I3),
+˜qij = ˜q∗
+i ˜qj ˜qϵ,
+where ˜qϵ ∼vMF([1, 0, 0, 0], 1
+2σ2
+r).
+Experiment Settings. In our experiments, we set the noise
+level of the translation part σt ∈(0.01, 0.1), and the magni-
+tude of rotation noise with σr ∈(0.01, 0.1). The relaxation
+stepsize τ = 1.4. We estimate the upper bounds of Lf and
+Lg via the principal block in the Hessian matrices of f and g.
+36816
+
+
+Ground truth
+Noisy
+RE: 0.1782
+RE: 0.1783
+RE: 0.1487
+RE: 0.1502
+RE: 0.1478
+Figure 2: The comparison of cube trajectory with ˆn = 7. From left to right are the real trajectory, the corrupted trajectory, and
+the recovered results by mG-N, SE-sync, RS+PS, PieADMM, and PRADMM, respectively.
+Algorithm
+Rel. Err.
+NRMSE
+Time (s)
+mG-N
+0.1782
+0.2057
+2.157
+SE-sync
+0.1783
+0.2059
+0.575
+RS+PS
+0.1487
+0.1717
+0.139
+PieADMM
+0.1502
+0.1735
+0.920
+PRADMM (ours)
+0.1478
+0.1707
+0.213
+Table 3: Numerical results of ˆn = 7 and pcube = 0.3 for
+cube datasets with m = 697.
+In addition, we ﬁnd an upper bound of Lg,˜q using ∥˜pi∥= 1.
+Empirically, we set H1 ∈{0.1, 1, 10} and Hi = 0.001 for
+i = 2, 3, 4. Then we adjust β around the range and check
+the descent property of the merit function deﬁned in The-
+orem 1. We also set tol = 10−4 and MaxIter = 300
+for PRADMM. All algorithms use chordal to ﬁnd an initial
+point. Results are averaged over 5 runs.
+Experiment Results. The numerical results of circular ring
+datasets with different noise levels are listed in Table 2,
+which demonstrate that PRADMM achieves both faster
+computation and higher accuracy on small-scale circular
+ring datasets. This validates the signiﬁcance of developing
+PRADMM for model (2). Due to non-parallelization or ill-
+ﬁtting decomposition issues, we exclude RGD and SOC
+from our subsequent large-scale experiments.
+For cube datasets, we evaluate ˆn values ranging from 2 to
+10 under relative noise conditions σt = 0.1 and σr = 0.1.
+Figure 2 visually compares reconstructed trajectories for
+ˆn = 7 with pcube = 0.3, demonstrating comparable re-
+construction quality across the tested algorithms. The results
+under the parameters ˆn = 7 and pcube = 0.3 are listed
+in Table 3. PRADMM achieves superior reconstruction ac-
+curacy compared to alternative algorithms. For large-scale
+PGO problems, PRADMM maintains competitive efﬁciency
+– operating marginally slower than RS+PS yet substantially
+outperforming all other methods in computation speed. Fig-
+ure 3 demonstrates PRADMM’s stable efﬁciency with in-
+creasing graph size, indicating stronger scalability for large-
+scale applications.
+5.2
+SLAM Benchmark Datasets
+The evaluations of this part are performed on the widely-
+used benchmark datasets (Rosen et al. 2019). We use chordal
+initialization technique for all methods. A portion of exist-
+ing works (Liu et al. 2012; Fan and Murphey 2019; Nasiri,
+2
+4
+6
+8
+10
+0
+2
+4
+6
+mG-N
+SE-sync
+RS+PS
+PieADMM
+iRADMM
+2
+4
+6
+8
+10
+0
+2
+4
+6
+8
+10
+12
+mG-N
+SE-sync
+RS+PS
+PieADMM
+iRADMM
+Figure 3: The trend of CPU time along with different ˆn for
+cube datasets. Left: pcube = 0.3. Right: pcube = 0.9.
+Algorithm
+Loss(θ)
+Loss(t)
+Time (s)
+mGN
+1.51e+06
+8.94e+03
+23.739
+SE-sync
+1.49e+06
+9.23e+03
+1.142
+RS+PS
+1.49e+06
+9.23e+03
+0.987
+PieADMM
+1.63e+06
+7.63e+03
+5.697
+PRADMM (ours)
+1.63e+06
+8.13e+03
+0.387
+Table 4: The numerical results of errors in rotation angle and
+translation, along with the CPU time consumed for sphere
+datasets with n = 2200, m = 8647.
+Hosseini, and Moradi 2020) assesses the precision of so-
+lutions by directly comparing rotational angles and trans-
+lational distances between estimated poses, which quantify
+error magnitudes across different metrics. The results of
+the sphere datasets are shown in Table 4, which indicates
+that PRADMM is efﬁcient in terms of CPU time and trans-
+lational errors. For more experimental results from other
+benchmark datasets, please refer to the appendix.
+6
+Conclusion
+This paper presents PRADMM, a novel algorithm for large-
+scale PGO. We decouple vertex correlations via mathe-
+matical reformulation, enabling fully parallelizable vertex
+updates and remarkably stable computation times regard-
+less of graph size. Crucially, we establish global conver-
+gence under signiﬁcantly weaker conditions (row rank-
+deﬁcient coefﬁcients) than existing requirements, while per-
+mitting extended dual steps (τ ∈(0, 2)), surpassing conven-
+tional limits on the manifolds. Extensive experiments show
+PRADMM consistently outperforms state-of-the-art graph-
+SLAM methods.
+36817
+
+
+Acknowledgments
+The authors are grateful to the anonymous referees for their
+careful reading of the manuscript and their valuable com-
+ments. This work was supported by the National Natural Sci-
+ence Foundation of China (Nos. 12471282 and 12131004),
+Research Center for Intelligent Operations Research, The
+Hong Kong Polytechnic University (4-ZZT8), and the Fun-
+damental Research Funds for the Central Universities (No.
+YWF-22-T-204).
+References
+Adachi, S.; Iwata, S.; Nakatsukasa, Y.; and Takeda, A. 2017.
+Solving the trust-region subproblem by a generalized eigen-
+value problem. SIAM Journal on Optimization, 27(1): 269–
+291.
+Bender, D.; Schikora, M.; Sturm, J.; and Cremers, D. 2013.
+A graph based bundle adjustment for ins-camera calibration.
+The International Archives of the Photogrammetry, Remote
+Sensing and Spatial Information Sciences, 40: 39–44.
+Bolte, J.; Sabach, S.; and Teboulle, M. 2014. Proximal al-
+ternating linearized minimization for nonconvex and nons-
+mooth problems. Mathematical Programming, 146(1): 459–
+494.
+Bo¸t, R. I.; and Nguyen, D.-K. 2020. The proximal alternat-
+ing direction method of multipliers in the nonconvex setting:
+convergence analysis and rates. Mathematics of Operations
+Research, 45(2): 682–712.
+Boyd, S.; Parikh, N.; Chu, E.; Peleato, B.; and Eckstein., J.
+2011. Distributed Optimization and Statistical Learning via
+the Alternating Direction Method of Multipliers. Founda-
+tions and Trends in Machine Learning, 3(1): 1–122.
+Carlone, L.; and Dellaert, F. 2015.
+Duality-based veri-
+ﬁcation techniques for 2D SLAM.
+In 2015 IEEE Inter-
+national Conference on Robotics and Automation (ICRA),
+4589–4596. IEEE.
+Carlone, L.; Rosen, D. M.; Calaﬁore, G.; Leonard, J. J.; and
+Dellaert, F. 2015a. Lagrangian duality in 3D SLAM: Veriﬁ-
+cation techniques and optimal solutions. In 2015 IEEE/RSJ
+International Conference on Intelligent Robots and Systems
+(IROS), 125–132. IEEE.
+Carlone, L.; Tron, R.; Daniilidis, K.; and Dellaert, F. 2015b.
+Initialization techniques for 3D SLAM: A survey on rota-
+tion estimation and its use in pose graph optimization. In
+2015 IEEE International Conference on Robotics and Au-
+tomation, 4597–4604. IEEE.
+Chen, X.; Cui, C.; Han, D.; and Qi, L. 2025. Non-convex
+pose graph optimization in SLAM via proximal linearized
+Riemannian ADMM. Journal of Optimization Theory and
+Applications, 206(3): 1–43.
+Fan, T.; and Murphey, T. 2019. Generalized proximal meth-
+ods for pose graph optimization. In The International Sym-
+posium of Robotics Research, 393–409. Springer.
+Fan, T.; and Murphey, T. D. 2023. Majorization minimiza-
+tion methods for distributed pose graph optimization. IEEE
+Transactions on Robotics, 40: 22–42.
+Fisher, R. A. 1953. Dispersion on a sphere. Proceedings
+of the Royal Society of London. Series A. Mathematical and
+Physical Sciences, 217(1130): 295–305.
+Gabay, D. 1982. Minimizing a differentiable function over
+a differential manifold. Journal of Optimization Theory and
+Applications, 37: 177–219.
+Gabay, D.; and Mercier, B. 1976. A dual algorithm for the
+solution of nonlinear variational problems via ﬁnite element
+approximation.
+Computers & Mathematics with Applica-
+tions, 2(1): 17–40.
+Grisetti, G.; Kümmerle, R.; Stachniss, C.; and Burgard, W.
+2010. A tutorial on graph-based SLAM. IEEE Intelligent
+Transportation Systems Magazine, 2(4): 31–43.
+Grisetti, G.; Stachniss, C.; and Burgard, W. 2009. Nonlin-
+ear constraint network optimization for efﬁcient map learn-
+ing. IEEE Transactions on Intelligent Transportation Sys-
+tems, 10(3): 428–439.
+Hien, L. T. K.; and Papadimitriou, D. 2024.
+An inertial
+ADMM for a class of nonconvex composite optimization
+with nonlinear coupling constraints. Journal of Global Op-
+timization, 1–22.
+Hien, L. T. K.; Phan, D. N.; and Gillis, N. 2022. Inertial
+alternating direction method of multipliers for non-convex
+non-smooth optimization. Computational Optimization and
+Applications, 83(1): 247–285.
+Hornik, K.; and Grün, B. 2014. On maximum likelihood es-
+timation of the concentration parameter of von Mises-Fisher
+distributions. Computational Statistics, 29: 945–957.
+Hu, J.; Milzarek, A.; Wen, Z.; and Yuan, Y. 2018. Adap-
+tive quadratically regularized Newton method for Rieman-
+nian optimization. SIAM Journal on Matrix Analysis and
+Applications, 39(3): 1181–1207.
+Huang, W.; and Wei, K. 2022. Riemannian proximal gradi-
+ent methods. Mathematical Programming, 194(1): 371–413.
+Kovnatsky, A.; Glashoff, K.; and Bronstein, M. M. 2016.
+MADMM: a generic algorithm for non-smooth optimization
+on manifolds. In Computer Vision–ECCV 2016: 14th Eu-
+ropean Conference, Amsterdam, The Netherlands, October
+11-14, 2016, Proceedings, Part V 14, 680–696. Springer.
+Kümmerle, R.; Grisetti, G.; Strasdat, H.; Konolige, K.; and
+Burgard, W. 2011.
+G2o: A general framework for graph
+optimization.
+In 2011 IEEE International Conference on
+Robotics and Automation, 3607–3613.
+Lai, R.; and Osher, S. 2014. A splitting method for orthog-
+onality constrained problems. Journal of Scientiﬁc Comput-
+ing, 58: 431–449.
+Li, J.; Ma, S.; and Srivastava, T. 2024. A Riemannian Al-
+ternating Direction Method of Multipliers. Mathematics of
+Operations Research.
+Liu, M.; Huang, S.; Dissanayake, G.; and Wang, H. 2012. A
+convex optimization based approach for pose SLAM prob-
+lems. In 2012 IEEE/RSJ International Conference on Intel-
+ligent Robots and Systems, 1898–1903.
+Lu, C.; Feng, J.; Lin, Z.; and Yan, S. 2018.
+Nonconvex
+sparse spectral clustering by alternating direction method of
+36818
+
+
+multipliers and its convergence analysis. In Proceedings of
+the AAAI Conference on Artiﬁcial Intelligence, volume 32.
+Lu, F.; and Milios, E. 1997. Globally consistent range scan
+alignment for environment mapping. Autonomous Robots,
+4: 333–349.
+Martinec, D.; and Pajdla, T. 2007. Robust rotation and trans-
+lation estimation in multiview reconstruction. In 2007 IEEE
+Conference on Computer Vision and Pattern Recognition,
+1–8. IEEE.
+Montemerlo, M.; Thrun, S.; Koller, D.; Wegbreit, B.; et al.
+2002. FastSLAM: A factored solution to the simultaneous
+localization and mapping problem. AAAI/IAAI, 593598.
+Nasiri, S.-M.; Hosseini, R.; and Moradi, H. 2020. Novel
+parameterization for Gauss–Newton methods in 3-D pose
+graph optimization. IEEE Transactions on Robotics, 37(3):
+780–797.
+Nasiri, S. M.; Moradi, H.; and Hosseini, R. 2018. A linear
+least square initialization method for 3D pose graph opti-
+mization problem. In 2018 IEEE International Conference
+on Robotics and Automation (ICRA), 2474–2479. IEEE.
+Olson, E.; Leonard, J.; and Teller, S. 2006. Fast iterative
+alignment of pose graphs with poor initial estimates. In Pro-
+ceedings 2006 IEEE International Conference on Robotics
+and Automation, 2006. ICRA 2006., 2262–2269. IEEE.
+Pock, T.; and Sabach, S. 2016. Inertial proximal alternating
+linearized minimization (iPALM) for nonconvex and nons-
+mooth problems. SIAM journal on imaging sciences, 9(4):
+1756–1787.
+Rosen, D. M.; Carlone, L.; Bandeira, A. S.; and Leonard,
+J. J. 2019. SE-Sync: A certiﬁably correct algorithm for syn-
+chronization over the special Euclidean group. The Interna-
+tional Journal of Robotics Research, 38(2-3): 95–125.
+Rosen, D. M.; Kaess, M.; and Leonard, J. J. 2012. An incre-
+mental trust-region method for robust online sparse least-
+squares estimation. In 2012 IEEE International Conference
+on Robotics and Automation, 1262–1269. IEEE.
+Smith, R.; Self, M.; and Cheeseman, P. 1990. Estimating un-
+certain spatial relationships in robotics. Autonomous Robot
+Vehicles, 167–193.
+Smith, S. T. 1994. Optimization Techniques on Riemannian
+Manifolds. Fields Institute Communications, 3.
+So, A. M.-C.; and Ye, Y. 2007. Theory of semideﬁnite pro-
+gramming for sensor network localization.
+Mathematical
+Programming, 109(2): 367–384.
+Sra, S. 2012. A short note on parameter approximation for
+von Mises-Fisher distributions: and a fast implementation of
+Is(x). Computational Statistics, 27: 177–190.
+Wagner, R.; Birbach, O.; and Frese, U. 2011. Rapid devel-
+opment of manifold-based graph optimization systems for
+multi-sensor calibration and SLAM. In 2011 IEEE/RSJ In-
+ternational Conference on Intelligent Robots and Systems,
+3305–3312. IEEE.
+Wang, Y.; Yin, W.; and Zeng, J. 2019. Global convergence
+of ADMM in nonconvex nonsmooth optimization. Journal
+of Scientiﬁc Computing, 78: 29–63.
+Zhang, J.; Ma, S.; and Zhang, S. 2020.
+Primal-dual op-
+timization algorithms over Riemannian manifolds: an it-
+eration complexity analysis. Mathematical Programming,
+184(1-2): 445–490.
+36819

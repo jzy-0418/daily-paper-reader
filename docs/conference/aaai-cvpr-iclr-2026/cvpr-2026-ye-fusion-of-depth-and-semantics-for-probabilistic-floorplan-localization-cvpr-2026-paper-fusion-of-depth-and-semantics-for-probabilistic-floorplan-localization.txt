@@ -1,0 +1,268 @@
+Title: Fusion of Depth and Semantics for Probabilistic Floorplan Localization
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Ye_Fusion_of_Depth_and_Semantics_for_Probabilistic_Floorplan_Localization_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:49:00 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# Fusion of Depth and Semantics for Probabilistic Floorplan Localization 
+
+# Kecheng Ye 1,2, Mao Chen 1,2, Xiangkai Zhang 1,2, Xu Yang 1,2*
+
+> 1
+
+State Key Laboratory of Multimodal Artificial Intelligence Systems, Institute of Automation, Chinese Academy of Sciences 
+
+> 2
+
+School of Artificial Intelligence, University of Chinese Academy of Sciences 
+
+{yekecheng2025, xu.yang }@ia.ac.cn 
+
+# Abstract 
+
+Floorplan localization aims to estimate the camera pose of a query image with respect to a 2D floorplan, provid-ing a lightweight and long-term stable alternative to local-ization based on 3D maps or large image databases for in-door robotics and AR. Recent methods frame the problem as ray-based matching, representing the image as a set of rays annotated with depth or semantic labels and aligning them with the floorplan. However, they still face challenges in ad-dressing the complexity of indoor environments, which can be decomposed into environmental, geometric, and seman-tic ambiguities. To address these ambiguities, we propose a floorplan-aware probabilistic fusion framework that models both depth and semantic information within a unified archi-tecture. Our framework also combines a distribution-based ray confidence estimator, which down-weights uncertain ge-ometric hypotheses, with a probabilistic semantic matching scheme based on Jensen–Shannon divergence (JSD), which preserves and leverages informative semantic ambiguity in-stead of collapsing it into hard labels. Experiments on chal-lenging benchmarks demonstrate that our approach signif-icantly outperforms prior methods in both robustness and accuracy. 
+
+# 1. Introduction 
+
+Indoor visual localization, which aims to estimate the pose of a robot or camera within an indoor environment, is a fundamental task in both robotics and augmented reality (AR) [10, 13–15]. Many existing localization methods rely on either explicit 3D reconstructions or large image databases [1–4, 16, 20, 23–27, 29], which are costly to build and maintain in large indoor environments. In con-trast, floorplan localization leverages appearance-invariant floorplans and offers a lightweight, deployable alternative. Recent state-of-the-art floorplan-based methods can be divided into two categories. The first category focuses on   
+
+> *Corresponding author. F3Loc Ours Ground Truth
+> Wall Window Door
+> SemRayLoc
+> Figure 1. Top row: input RGB, corresponding floorplan, and ray with ground-truth depth and semantic labels. Middle row: rays for the same image produced by different methods. Bottom row: the resulting pose-likelihood maps on the floorplan, where warmer colors indicate higher likelihood. In the maps, green arrows indi-cate ground-truth pose, and white arrows indicate predictions.
+
+depth prediction and seeks to obtain accurate depth esti-mates along rays cast from the camera, thereby supplying precise geometric cues when aligning these rays with the floorplan [10, 38]. While such depth-based approaches of-fer strong metric information, they still struggle to distin-guish poses in environments with similar wall layouts and structural geometry. The second category exploits seman-tic information by predicting a label (e.g., door, window) This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 19413 for each ray and matching these labels against a semantic floorplan, which has been shown to improve discriminative power in SemRayLoc [12]. In the context of this localiza-tion task, depth acts as the primary representation of ge-ometric information, and from an information-source per-spective, geometry and semantics play distinct yet comple-mentary roles. Geometry governs metric accuracy, whereas semantics induces a more discriminative ranking over can-didates that are shortlisted using depth cues. Nevertheless, accurate floorplan localization remains challenging due to a broader issue that we refer to as percep-tual ambiguity in image–floorplan matching . This ambigu-ity arises from the information asymmetry between rich but noisy image observations and sparse yet structured floor-plans and manifests along three axes. First, environmental ambiguity . This uncertainty is caused by non-structural el-ements visible in the RGB image, such as furniture or dy-namic occluders. These elements can cause depth and se-mantic cues to latch onto different pieces of scene-specific noise, preventing geometry and semantics from converging on a joint explanation and thereby undermining the reliabil-ity of the observation. Second, geometric ambiguity . Even when depth can be accurately predicted, the system must still select, from multiple plausible candidates along a ray, the value that corresponds to floorplan depth rather than im-age depth. Third, semantic ambiguity . Indoor semantics are often not mutually exclusive, and a single ray may corre-spond to multiple semantic classes, which makes hard se-mantic labels brittle in the localization process. To handle these three forms of ambiguity, we predict depth and semantic rays on a shared representation and ex-plicitly let them interact at the feature level, so that geom-etry and semantics can complement each other effectively. Depth provides geometric context for semantic predictions, while semantic cues expose inconsistent depth hypotheses, which helps mitigate environmental ambiguity . On top of this shared representation, we introduce a distribution-based ray confidence estimator that operates on per-ray depth dis-tributions and down-weights rays with highly uncertain, bi-modal, or multimodal predicted depth, thereby reducing the impact of geometric ambiguity on pose estimation. Finally, to cope with semantic ambiguity , we perform probabilis-tic semantic matching based on Jensen–Shannon divergence (JSD) between per-ray semantic distributions, which avoids over-penalizing inherently mixed categories and leads to more robust image–floorplan alignment. Together, these components constitute a probabilistic ray-based localization framework that is robust to environ-mental, geometric, and semantic ambiguities in complex in-door environments. Extensive experiments on two bench-mark datasets demonstrate that our method significantly outperforms both depth-only and semantics-aware state-of-the-art floorplan localization methods. Our contributions are as follows: • We introduce a floorplan-aware unified fusion architec-ture that predicts depth and semantic rays on a shared representation, allowing the two modalities to iteratively refine each other. • We present a distribution-based ray confidence estima-tor that derives per-ray confidence from depth distribu-tions, enabling the model to better cope with the com-plexity of indoor environments. • We develop a JSD-based probabilistic semantic match-ing scheme that largely enhances localization robustness. 
+
+# 2. Related Work 
+
+Visual Localization. Visual localization is a central chal-lenge in robotics and AR, and has been approached from multiple directions. Structure-from-Motion (SfM) meth-ods [3, 4, 20, 23–29] reconstruct 3D models from 2D im-ages and estimate camera poses via 2D–3D correspon-dences, but such 3D models are storage-intensive and costly to maintain. Retrieval-based methods [1, 2, 16, 36] esti-mate camera pose by comparing query images against large databases, which poses challenges in terms of scalability and accuracy in unseen environments due to the need for ex-haustive image collections. Learning-based methods such as scene-coordinate regression [7, 30, 31] and PoseNet-style models [17, 18, 33, 37] directly predict 3D coordinates or camera poses from images, reducing reliance on explicit 3D reconstructions but typically requiring retraining to general-ize to new environments. In contrast, floorplan localization uses 2D floorplans to estimate camera poses, providing a lightweight and flexible alternative that avoids 3D models or image databases and is less dependent on scene-specific training, making it easier to adapt to new environments. 
+
+Depth-based Floorplan Localization. Early floorplan localization techniques often rely on LiDAR or RGB-D sensors [5, 6, 19, 35, 39], aligning point clouds or depth maps to 2D layouts. However, their dependence on specialized LiDAR hardware limits applicability on com-modity mobile devices. With the advent of deep learn-ing, several works learn image-floorplan similarity directly. LaLaLoc [13, 14] jointly encodes panoramic images and floorplans into a shared embedding space and performs nearest-neighbor search there, while PF-Net [15] incor-porates learned image–map scores into a particle filter-ing framework. These approaches avoid explicit 3D re-construction but often assume specific viewpoints, such as panoramic or upright cameras, and provide only coarse con-trol over geometric alignment in the embedding space. A different line of work formulates floorplan localiza-tion in terms of depth rays. F3Loc [10] converts a sin-gle RGB image into a set of equiangular rays, predicts a depth for each ray, and scores candidate poses by comparing 19414 Wall Door Window 
+
+> Semantic Ray Query Depth Ray Query
+> Image encoder Floorplan encoder Global Feature
+> Broadcast and Concatenate Feature Map
+
+Floorplan-Aware Unified Fusion Semantic Volume Estimation Depth Volume Estimation  
+
+> Semantic Rays with Probability Depth Rays with Confidence Entropy MLP
+> Distribution Based Confidence Estimator
+> Probabilistic Matching Figure 2. Overview of the proposed framework. Given an RGB image and a 2D floorplan, the floorplan-aware unified fusion architecture predicts depth and semantic rays in probabilistic form. These rays are then converted into depth and semantic probability volumes, whose weighted fusion yields pose scores over candidate poses, and the pose with the highest score is selected as the final estimate.
+
+these depths with floorplan geometry. Building on this, Un-Loc [38] extends the ray-based formulation by modeling ex-plicit depth uncertainty using a Laplace distribution, while 3DP [8] leverages 3D priors to guide the stable extraction of robust geometric features. These works demonstrate that ray-based depths are powerful cues for floorplan localiza-tion but still struggle with repetitive structures. Moreover, the simple unimodal Laplace distribution may be insuffi-cient to cope with the depth ambiguity of indoor scenes. 
+
+Semantics-based Floorplan Localization. Fewer meth-ods exploit semantic cues for indoor floorplan localization. Wang et al. [34] use scene text in images and match this text to floorplans. LASER [21] treats the floorplan as a set of points and synthesizes view-dependent features, in-cluding semantic labels for each point for matching, while RSKFLoc [9] utilizes room style to address the problem of similar room layouts. The current state-of-the-art ray-based method SemRayLoc [12] introduces semantic rays by as-signing discrete labels, such as door or window, to predicted rays and matching them against a semantic floorplan, sub-stantially improving localization accuracy. However, most existing semantic-ray formulations rely on hard labels and majority voting for angular downsampling, making it diffi-cult to faithfully represent common semantic ambiguities. 
+
+# 3. Method 
+
+## 3.1. Problem Definition and Overview 
+
+Given an input image I captured by a monocular camera and a 2D floorplan F of the house, the task is to estimate the camera pose p = ( x, y, θ ) in the floorplan coordinate system. Following the ray-based formulation introduced by F3Loc, we discretize the state space into a set of candidate poses and, for each pose, compare image-derived observa-tions with rays rendered from the floorplan to construct an observation likelihood P (I|p, F ).Our method takes (I, F ) as input and proceeds in two stages, as shown in Fig. 2. In the first stage, afloorplan-aware unified architecture, consisting of a shared encoder and coupled depth and semantic branches, predicts floorplan-aligned probabilistic rays (Sec. 3.2). These rays provide depth distributions over discretized distance bins, semantic class distributions, and a room-type prediction. In the second stage, these ray-wise distributions are con-verted into a pose-wise observation likelihood. The depth distributions are processed by a distribution-based ray con-fidence estimator (Sec. 3.3) that re-weights the contribu-tion of each ray when comparing predicted depths with floorplan-rendered depths. In parallel, the semantic dis-tributions are matched with floorplan semantics using JSD (Sec. 3.4) to form a robust semantic probability volume over candidate poses. The final observation likelihood is ob-tained as a weighted combination of the depth term and the semantic term. In the following, we describe each module of the framework in detail. 
+
+## 3.2. Floorplan-Aware Unified Fusion Architecture 
+
+Previous ray-based methods employ separate networks to predict depth and semantic rays and couple them only at the final stage through a weighted fusion of their likeli-hoods. However, geometry and semantics along each ray 19415 are tightly linked: whether a ray intersects a door con-strains the feasible depth profile along that direction, while depth discontinuities provide strong evidence for seman-tic boundaries such as door frames. Ignoring this coupling fails to exploit valuable cross-modal constraints and leaves the model more exposed to environmental ambiguity, where depth and semantics may latch onto different pieces of clut-ter or other non-structural content and thus provide conflict-ing evidence. We therefore design a floorplan-aware unified fusion architecture with feature-level interaction between depth and semantic rays. We first extract a shared image representation with a DI-NOv2 [22] image encoder ϕimg :
+
+Z = ϕimg (I) ∈ RH×W ×C , zcls ∈ RC , (1) where Z is a dense feature map and zcls is a global image de-scriptor used for room classification. In parallel, the floor-plan and its mask are encoded by a floorplan encoder ϕfp :
+
+zF = ϕfp (F) ∈ RDfp , (2) which is linearly projected to the image feature space as a global layout token tF ∈ RC . The known floorplan pro-vides strong priors such as scene scale and possible struc-tural templates, encouraging the network to learn depth dis-tributions that are better suited for localization. Based on Z, we perform vertical pooling through learn-able queries, converting the 2D feature map into a fixed set of ray tokens. We first adjust the width to W0 using adap-tive pooling, obtaining Z′ ∈ RH×W0×C . For each ray index 
+
+w ∈ { 1, · · · , W 0}, the corresponding column is treated as a vertical token sequence: 
+
+Sw = [ Z′
+
+> 1,w
+
+; · · · ; Z′
+
+> H,w
+
+] ∈ RH×C , (3) where each element is a C-dimensional token describing one spatial location along that column. We then append the floorplan token tF ∈ RC to this sequence: 
+
+ˆSw = [ Sw; tF ] ∈ R(H+1) ×C . (4) The depth and semantic branches maintain separate sets of learnable queries {qdw}W0 
+
+> w=1
+
+and {qsw}W0
+
+> w=1
+
+, where qdw, qsw ∈
+
+RC , and apply multi-head attention [32] M over the shared augmented sequence: 
+
+hd, 0 
+
+> w
+
+= M(qdw, ˆSw, ˆSw), hs, 0 
+
+> w
+
+= M(qsw, ˆSw, ˆSw). (5) Stacking all ray-wise features yields the initial depth and semantic representations Hd, 0 ∈ RW0×C and Hs, 0 ∈
+
+RW0×C . Unlike the vertical mean pooling used in prior work [10], our learnable-query formulation treats queries as modality-specific readout operators from the shared feature map: the depth branch learns to extract fine-grained geo-metric cues, while the semantic branch draws on broader contextual patterns. In this way, each modality can adopt its own way of gathering evidence from the image. To explicitly encode the coupling between geometry and semantics and allow them to iteratively refine each other, we pass Hd, 0 and Hs, 0 through a stack of cross-attention blocks. At the interaction layer l, the depth and semantic features are updated as: 
+
+ˆHd,l = CA( Hd,l −1, Hs,l −1), (6) 
+
+ˆHs,l = CA( Hs,l −1, Hd,l −1), (7) 
+
+Hd,l = Hd,l −1 + fd( ˆHd,l ), Hs,l = Hs,l −1 + fs( ˆHs,l ),
+
+(8) where CA denotes cross-attention and fd, f s are feed-forward networks with residual connections. Through this iterative exchange, geometric ambiguity can be resolved with semantic context, while semantic predictions can also be regularized by geometric structure. The resulting ray fea-tures Hd,L and Hs,L jointly encode information from both modalities and the floorplan prior, and are finally projected by lightweight MLP heads into depth and semantic proba-bility rays used in the subsequent modules. 
+
+## 3.3. Distribution-based Ray Confidence Estimator 
+
+Existing ray-based methods typically supervise predicted ray depths with floorplan ground-truth (GT) depths instead of image depths, and this supervision target is their only mechanism for handling geometric ambiguity. In effect, a single predictor is forced to solve two tasks at once: it must produce depth estimates that are faithful to the image evi-dence and simultaneously decide, for each ambiguous ray, which depth should be used for localization on the floor-plan. This is especially difficult in cluttered indoor scenes, and the model may end up doing neither task well. A larger model might alleviate this to some extent, but it would un-dermine the real-time requirements of indoor localization systems. We therefore adopt a different design that explicitly aims to mitigate the impact of geometric ambiguity on pose es-timation. The depth branch is dedicated to predicting an accurate depth distribution along each ray, while a separate lightweight confidence module learns to down-weight rays whose depth is unreliable for localization. In practice, am-biguity is often directly reflected in the predicted distribu-tion, for example, as bimodal or multimodal mass covering both near and far structures, and our distribution-based con-fidence estimator is designed to exploit precisely this distri-butional information. Concretely, let xi ∈ RD denote the depth logits of the i-th ray produced from the depth ray token ri, where D is the number of discrete depth bins {dk}Dk=1 ⊂ [dmin , d max ]. We apply a softmax to xi to obtain the depth distribution πi,and the predicted depth for ray i is given by the expectation of this distribution. 19416 Meanwhile, the ray feature token and depth distribu-tion are fed into the distribution-based confidence estimator. Both are projected to a lower-dimensional space via 
+
+fray = ϕray (ri), fdist = ϕdist (πi), (9) where fray , fdist ∈ Rdc . These features are concatenated to-gether with the entropy Hi of the distribution, which pro-vides an additional scalar measure of uncertainty and is par-ticularly indicative of broad or multimodal depth hypothe-ses, and then passed through a linear layer followed by a sigmoid to produce a scalar confidence ci ∈ [0 , 1] for each ray: 
+
+ci = σ fc([ fray ; fdist ; Hi]) . (10) During inference, given a candidate pose p, we render the floorplan depth dfp  
+
+> i
+
+(p) along each ray and define the depth discrepancy as 
+
+Dd(p) = 1
+
+W0
+
+> W0
+
+X
+
+> i=1
+
+ci ˆdi − dfp  
+
+> i
+
+(p) . (11) We further scale the depth discrepancy map into a depth probability volume, where poses with smaller depth dis-crepancies receive higher probabilities. Training still relies on floorplan GT depths as in prior work, but the supervision is split into two complementary roles. The expected depth ˆdi is supervised by an L1 loss against the floorplan GT depth. The confidence estimator is trained with 
+
+Lconf = 1
+
+W0
+
+> W0
+
+X
+
+> i=1
+
+ ˆdi − dgt  
+
+> i
+
+· ci + λ(1 − ci)2
+
+, (12) where λ is a small regularization weight. In this way, we obtain a simple mechanism to alleviate geometric ambigu-ity: the model learns to down-weight rays whose floorplan depth is inherently ambiguous, making the overall geomet-ric observation both more accurate and more robust. 
+
+## 3.4. Probabilistic Semantic Matching 
+
+Semantic cues are crucial for disambiguating competing pose hypotheses, and their reliability directly affects local-ization accuracy. In real scenes, however, semantics are of-ten ambiguous. For example, a glass door simultaneously exhibits both door and window attributes. State-of-the-art pipelines typically handle semantics by assigning a hard la-bel to each ray and penalizing mismatches via label equality checks during matching. This binary treatment has two lim-itations. First, it cannot represent semantic ambiguity, so hard labels inevitably over-penalize uncertain yet reason-able predictions. Second, hard labels are non-interpolable, so downsampling requires majority voting, which discards useful information. To address these issues, we move from equality-based label matching to distribution matching. Our semantic head outputs, for each of the W0 rays Ri, a Cs-dimensional prob-ability vector that encodes the model’s belief over seman-tic classes along that ray. SemRayLoc also attempted soft matching using cross-entropy (CE), but this led to a dra-matic performance drop. In our pose-scoring setting, we attribute this to two properties of CE. First, CE assigns an arbitrarily large cost when the target probability pk is small. A single poorly explained ray can easily dominate the pose score and override evidence from many well-explained rays. Second, the semantic scores produced by CE are quite sen-sitive to temperature scaling in the logits, which makes the matching process brittle and heavily dependent on the choice of temperature. We therefore adopt JSD to compare distributions rather than labels. For each candidate pose p, we render a pose-conditioned target distribution Pi along each ray and mea-sure semantic dissimilarity by 
+
+Ds(p) = 
+
+> W0
+
+X
+
+> i=1
+
+JSD  Ri ∥ Pi
+
+. (13) We then convert the semantic dissimilarity map into a se-mantic probability volume by inverse scaling with a scaling parameter α. Unlike CE, JSD is a symmetric, bounded dis-tributional discrepancy that compares the shape of Ri and 
+
+Pi. It assigns a finite, reasonable penalty to ambiguous yet compatible predictions rather than catastrophically down-ranking them, thereby preserving ambiguity and avoiding over-penalization. JSD also depends on the temperature of the logits, but we found JSD to be empirically more sta-ble than CE in our pose-scoring setting. Moreover, because 
+
+Ri lives on the probability simplex, we can linearly inter-polate probability vectors when downsampling rays, which preserves information (albeit smoothed) and keeps seman-tic rays both meaningful and precise. Finally, the resulting semantic probability volume is fused with the depth prob-ability volume by a weighted sum, and the candidate pose with the highest fused probability is selected as the final prediction. 
+
+# 4. Experiments 
+
+## 4.1. Experimental Setup 
+
+Datasets. We evaluate our method on two datasets: Structured3D (S3D) [40] and the Zillow Indoor Dataset (ZInD) [11]. S3D is a widely used synthetic, large-scale, photo-realistic indoor dataset, and we use both the full and empty versions to evaluate robustness under different lev-els of scene complexity. The S3D(full) split contains 3,296 fully furnished houses with corresponding RGB images, while the S3D(empty) split includes 3,496 houses without 19417 furniture such as tables and chairs. ZInD is a real-world in-door dataset consisting primarily of 360 ◦ panoramas with annotated room layouts, windows, doors, and openings, covering 1,575 scenes. For our experiments, we crop each panorama into perspective RGB images. 
+
+Baselines. We primarily benchmark our method against the state-of-the-art semantics-aware ray-based model Sem-RayLoc. Given the limited number of recent works that exploit semantic information for floorplan localization, we also include leading depth-only methods such as F 3Loc in our comparison. To ensure a fair comparison with these depth-only baselines, we additionally report results using only the depth-branch output of our model. For the S3D(empty) and ZInD datasets, some results for F 3Loc and SemRayLoc are not reported in their original publications, and the numbers reported in our tables are obtained by run-ning their publicly released code. 
+
+Structured3D(Full) Method 0.1m 0.5m 1m 1m 30° 
+
+LASER 0.7 6.4 10.4 8.7 F3Loc s 1.5 14.6 22.4 21.3 3DP s 5.6 27.4 55.5 24.0 RSKFLoc s 6.4 28.6 56.9 25.2 SemRayLoc 5.7 45.5 58.8 57.5 Ours d 11.4 56.4 61.4 60.8 Ours 12.0 65.2 71.9 71.4 
+
+ORACLE 61.0 93.8 94.9 94.6 
+
+Structured3D(Empty) Method 0.1m 0.5m 1m 1m 30° 
+
+F3Loc 6.6 37.2 43.6 42.8 SemRayLoc 9.1 57.8 67.7 67.2 Ours 13.2 69.4 75.5 75.1      
+
+> Table 1. Localization recall (%) on the S3D(full) and S3D(empty) datasets. We report the percentage of queries localized within 0.1 m, 0.5 m, 1 m, and 1 m with 30 ◦orientation error. Methods with a subscript ”s” denote the single-frame and single-view ver-sion. Ours duses only depth for localization, while SemRayLoc and Ours use both depth and semantics. ORACLE is an upper bound obtained with GT depth and semantic rays.
+
+## 4.2. Quantitative Evaluation 
+
+As shown in Table 1, our full model significantly out-performs existing floorplan localization methods on both S3D(full) and S3D(empty). On the complex S3D(full), our approach reaches 71.4% R@1 m, 30 ◦, a 13.9% relative im-provement over the state-of-the-art semantic method Sem-RayLoc. Our model also achieves a substantial improve-ment at 0.1 m, with 12.0% recall, more than double Sem-RayLoc’s 5.7%. Results on S3D(full) also show that Ours d,which uses only the depth output of our model and the depth 
+
+ZInD Method 0.1m 0.5m 1m 1m 30° 
+
+LASER 1.4 11.1 17.6 13.6 F3Loc s 0.7 7.9 15.1 11.5 SemRayLoc 3.3 26.6 38.0 31.9 Ours d 5.3 31.1 39.3 35.4 Ours 8.1 43.6 53.5 50.2 
+
+ORACLE 26.4 60.9 67.7 65.1 
+
+> Table 2. Results on the ZInD dataset
+
+probability volume for localization, already surpasses the recent depth-only baselines. This indicates that the unified fusion architecture benefits the depth branch, since seman-tic cues provide informative context and constraints during the interaction process, leading to more reliable geometric observations. The comparison between S3D(full) and S3D(empty) fur-ther highlights the robustness of our method in cluttered scenes. As reported in Table 1, both F 3Loc and Sem-RayLoc suffer from large performance drops when moving from S3D(empty) to S3D(full). F 3Loc falls from 42.8% to 21.3% R@1 m, 30 ◦, a decrease of 21.5 percentage points, and SemRayLoc drops from 67.2% to 57.5%. In contrast, our model maintains 71.4% on S3D(full) and shows only a 3.7% decrease relative to S3D(empty). To assess generalization to real indoor images, we fur-ther evaluate on the ZInD dataset. As shown in Table 2, depth-only baselines such as LASER and F 3Loc s achieve limited recall, especially under strict thresholds. When se-mantic information is used, our full model reaches 8.1% R@0.1 m and 50.2% R@1 m, 30 ◦, clearly outperforming SemRayLoc, which achieves 3.3% and 31.9%, as well as LASER. These results show that the proposed probabilis-tic ray formulation and semantic matching generalize well from synthetic to real-world environments. 
+
+Method MAE ↓ ACC (%) ↑
+
+SemRayLoc 0.423 89.1 Ours 0.287 94.5  
+
+> Table 3. Depth and semantic prediction performance on the S3D(full) test set. We report mean absolute error (MAE) in meters and semantic classification accuracy over 4 classes.
+
+Table 3 shows that our method outperforms SemRayLoc in both depth estimation and semantic prediction, and these improvements in prediction accuracy directly lead to better localization precision and robustness. Additionally, exam-ples in Fig. 3 demonstrate that our model provides more re-liable ray-level predictions. This advantage arises from the joint interaction between depth and semantic information, which enhances the model’s ability to handle environmen-19418 RGB Floorplan and GT ray SemRayLoc Ours Ray from SemRayLoc and Ray from Ours Figure 3. Here we present more samples with RGB, floorplan, and GT ray information, along with the results of SemRayLoc and our model. The fourth row shows rays predicted by SemRayLoc (left) and rays predicted by our model (right). White arrows indicate predicted poses, and green arrows represent GT poses. 
+
+tal ambiguity. 
+
+## 4.3. Ablation Study 
+
+In this ablation study, we evaluate the contribution of each component to the performance of our model using the S3D(full) dataset. We analyze the impact of three key com-ponents: floorplan awareness, the distribution-based ray confidence estimator, and JSD for probabilistic semantic matching. We also include the refinement process in Sem-RayLoc, which refines the pose using 40 rays after obtain-ing the candidate poses with 9 rays during localization. This analysis helps us understand how each module affects the overall performance. The results in Table 4 show that our unified fusion ar-chitecture (UFA) outperforms SemRayLoc’s independent two-network prediction system. When both models employ the refinement strategy, our approach achieves a 10.2% im-provement in recall on the 1 m, 30 ◦ metric. This clearly demonstrates the effectiveness and necessity of integrating depth and semantic information for mutual reinforcement. While the inclusion of floorplan input shows some im-provement, its effect is not particularly significant. Applied to SemRayLoc, it yields a 1.0% recall gain, and when ap-plied to UFA, it results in a 1.3% boost. These improve-ments are mainly due to the provision of latent semantic templates, but the small extent of the improvement can be attributed to the lack of diversity in room structures within the S3D dataset. For instance, the dataset contains mostly rectangular rooms, and many of the floorplans are similar in size. If the model were applied to more diverse envi-
+
+framework FPA confidence JSD refine 1m 30° 
+
+SemRayLoc ✗ ✗ ✗ ✗ 48.4 SemRayLoc ✗ ✗ ✓ ✗ 57.1 SemRayLoc ✗ ✗ ✗ ✓ 57.5 SemRayLoc ✓ ✗ ✗ ✓ 58.5 SemRayLoc ✗ ✓ ✗ ✓ 60.3 SemRayLoc ✗ ✗ ✓ ✓ 58.5 UFA ✗ ✗ ✗ ✓ 67.7 UFA ✓ ✗ ✗ ✓ 69.0 UFA ✗ ✓ ✗ ✓ 69.8 UFA ✗ ✗ ✓ ✓ 70.2 UFA ✓ ✓ ✓ ✓ 71.4   
+
+> Table 4. Results of the ablation study conducted on the S3D(full) dataset to evaluate the impact of each component. Specifically, FPA (floorplan awareness) indicates whether the floorplan input is utilized along with global features. ”Confidence” refers to the distribution-based ray confidence estimator. ”JSD” denotes the adoption of probabilistic semantic matching based on JSD. ”UFA” means our new unified fusion architecture. Finally, “refine” indi-cates whether the refinement strategy is employed.
+
+ronments, such as schools and rooms with curved walls, we expect the floorplan input to have a more significant impact. On the other hand, the ray confidence estimator mod-ule, primarily designed for alleviating geometric ambiguity, consistently improves performance when applied to both SemRayLoc and UFA models. To validate the effective-ness of our distribution-based estimator, we provide a de-tailed analysis of its behavior in Fig. 4. Fig. 4(a) shows that rays with higher entropy, often indicative of complex, mul-timodal distributions arising from occlusions, are correctly assigned lower predicted confidence. This validates our hypothesis that providing both the distribution and its en-tropy as inputs is essential. Fig. 4(b) shows that the learned confidence is well-calibrated: higher predicted confidence strongly correlates with smaller depth errors. At the same time, both plots exhibit a noticeable bend around entropy 
+
+H ≈ 1.1. Visualizing these cases in Fig. 4(c) reveals al-most perfectly balanced bimodal distributions, a typical in-stance of geometric ambiguity. Our estimator assigns these rays particularly low confidence, effectively imposing an extra penalty even though their entropy or depth error alone might not warrant such strong down-weighting. In contrast, Fig. 4(d) shows an asymmetric bimodal example, where one mode dominates and the ray receives relatively high confi-dence. This confirms that our estimator effectively identi-fies and down-weights unreliable predictions, which in turn helps achieve more accurate localization. Comparing different settings related to JSD highlights the specific advantages of probabilistic semantic matching. When applied to UFA with the refinement strategy, JSD 19419 (a) Entropy vs. confidence (b) Depth error vs. confidence      
+
+> (c) Ray’s confidence C= 0 .479 (d) Ray’s confidence C= 0 .637
+
+Figure 4. Analysis of our probabilistic depth and confidence. (a) Scatter plot of entropy versus predicted confidence for all rays on the test set. (b) Scatter-density plot of predicted confidence versus absolute depth error for the same rays, where pixel color encodes the number of rays falling into each cell. (c) Example ray with entropy around 1.1. (d) Example ray with entropy around 1.5. 
+
+brings a 2.5% recall improvement. This gain mainly comes from its ability to retain the uncertainty of ambiguous se-mantics and avoid excessively penalizing reasonable but im-perfect predictions. As shown in Fig. 5, hard label matching often produces overly sharp results. For example, when an ambiguous prediction occurs (ray 4 is classified as a win-dow with 40% confidence and a wall with 60% confidence), the hard-label scheme can entirely rule out the GT pose. However, the role of semantics here is not to perform abso-lute discrimination, but to compare the relative plausibility of candidate poses that are already supported by depth. In contrast, probabilistic semantic matching with JSD yields a softer and more robust behavior. Even in ambiguous cases, it leverages the full predicted probability distribution to pre-serve the possibility of the GT pose and thus improves lo-calization robustness. Moreover, when the refinement strategy is disabled, probabilistic semantic matching yields an even larger 8.7% 
+
+improvement in SemRayLoc. In this setting, localization relies on the 9 coarse rays obtained by compressing the 40 predicted rays, so the way semantics are downsampled be-comes crucial and can no longer be compensated for by the refinement stage. With hard labels, this compression degen-erates into a majority-voting scheme and discards much of the fine-grained semantic structure. In contrast, our JSD-based matching aggregates the predicted distributions when mapping 40 rays to 9, preserving uncertainty and relative preferences. This substantial accuracy gain directly high-lights the advantage of our probabilistic semantic matching                                                         
+
+> (a) Hard label: matching by voting (b) Soft label: matching by com-paring probabilities
+> (c) Semantic Floorplan (d) RGB image
+> Ray 123456789GT Wa Wa Wa Wi Wi Wi Wa Wa Wa Pred Wa Wa Wa Wa Wi Wi Wa Wa Wa Wa 0.96 0.98 0.92 0.60 0.01 0.01 0.87 0.99 0.99 Wi 0.02 0.01 0.07 0.40 0.99 0.99 0.13 0.01 0.01 D0.02 0.01 0.01 0.00 0.00 0.00 0.00 0.00 0.00
+> (e) Ray probability
+
+Figure 5. Comparison of two matching strategies. (a) and (b) show the results using different matching strategies on the same distribution. (c) and (d) display instance information, while (e) presents the output distribution from the semantic head, where Wi represents a window and Wa represents a wall. In this example, ray 4 misclassifies a window as a wall. 
+
+and more principled semantic downsampling. 
+
+# 5. Conclusion 
+
+In this paper, we present a probabilistic ray-based frame-work for floorplan localization that models depth and se-mantics as complementary sources of evidence on a shared set of rays. Rather than treating depth and semantics with separate networks and late fusion, our floorplan-aware unified architecture jointly models both cues and explic-itly accounts for uncertainty in depth and semantic consis-tency along each ray. Experiments on the S3D and ZInD datasets demonstrate that this probabilistic formulation im-proves both robustness and localization accuracy over prior floorplan-based approaches, particularly in scenes with strong perceptual ambiguities. As future work, we plan to move beyond branch-wise label supervision and fixed fu-sion weights toward pose-supervised end-to-end training, where the relative importance of geometric and semantic evidence is learned directly from pose supervision. 19420 References 
+
+[1] Relja Arandjelovic, Petr Gronat, Akihiko Torii, Tomas Pa-jdla, and Josef Sivic. NetVLAD: CNN architecture for weakly supervised place recognition. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recogni-tion , pages 5297–5307, 2016. 1, 2 [2] Vassileios Balntas, Shuda Li, and Victor Prisacariu. Reloc-Net: Continuous metric learning relocalisation using neural nets. In Proceedings of the European Conference on Com-puter Vision (ECCV) , pages 751–767, 2018. 2 [3] Daniel Barath and Jiri Matas. Graph-cut RANSAC: Local optimization on spatially coherent structures. IEEE Trans-actions on Pattern Analysis and Machine Intelligence , 44(9): 4961–4974, 2021. 2 [4] Daniel Barath, Jana Noskova, Maksym Ivashechkin, and Jiri Matas. Magsac++, a fast, reliable and accurate robust esti-mator. In Proceedings of the IEEE/CVF Conference on Com-puter Vision and Pattern Recognition , pages 1304–1312, 2020. 1, 2 [5] Federico Boniardi, Tim Caselitz, Rainer K¨ ummerle, and Wolfram Burgard. Robust lidar-based localization in archi-tectural floor plans. In 2017 IEEE/RSJ International Confer-ence on Intelligent Robots and Systems (IROS) , pages 3318– 3324. IEEE, 2017. 2 [6] Federico Boniardi, Tim Caselitz, Rainer K¨ ummerle, and Wolfram Burgard. A pose graph-based localization system for long-term navigation in CAD floor plans. Robotics and Autonomous Systems , 112:84–97, 2019. 2 [7] Eric Brachmann, Alexander Krull, Sebastian Nowozin, Jamie Shotton, Frank Michel, Stefan Gumhold, and Carsten Rother. DSAC-differentiable RANSAC for camera localiza-tion. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition , pages 6684–6692, 2017. 2 [8] Bolei Chen, Jiaxu Kang, Haonan Yang, Ping Zhong, and Jianxin Wang. Perspective from a higher dimension: Can 3D geometric priors help visual floorplan localization? In 
+
+Proceedings of the 33rd ACM International Conference on Multimedia , pages 7181–7190, 2025. 3 [9] Bolei Chen, Shengsheng Yan, Yongzheng Cui, Jiaxu Kang, Ping Zhong, and Jianxin Wang. Perspective from a broader context: Can room style knowledge help visual floorplan lo-calization? arXiv preprint arXiv:2508.01216 , 2025. 3 [10] Changan Chen, Rui Wang, Christoph Vogel, and Marc Polle-feys. F3Loc: Fusion and filtering for floorplan localization. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 18029–18038, 2024. 1, 2, 4 [11] Steve Cruz, Will Hutchcroft, Yuguang Li, Naji Khosravan, Ivaylo Boyadzhiev, and Sing Bing Kang. Zillow indoor dataset: Annotated floor plans with 360° panoramas and 3D room layouts. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 2133– 2143, 2021. 5 [12] Yuval Grader and Hadar Averbuch-Elor. Supercharging floorplan localization with semantic rays. In Proceedings of the IEEE/CVF International Conference on Computer Vi-sion , pages 27116–27125, 2025. 2, 3 [13] Henry Howard-Jenkins and Victor Adrian Prisacariu. Lalaloc++: Global floor plan comprehension for layout lo-calisation in unvisited environments. In European Confer-ence on Computer Vision , pages 693–709. Springer, 2022. 1, 2[14] Henry Howard-Jenkins, Jose-Raul Ruiz-Sarmiento, and Vic-tor Adrian Prisacariu. Lalaloc: Latent layout localisation in dynamic, unvisited environments. In Proceedings of the IEEE/CVF International Conference on Computer Vision ,pages 10107–10116, 2021. 2 [15] Peter Karkus, David Hsu, and Wee Sun Lee. Particle filter networks with application to visual localization. In Confer-ence on Robot Learning , pages 169–178. PMLR, 2018. 1, 2[16] Nikhil Keetha, Avneesh Mishra, Jay Karhade, Kr-ishna Murthy Jatavallabhula, Sebastian Scherer, Madhava Krishna, and Sourav Garg. Anyloc: Towards universal visual place recognition. IEEE Robotics and Automation Letters , 9 (2):1286–1293, 2023. 1, 2 [17] Alex Kendall and Roberto Cipolla. Geometric loss functions for camera pose regression with deep learning. In Proceed-ings of the IEEE Conference on Computer Vision and Pattern Recognition , pages 5974–5983, 2017. 2 [18] Alex Kendall, Matthew Grimes, and Roberto Cipolla. PoseNet: A convolutional network for real-time 6-DoF cam-era relocalization. In Proceedings of the IEEE International Conference on Computer Vision , pages 2938–2946, 2015. 2 [19] Zhikai Li, Marcelo H Ang, and Daniela Rus. Online local-ization with imprecise floor space maps using stochastic gra-dient descent. In 2020 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) , pages 8571–8578. IEEE, 2020. 2 [20] Liu Liu, Hongdong Li, and Yuchao Dai. Efficient global 2D-3D matching for camera localization in a large-scale 3D map. In Proceedings of the IEEE International Conference on Computer Vision , pages 2372–2381, 2017. 1, 2 [21] Zhixiang Min, Naji Khosravan, Zachary Bessinger, Manju-nath Narayana, Sing Bing Kang, Enrique Dunn, and Ivaylo Boyadzhiev. Laser: Latent space rendering for 2D visual localization. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 11122– 11131, 2022. 3 [22] Maxime Oquab, Timoth´ ee Darcet, Th´ eo Moutakanni, Huy Vo, Marc Szafraniec, Vasil Khalidov, Pierre Fernandez, Daniel Haziza, Francisco Massa, Alaaeldin El-Nouby, et al. DINOv2: Learning robust visual features without supervi-sion. arXiv preprint arXiv:2304.07193 , 2023. 4 [23] Vojtech Panek, Zuzana Kukelova, and Torsten Sattler. MeshLoc: Mesh-based visual localization. In European Conference on Computer Vision , pages 589–609. Springer, 2022. 1, 2 [24] Paul-Edouard Sarlin, Cesar Cadena, Roland Siegwart, and Marcin Dymczyk. From Coarse to Fine: Robust hierarchical localization at large scale. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition ,pages 12716–12725, 2019. [25] Torsten Sattler, Bastian Leibe, and Leif Kobbelt. Fast image-based localization using direct 2D-to-3D matching. In 2011 19421 International Conference on Computer Vision , pages 667– 674. IEEE, 2011. [26] Torsten Sattler, Bastian Leibe, and Leif Kobbelt. Improving image-based localization by active correspondence search. In European Conference on Computer Vision , pages 752– 765. Springer, 2012. [27] Torsten Sattler, Michal Havlena, Konrad Schindler, and Marc Pollefeys. Large-scale location recognition and the geomet-ric burstiness problem. In Proceedings of the IEEE Con-ference on Computer Vision and Pattern Recognition , pages 1582–1590, 2016. 1 [28] Torsten Sattler, Bastian Leibe, and Leif Kobbelt. Efficient & effective prioritized matching for large-scale image-based localization. IEEE Transactions on Pattern Analysis and Ma-chine Intelligence , 39(9):1744–1756, 2016. [29] Johannes L Schonberger and Jan-Michael Frahm. Structure-from-motion revisited. In Proceedings of the IEEE Con-ference on Computer Vision and Pattern Recognition , pages 4104–4113, 2016. 1, 2 [30] Jamie Shotton, Ben Glocker, Christopher Zach, Shahram Izadi, Antonio Criminisi, and Andrew Fitzgibbon. Scene coordinate regression forests for camera relocalization in RGB-D images. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition , pages 2930– 2937, 2013. 2 [31] Julien Valentin, Matthias Nießner, Jamie Shotton, Andrew Fitzgibbon, Shahram Izadi, and Philip HS Torr. Exploiting uncertainty in regression forests for accurate camera relocal-ization. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition , pages 4400–4408, 2015. 2 [32] Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszko-reit, Llion Jones, Aidan N Gomez, Łukasz Kaiser, and Illia Polosukhin. Attention is all you need. Advances in Neural Information Processing Systems , 30, 2017. 4 [33] Florian Walch, Caner Hazirbas, Laura Leal-Taixe, Torsten Sattler, Sebastian Hilsenbeck, and Daniel Cremers. Image-based localization using LSTMs for structured feature corre-lation. In Proceedings of the IEEE International Conference on Computer Vision , pages 627–637, 2017. 2 [34] Shenlong Wang, Sanja Fidler, and Raquel Urtasun. Lost shopping! monocular localization in large indoor spaces. In 
+
+Proceedings of the IEEE International Conference on Com-puter Vision , pages 2695–2703, 2015. 3 [35] Xipeng Wang, Ryan J Marcotte, and Edwin Olson. Glfp: Global localization from a floor plan. In 2019 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) , pages 1627–1632. IEEE, 2019. 2 [36] Tong Wei, Philipp Lindenberger, Jiri Matas, and Daniel Barath. Breaking the frame: Image retrieval by visual over-lap prediction. arXiv e-prints , pages arXiv–2406, 2024. 2 [37] Jian Wu, Liwei Ma, and Xiaolin Hu. Delving deeper into convolutional neural networks for camera relocalization. In 
+
+2017 IEEE International Conference on Robotics and Au-tomation (ICRA) , pages 5644–5651. IEEE, 2017. 2 [38] Matthias W¨ uest, Francis Engelmann, Ondrej Miksik, Marc Pollefeys, and Daniel Barath. UnLoc: Leveraging depth uncertainties for floorplan localization. arXiv preprint arXiv:2509.11301 , 2025. 1, 3 [39] Huan Yin, Yue Wang, Xiaqing Ding, Li Tang, Shoudong Huang, and Rong Xiong. 3D LiDAR-Based global local-ization using siamese neural network. IEEE Transactions on Intelligent Transportation Systems , 21(4):1380–1392, 2019. 2[40] Jia Zheng, Junfei Zhang, Jing Li, Rui Tang, Shenghua Gao, and Zihan Zhou. Structured3D: A large photo-realistic dataset for structured 3D modeling. In European Conference on Computer Vision , pages 519–535. Springer, 2020. 5 19422

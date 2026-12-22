@@ -1,0 +1,78 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-hollidt-ultra-diffusion-poser-diffusion-based-human-motion-tracking-from-sparse-inertial-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 1,
+      "index": 1,
+      "width": 1010,
+      "height": 1233
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-hollidt-ultra-diffusion-poser-diffusion-based-human-motion-tracking-from-sparse-inertial-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 1,
+      "index": 2,
+      "width": 545,
+      "height": 1290
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-hollidt-ultra-diffusion-poser-diffusion-based-human-motion-tracking-from-sparse-inertial-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 1,
+      "index": 3,
+      "width": 535,
+      "height": 598
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-hollidt-ultra-diffusion-poser-diffusion-based-human-motion-tracking-from-sparse-inertial-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 1,
+      "index": 4,
+      "width": 615,
+      "height": 1166
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-hollidt-ultra-diffusion-poser-diffusion-based-human-motion-tracking-from-sparse-inertial-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 1,
+      "index": 5,
+      "width": 1280,
+      "height": 960
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-hollidt-ultra-diffusion-poser-diffusion-based-human-motion-tracking-from-sparse-inertial-cvpr-2026-paper/fig-006.webp",
+      "caption": "",
+      "page": 4,
+      "index": 6,
+      "width": 542,
+      "height": 821
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-hollidt-ultra-diffusion-poser-diffusion-based-human-motion-tracking-from-sparse-inertial-cvpr-2026-paper/fig-007.webp",
+      "caption": "",
+      "page": 4,
+      "index": 7,
+      "width": 338,
+      "height": 477
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-hollidt-ultra-diffusion-poser-diffusion-based-human-motion-tracking-from-sparse-inertial-cvpr-2026-paper/fig-008.webp",
+      "caption": "",
+      "page": 4,
+      "index": 8,
+      "width": 446,
+      "height": 653
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-hollidt-ultra-diffusion-poser-diffusion-based-human-motion-tracking-from-sparse-inertial-cvpr-2026-paper/fig-009.webp",
+      "caption": "",
+      "page": 8,
+      "index": 9,
+      "width": 1400,
+      "height": 2066
+    }
+  ]
+}

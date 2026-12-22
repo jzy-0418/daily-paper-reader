@@ -1,0 +1,413 @@
+Title: VGA: Empowering Aerial-Ground Localization by Visual Geometry Alignment
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Lin_VGA_Empowering_Aerial-Ground_Localization_by_Visual_Geometry_Alignment_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:46:49 GMT
+
+Number of Pages: 12
+
+Markdown Content:
+# VGA: Empowering Aerial-Ground Localization by Visual Geometry Alignment 
+
+# Tao Jun Lin 1,* Yujiao Shi 2 Hongdong Li 1, 3 1 The Australian National University 2ShanghaiTech University 3Amazon 
+
+{taojun.lin, hongdong.li }@anu.edu.au shiyj2@shanghaitech.edu.cn Initial Camera Localization  Optimized Camera Localization 
+
+> Aerial and Ground View Input
+> Visual Geometry Alignment
+
+Figure 1. We present VGA , a two-stage framework for aerial–ground camera localization. In the first stage, a feed-forward network predicts per-view camera calibration parameters, gravity directions, and canonical bird’s-eye-view geometric representations. In the second stage these geometry-aware priors are used to guide an inference-time optimization that refines camera poses, yielding accurate and globally consistent 6-DoF localization across aerial and ground views. 
+
+# Abstract 
+
+Aerial-ground visual localization is a challenging task due to the significant differences in scene scale and view point captured between two views. In this work, we explore the practical benefit of jointly learning camera calibration and bird’s-eye-view (BEV) projection for estimating full 6 Degrees-of-freedom relative camera pose between uncali-brated aerial and ground views. We present Visual Ge-ometry Alignment ( VGA ), a unified framework that jointly learns a global gravity-alignment prior inferred from dense monocular perspective fields, and a planar alignment prior complementing the unobserved azimuth angle through Pro-crustes alignment in a shared BEV plane. At inference, we jointly refine the relative camera pose by integrating the predicted per-camera gravity alignment and relative planar azimuth angle, yielding improved orientation and translation alignment from visual input with extreme wide base-lines and limited overlap. We evaluate our method on challenging MatrixCity, ACC-NVS1 and ULTRRA ground-aerial pairs, demonstrating that optimizing with learned ge-ometric priors can further improve the camera pose estima-tion across diverse altitudes and environment. 
+
+# 1. Introduction 
+
+Visually localizing the position and orientation (6 Degree-of-Freedom relative pose) of a ground-level image with re-spect to an aerial UAV image remains a fundamental yet highly challenging problem in ground–air collaboration, au-tonomous navigation, and cross-view scene understanding. The difficulty stems from large scale and resolution dis-crepancies—fine structures visible on the ground often dis-appear or blur in oblique UAV views. Strong viewpoint differences further complicate matching, as ground images capture near-horizontal perspectives while aerial images observe the scene from elevated oblique angles, leading to different visible surfaces and occlusion patterns. Ap-pearance variations from differing sensors, illumination, weather, and urban clutter add another layer of complex-ity. As a result, classical correspondence-based pipelines such as SfM, COLMAP, SuperPoint, SuperGlue, and Om-niGlue [10, 17, 47, 50] often fail to obtain reliable matches or stable pose estimates. Recent 3D foundation models, including DUSt3R, MASt3R, VGGT, and π3 [26, 72, 76, 78], have demon-strated strong capabilities in predicting relative camera poses by learning multi-view 3D lifting and correspondence matching. However, their accuracy drastically deteriorates This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 5409 for aerial–ground image pairs, as they struggle to corre-late views with significant changes in observed scene scale and appearance, especially under extreme relative orienta-tions. In contrast, fine-grained cross-view localization ap-proaches [15, 25, 49, 52, 56, 57, 59, 81–84, 93] have shown effectiveness in estimating azimuth angle and x-y planar translation of a ground camera relative to a Bird’s-Eye-View (BEV) representation. While these methods perform well on well-calibrated satellite imagery, they assume constant ground camera heights and cannot adequately handle the variable altitudes and oblique angles typical of UAV im-agery, where scale ambiguity resurfaces. To address these limitations, we propose VGA , a unified framework for estimating the 6-DoF relative pose between uncalibrated aerial and ground images captured at varying altitudes. Our approach leverages two complementary geo-metric priors to regularize the problem: 1) A global gravity-alignment prior, inferred from dense monocular perspective field, constrains roll and pitch while reducing the search space of the pose estimation; 2) a planar alignment prior is learned from a canonical bird’s-eye-view (BEV) projection, mapping both views into a shared gravity-aligned 2D met-ric space that enables robust estimation of a 4-DoF planar transformation via Procrustes alignment. Together, these orientational constraints provide strong geometric regular-ization, allowing us to further optimize the relative camera pose at inference-time despite the extreme viewpoint differ-ences. Existing benchmarks [13, 97] remain limited in scale, environmental diversity, and annotation quality, even the recently proposed AerialMegaDepth [69] dataset only par-tially alleviates these challenges. Therefore, we introduce an inference-time optimization stage to address pose esti-mation under wide baselines and limited training diversity. By leveraging learned geometric priors as global rotational constraints, the method achieves more stable and accurate two-view alignment. In particular, the gravity prior inferred from the perspective field provides a physically grounded regularization, complemented by a planar azimuth prior de-rived from BEV matching. Our refinement helps mitigate the resulting generalization gap, as models trained purely through geometric regression or feature matching often fail to generalize across unseen viewpoints and altitude varia-tions, underscoring the importance of incorporating physi-cally meaningful priors during inference. Our main contributions are summarized as follows: 1. We present VGA , a geometry-aware framework that tackles full 6-DoF pose between uncalibrated urban aerial-ground images, VGA jointly predicts per-view camera calibration, dense perspective fields, and canon-ical BEV representations to bridge large viewpoint and scale differences. 2. We introduce two physically grounded priors: gravity alignment and planar azimuth alignment, learned di-rectly from visual input to regularizing the challenging aerial–ground localization problem. 3. We perform inference-time pose refinement by integrat-ing the predicted gravity vectors and BEV-derived az-imuth constraint, producing more accurate 6-DoF align-ment under extreme wide-baseline conditions. 4. Extensive experiments on challenging aerial–ground benchmarks demonstrate that our framework improves relative pose accuracy and generalization across diverse altitudes, providing ∼ 11% performance gain over the next best method in AUC@30 ◦.
+
+# 2. Related Work 
+
+2.1. Geometric Relative Pose Estimation 
+
+Estimating camera poses from uncalibrated sparse or wide-baseline views is a longstanding challenge. Geometry-based camera pose estimation framework typically follows a standard pipeline involving several key stages: pairwise key point detection [36, 45] and matching [62, 77], followed by minimal 6-DoF camera pose solver within RANSAC loops [23]. The accuracy of pose estimation is highly dependent on accurate correspondences, and these corre-spondences can either be obtained through classical 2D-based matching or matching with lifted 3D scene repre-sentation [3, 26, 73, 76]. Although the pipeline guarantees exact epipolar geometry for noiseless matches and admits closed-form uncertainty analysis, it often deteriorate when there is a lack of sufficient overlap and reliable correspon-dences [9]. This leads to inaccurate camera pose estimation between views with extreme wide-baseline, especially un-der the settings of matching aerial-ground image pairs. 
+
+2.2. Learning-based Relative Pose Estimation 
+
+Recent advances aim to replace major components of the classical geometric pipeline [71] with learned alternatives. Learned local descriptors [11, 87] and deep matchers [34, 48] improve correspondence robustness by encoding scene-level priors, while detector-free methods [14, 62, 63, 65] perform dense global matching that handles low-texture or repetitive patterns. Recent 3D foundation models, such as DUSt3R and MASt3R [26, 76], jointly predict aligned pointmaps and feature correspondences without requiring known intrinsics, enabling pose estimation from dense 3D matches and reducing reliance on RANSAC. An alternative line of work tackles the task through end-to-end relative pose regression (RPR) [1, 2, 4, 5, 20, 21, 24, 39, 43, 66, 94] or by modeling pose distribu-tions [8, 32, 70, 89, 90], allowing real-time inference across diverse environments with photometric and modality gaps. Inspired by DUSt3R, several approaches replace geometric optimization with neural pose regressors [12, 91] or extend 5410 +                    
+
+> Input G
+> VIT
+> Encoder
+> Shared
+> Weights
+> Cross-
+> Attention
+> +
+> Input A
+> VIT
+> Encoder
+> Transformer
+> Decoder
+> Transformer
+> Decoder
+> Neural BEV
+> Projector
+> 𝑸𝑸𝑩𝑩𝑩𝑩𝑩𝑩
+> Neural BEV
+> Projector
+> 𝑸𝑸𝑩𝑩𝑩𝑩𝑩𝑩
+> Cross-
+> Attention
+> BEV Pts Head
+> Pts Head
+> Desc Head
+> BEV Desc Head
+> Pers Field Head
+> Calib Head
+> Prediction
+> Heads
+> 𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷 𝑋𝑋 𝑷𝑷 ,𝑷𝑷 ,𝑋𝑋 𝒈𝒈 ,𝑷𝑷
+> 𝑫𝑫𝑫𝑫 𝑷𝑷 𝑫𝑫𝑫𝑫 𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷 𝑫𝑫 𝑷𝑷 𝐷𝐷 𝑷𝑷 ,𝐷𝐷 𝒈𝒈
+> 𝑩𝑩𝑩𝑩𝑩𝑩 𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷 𝑋𝑋 𝒃𝒃 𝑫𝑫 𝒃𝒃
+> 𝑷𝑷 ,𝑷𝑷 ,𝑋𝑋 𝒃𝒃 𝑫𝑫 𝒃𝒃 𝒈𝒈 ,𝑷𝑷
+> 𝑩𝑩𝑩𝑩𝑩𝑩 𝑫𝑫𝑫𝑫 𝑷𝑷 𝑫𝑫𝑫𝑫 𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷 𝑫𝑫 𝑷𝑷 𝐷𝐷 𝒃𝒃 𝑫𝑫 𝒃𝒃
+> 𝑷𝑷 ,𝐷𝐷 𝒃𝒃 𝑫𝑫 𝒃𝒃 𝒈𝒈
+> 𝑷𝑷 𝑫𝑫𝑫𝑫 𝑷𝑷𝑷𝑷 𝑫𝑫𝑫𝑫 𝑷𝑷𝑷𝑷 𝒃𝒃𝑫𝑫 𝑭𝑭 𝑷𝑷𝑫𝑫 𝑭𝑭𝑭𝑭 𝑷𝑷 𝐮𝐮 𝑷𝑷 ,𝜑𝜑 𝑷𝑷 ,𝐮𝐮 𝒈𝒈 ,𝜑𝜑 𝒈𝒈
+> 𝑪𝑪 𝑷𝑷𝑭𝑭𝑷𝑷𝒃𝒃𝑫𝑫𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷𝑷 𝑷𝑷𝑷𝑷 𝑫𝑫 𝑷𝑷𝑷𝑷𝑷𝑷 𝜉𝜉 𝑷𝑷 ,𝜉𝜉 𝒈𝒈
+> MASt3R Backbone
+> Calibration Branch
+> BEV Branch
+
+Figure 2. VGA adopts the Siamese vision transformer backbone of MASt3R [26], augmented with a calibration branch for dense per-spective field and calibration parameter prediction, and a BEV prediction branch for canonical BEV geometry prediction. Feed-forward predictions serve as inputs to the Inference-time Geometry Optimization stage for relative camera pose refinement. 
+
+to multi-frame dynamic settings [74, 86, 88]. VGGT [72] and π3 [78] further propose an Alternating-Attention based transformer backbone, jointly predict camera parameters, pointmaps, and depth across multiple views . Despite these advances, most models still struggle with extreme aerial–ground viewpoint differences, where scale, rotation, and appearance gaps challenge correspondence learning and regression alike. 
+
+2.3. Ground-to-Aerial Camera Geo-Localization 
+
+Unlike conventional relative pose estimation between im-ages with reasonable overlap, cross-view localization de-termines the pose of a ground-level query with respect to an overhead map, typically a 2D satellite image [6, 54, 96] or a planimetric map [49]. Introduced originally for geo-localization, the task was first formulated as cross-view image retrieval tackled with metric-learning techniques [7, 33, 38, 55, 68, 79, 80, 92]. Recent deep cross-view lo-calization methods also employ Siamese network archi-tecture. One branch encodes the aerial reference image, while the other branch either compresses the ground view into a global descriptor via feature aggregation [82, 95] or synthesizes a BEV feature map through geometric projec-tion [25, 53, 58, 60, 75]. The resulting ground represen-tation is learned by correlating with the aerial features to produce localization likelihood that recover the 3-DoF rela-tive pose [56, 81]. Departing from existing satellite–ground setting, we tackle visual localization using multi-altitude, oblique drone imagery with various range of scene scale. 
+
+# 3. Method 
+
+Our approach, VGA (Visual Geometry Alignment), builds upon MASt3R [3] and enhances it by incorporating strong geometric priors and a joint optimization stage. The key principle underlying our design is the explicit injection of view-specific geometric structure into the network, enabling effective multi-view reasoning despite significant cross-view appearance and scale differences. We introduce two principal geometric priors. First, gravity-guided calibration exploits gravity-aligned cues ob-servable in images, such as straight lines and vanishing points, to reliably estimate camera pitch, roll, and intrin-sics. By factorizing the 6-DoF rotation into gravity-aligned components plus a residual azimuth angle α, this prior sub-stantially reduces ambiguity in cross-view matching. Sec-ond, once both views are aligned with gravity, they are pro-jected into a canonical BEV coordinate frame. In this frame, only in-plane rotation α and planar translation remain un-known, yielding a far more stable matching setting than di-rect perspective-space correspondence. We therefore learn BEV feature maps and BEV-aligned point maps for both views to enable robust planar alignment, even when origi-nal views lack pixel-level overlap. Building on these principles, VGA consists of two ma-jor components. First, a dense geometry regression network predicts multi-view 3D geometry, camera intrinsics, gravity directions, and BEV representations. Second, a post opti-mization module jointly refines the relative pose by enforc-ing geometric consistency across all predicted components. We provide technical details in the following section. 
+
+3.1. Vision Transformer Backbone 
+
+Given an aerial–ground pair (Ia, I g ) ∈ RH×W ×3, our goal is to estimate the full 6-DoF relative pose P = [ R | t] be-tween the two cameras along with per-view camera intrin-sics and dense 3D scene geometry. The MASt3R backbone first extracts geometry-aware feature tokens: 
+
+T a, T g = Backbone (Ia, I g ), (1) 5411 and then predicts two dense 3D point clouds X =(Xa,a , X g,a ), two confidence maps C = ( Ca,a , C g,a ), and feature descriptors D = (Da, D g ) from the feature to-kens. Here, a point map Xv,a , v ∈ { a, g } defines a dense 2D-to-3D correspondence from each pixel p in image Iv
+
+to its corresponding 3D point Xv,a p expressed in the aerial camera coordinate system. By regressing point maps Xa,a 
+
+and Xg,a in the common aerial coordinate system, Mast3R jointly solves camera calibration and 3D reconstruction. Given the difficulty of wide-baseline matching with ex-treme viewpoint variations, we augment the network with additional geometric constraints during training. These include gravity directions, camera intrinsics, perspective fileds, BEV point maps, BEV confidence maps, and BEV feature descriptors, which together improve the network’s geometric reasoning capability. 
+
+3.2. Gravity-guided Calibration 
+
+Inspired by recent deep reconstruction methods that jointly regress camera intrinsics and extrinsics [72, 91], we extend the backbone with calibration tokens, which are refined by interacting with image features via a Transformer Decoder, resulting a calibration embedding (ca, cg ) ∈ R1×C . Alightweight MLP head is then employed to predict per-view calibration parameters: 
+
+ξv = Head calib (cv ),ξv := ( vfov , c x, c y , θ, ϕ )v , v ∈ { a, g }. (2) Here, (cx, c y ) denote normalized principal-point offsets, vfov is the vertical field-of-view, and (θ, ϕ ) denote the pitch and roll relative to gravity. The horizontal field-of-view is determined by the image aspect ratio once vertical field-of-view is known. We further decode a dense perspective field (u, φ )v ∈
+
+RH×W ×3 for each view v from the geometry-aware feature tokens via a DPT head: 
+
+ua, φ a, ug , φ g = DP T P ers (T a, T g ). (3) The Perspective Field encodes the local 3D orientation and elevation angle of the scene geometry at each pixel. Specifically, for a pixel p in one view, the up-vector up is computed as the normalized projection of the 3D point’s upward direction onto the image plane: 
+
+up = Π Xp − c⃗ g − Π( Xp)
+
+Π Xp − c⃗ g − Π( Xp) 2
+
+, (4) and the latitude φ is the angle between the incident viewing ray rip and the horizontal plane: 
+
+φp = arcsin 
+
+ rp ·⃗ g
+
+∥rp∥2
+
+
+
+. (5) Here, ⃗ g is the unit gravity vector, c = ( cx, c y ) is the princi-pal point, and Π : R3 → R2 denotes the projection function. This representation aligns closely with both geometric and semantic visual priors common in urban scenes [18, 67]. The up-vectors are estimated from visual cues such as canonical vertical structures such as building edges and trees, while the latitude values are estimated from visual cues such as horizontal surfaces like roads and rooftops. Although the perspective field can be computed from the estimated gravity direction and 3D points, VGA ex-plicitly regresses them as an additional output. This al-lows us to further optimize the global calibration parameters with Levenberg-Marquardt (LM) algorithm [27, 37], where 
+
+(θ, ϕ ) estimated by Eq. 15 is used as our global gravity prior for the final camera pose optimization. 
+
+3.3. BEV Geometry Prediction 
+
+The BEV representation provides a unified, gravity-aligned top-down projection of the scene that bridges the large viewpoint gap between aerial and ground perspectives. In aerial–ground localization, this representation simplifies the correspondence problem by transforming a complex 6-DoF matching task into a 4-DoF (azimuth angle and xy trans-lation) planar alignment on a metric 2D grid. By enforc-ing feature and geometry consistency in the canonical BEV space, our model learns viewpoint-invariant yet metrically consistent descriptors that preserve real-world scale cues from the calibration parameters. Existing BEV projection methods typically assume known intrinsics and upright images [31, 49], limiting their applicability to aerial–ground settings with unknown cali-bration and arbitrary orientations. Hence, we propose to a Neural BEV Projector module f (·) that leverages the im-plicit intrinsics and gravity embeddings, i.e ., the calibration embeddings (ca, cg ), and learns to project the geometry-aware feature tokens (T a, T g ) into a shared BEV latent space, then decode the learnable queries (Qa, Q g ) into BEV representations. For each view v ∈ { a, g }, the projector predicts both the canonical BEV point-map and its associated local descrip-tors: 
+
+Xv
+
+> bev
+
+, C v
+
+> bev
+
+, D v 
+
+> bev
+
+= f (Qv , T v , cv ), (6) where Qv ∈ RN ×C denote learnable BEV queries, Xv 
+
+> bev
+
+∈
+
+RH′×W ′×3 is the BEV point map, Cv 
+
+> bev
+
+∈ RH′×W ′×3 de-notes confidence, and D′ 
+
+> v
+
+contains dense local descriptors aligned to each BEV cell. More details on the implemen-tation of BEV projector are included in the supplementary material. 
+
+3.4. Training Objective 
+
+Given an aerial–ground image pair, our network jointly learns pixel-aligned 3D geometry, camera calibration, and canonical BEV representation. To accelerate learning 5412 𝐮𝐮 𝒂𝒂 , 𝜑𝜑 𝒂𝒂 , 𝐮𝐮 𝒈𝒈 , 𝜑𝜑 𝒈𝒈        
+
+> 𝑮𝑮𝑮𝑮 𝒂𝒂 𝑮𝑮𝑮𝑮𝑮𝑮𝑮𝑮 𝒈𝒈 𝒂𝒂 ,𝒈𝒈 𝒈𝒈
+> 𝑩𝑩𝑩𝑩𝑩𝑩 𝑨𝑨𝑨𝑨 𝑮𝑮𝒈𝒈 𝑨𝑨𝑨𝑨𝑨𝑨𝑨𝑨 𝑮𝑮
+> 𝑰𝑰 𝑨𝑨𝑮𝑮𝑮𝑮𝑮𝑮𝒂𝒂𝑨𝑨 𝑷𝑷𝑷𝑷𝑷𝑷 𝑨𝑨 P𝒂𝒂𝒈𝒈
+> 𝑨𝑨𝑨𝑨 𝑮𝑮 𝑨𝑨𝑨𝑨 𝑮𝑮 𝑨𝑨 𝜶𝜶
+> 𝑶𝑶𝑶𝑶 𝑮𝑮𝑨𝑨𝑮𝑮𝑨𝑨𝑮𝑮𝑨𝑨 𝑶𝑶 𝑷𝑷𝑷𝑷𝑷𝑷 𝑨𝑨 P𝒂𝒂𝒈𝒈∗
+> Joint Optimization
+
+Figure 3. An overview of our inference-time Pose-Geometry Op-timization .
+
+speed, we first fine-tune MASt3R [3] on ground-and-aerial image pairs to predict dense 3D point maps ( ˆXA, ˆXG)
+
+and local descriptors ( ˆFA, ˆFG) following the original train-ing protocols. Then, the proposed calibration and BEV branches are trained jointly with a fixed MASt3R backbone under the following supervision losses. 
+
+Loss for Gravity-Guided Calibration. Following Jin et al . [18], we supervise both the predicted perspective fields and global calibration parameters. The Perspective Field Loss measures the angular discrepancy between predicted and ground-truth viewing directions: 
+
+LP ers = X
+
+> p∈H×W
+
+arccos ( ugt  
+
+> p
+
+· up) + ∥φgt  
+
+> p
+
+− φp∥1, (7) 
+
+and the loss for calibration parameters is: 
+
+Lξ = X ∥ξgt − ξ∥1, (8) 
+
+Loss for BEV Geometry. We supervise the predicted BEV point maps using a confidence-aware metric regression loss following MASt3R: 
+
+Lbev conf = X
+
+> v∈{ a,g }
+
+X 
+
+> p′∈H′×W′
+
+Cvp ℓregr (v, p ′) − α log Cvp , (9) 
+
+where ℓregr (v, p ′) = Xv 
+
+> bev ,p
+
+− Xv, gt bev ,p /ˆz, ˆz denotes nor-malizing factor for metric input, p′ indicates the index of the BEV points. The ground-truth BEV map Xgt bev is obtained by merging the GT 3D point maps of both views in the aerial camera coordinate frame and projecting the union cloud into the canonical BEV space. This fusion encourages the network to integrate complementary spatial cues from aerial and ground perspectives, alleviating occlusion ambiguity and improving geometric consistency under wide baselines. For the aerial view, BEV points are sampled within the cam-era’s ground coverage [xmin , x max ] × [ymin , y max ] as: 
+
+ui =
+
+ xi − xmin 
+
+xmax − xmin 
+
+
+
+, v i =
+
+ yi − ymin 
+
+ymax − ymin 
+
+
+
+, (10) where (ui, v i) are pixel coordinates of the projected point 
+
+(xi, y i, z i). For the ground view, we follow [49] by adopt-ing a fixed projection range to ensure consistent spatial reso-lution despite limited visible depth. Each BEV cell’s height is assigned as the maximum z value among its projected points. 
+
+Loss for BEV Matching. Local BEV descriptors are trained using an InfoNCE [41] matching loss over ground-truth correspondences ˆM :
+
+Lbev match = − X 
+
+> (i,j )∈ˆM
+
+log sτ (i, j )
+
+P 
+
+> k∈P1
+
+sτ (k, j ) + log sτ (i, j )
+
+P 
+
+> k∈P2
+
+sτ (i, k ) .
+
+(11) 
+
+Here, M = {(i, j ) | ˆX′ai = ˆX′gj } is the set of valid BEV correspondences, P1 and P2 are candidate match sets for each view, and sτ (i, j ) = exp −τ cos( D′ai ,D ′gj ), cos( ·) de-notes consine similarity operator, with τ as a temperature hyper-parameter. 
+
+Overall Loss. The final training objective combines all su-pervision terms with adjustable coefficients: 
+
+L = λP ers LP ers + λξ Lξ + λconf Lbev conf + λmatch Lbev match . (12) 
+
+3.5. Post-Geometry Optimization 
+
+During inference, the relative pose P ag = [ Rag | tag ] be-tween the aerial and ground cameras is refined by minimiz-ing a joint energy that integrates reprojection in perspective-space, gravity, and planar alignment constraints, as shown in Fig. 3: 
+
+Rag ∗, t ag ∗ = arg min   
+
+> Rag ,t ag
+
+λS ES + λg Eg + λα Eα. (13) Given normalized inlier correspondences 
+
+{(Xai , X gi )}Ni=1 from MASt3R output, We minimize the Sampson reprojection error: 
+
+ES =
+
+> N
+
+X
+
+> i=1
+
+|XgiT EX ai |2
+
+∥E12 Xai ∥2 + ∥(ET )12 Xai ∥2 , (14) where E12 ∈ R2×3 refers to the first two rows of essen-tial matrix E, from which we can decompose rotation and translation. We use gravity vectors to regularize the roll–pitch com-ponents of the rotation: 
+
+Eg = ∥Rag ⃗ gg −⃗ ga∥22, (15) Following [67], we obtain view-dependent intrinsics and gravity directions by refining the regressed calibration pa-rameters ˆξv via Levenberg–Marquardt (LM) optimization using the predicted perspective fields: 
+
+ξ∗ 
+
+> v
+
+= LM (ξv , uv , φ v ), (16) yielding optimized gravity vectors ⃗ gv inferred from the op-timized (θ∗, ϕ ∗)v .5413 Input 
+
+Images 
+
+VGGT 
+
+π3
+
+> MASt3R-
+> AMD
+
+Ours Figure 4. Aerial-ground camera localization results. We compare the performance of our method with recent 3D geometry foundation models, VGA excels at challenging ground camera orientation and distinguishing ambiguous matches by proposed alignment constraints. Due to the large scene scale difference between views, we highlight the ground camera for clarity and better interpretation. Best viewed zoomed in or see supplementary materials for more details. 
+
+Concurrently, the BEV branch provides a planar align-ment prior by matching the canonical BEV pointmaps 
+
+(Xa
+
+> bev
+
+, X g
+
+> bev
+
+) predicted from the two views. We estimate the relative planar transformation (α, ∆x, ∆y, s ) via Pro-crustes alignment implemented with a Kabsch–Umeyama solver under a RANSAC loop, following Xia et al . [81], and use α as our rotation constraint: 
+
+Eα = ∥ log( Rag zT Rz (α)) ∥22. (17) 
+
+# 4. Experiments and Results 
+
+We train our model using two self curated public large-scale datasets. We present further data curation and data-processing details in our Supplementary Materials. 
+
+MatrixCity [29] contains high quality ground-level and aerial synthetic images of large-scale city scene rendered from Unreal Engine 5. It consists of two sub-cities: Small-City (2.7 km 2) and BigCity (25.3 km 2), comprising 67k aerial and 452k street-level images, each annotated with ground-truth camera intrinsics, extrinsics, metric depth, and sky masks. We preprocess our SmallCity subset for train-ing. We group all images into blocks with equal aerial coverage, following [69, 76] to select aerial–ground pairs based on differences in altitude and the number of effec-tive pixel correspondences between views. In total, we cu-rate 309,330 aerial–ground image pairs for our MatrixCity dataset, with training and validation split. 
+
+AerialMegaDepth [69] extends the MegaDepth dataset [30] to the aerial–ground matching setting. It comprises 132,137 real and pseudo-synthetic images and 1.5 M pairs across 137 scenes, covering diverse urban and natural environments with large variations in altitude and view-point. Each image is accompanied by semi-dense depth maps, camera poses, and sky segmentation derived from COLMAP’s multi-view stereo [51]. For data preprocess-ing, first align all scenes to the gravity direction using COLMAP’s Manhattan-world alignment, then filter out non–aerial–ground pairs based on altitude difference and valid pixel correspondences. The curated dataset contains approximately 105k aerial–ground image pairs with reliable depth and pose supervision, which is used for training our BEV branch. 
+
+Evaluation Metrics. Similar to [19, 70], we evaluate cam-era pose estimation and report the Relative Rotation Ac-curacy (RRA) abd Relative Translation Accuracy (RTA) for each image pair. RRA and RTA measure the rela-tive angular error of relative rotation and translation vec-tors, respectively, between the predicted and ground-truth camera pose. Specifically, We report RTA@ τ /RRA@ τ ,the percentage of camera pairs with RTA/RRA below se-lected thresholds τ . We also calculate the AUC@30, the 5414 Table 1. Quantitative Results on MatrixCity(BigCity) benchmark. Baselines include recent learned 3D foundation models and our fine-tuned MASt3R model on MatrixCity and AerialMegaDepth. Best in bold , Second Best in Underline, failed cases are marked with ”-”.                                                                                            
+
+> RTA@2 ◦RTA@5 ◦RTA@15 ◦RTA@25 ◦RRA@2 ◦RRA@5 ◦RRA@15 ◦RRA@25 ◦AUC@30 ◦
+> LoFTR [62] 0.10 0.32 2.16 6.28 0.04 0.08 0.34 0.74 0.28 SP+SG [48] 0.04 0.16 1.52 3.66 0.02 0.06 0.16 0.46 0.16 ROMA [14] 2.42 3.16 6.00 10.82 2.36 2.86 3.68 4.60 3.59 MASt3R (Released) [26] ---------VGGT [72] 0.08 0.40 4.46 11.74 0.02 0.12 0.76 1.96 1.66
+> π3[78 ]0.04 0.26 4.12 17.48 0.40 2.56 9.64 16.00 1.52 MASt3R (AerialMegaDepth) [69] 6.72 8.50 15.50 24.92 5.86 7.98 9.26 13.52 9.78 MASt3R (AerialMegaDepth+MatrixCity) 15.30 26.30 32.88 37.10 13.06 25.70 31.98 33.54 29.12
+> VGA (Ours) 17.32 31.40 39.76 45.64 16.02 32.64 42.70 46.70 34.97
+
+aera under the curve accuracy of the angular differences at 
+
+min( RRA@30, RTA@30 ).
+
+4.1. Implementation Details 
+
+We divide our training into two stages for computational efficiency: We first follow the default network setup of MASt3R [3] and protocol of AerialMegaDepth [69] to fine-tune our transformer backbone on the released MASt3R checkpoints for 20 epochs using eight 48G L40 GPUs with an effective batchsize of 32 using MatrixCity and AerialMegaDepth dataset. In the second stage, we train the proposed branches by optimizing the training loss Eq. (12) with the AdamW optimizer with a learning rate of 1 × 10 −4
+
+for 50 epochs. We use a cosine learning rate scheduler and warm-up of 5 epochs. We also randomly apply random crop, color jittering, Gaussian blur, and grayscale augmen-tation to the frames. The training runs on eight 48G L40 GPUs over 60 hours. Similar to [3], we randomize the im-age aspect ratio at training time with the largest image di-mension of 512 pixels. We learn our BEV representation on a 200 × 200 grid, regularly distributed over 100 m × 100 m for ground BEV map, varied scale for aerial BEV map. We set the BEV local feature dimension to 24 and sample reciprocal corre-spondences between the ground-truth 3D pointmaps for our matching supervision and randomly subsample 2048 corre-spondences per image pairs. For joint optimization, we set 
+
+λS = 1 × 10 −2, λ g = 5 × 10 −2, λ α = 1 × 10 −3, the opti-mization stage only adds a few milliseconds overhead. 
+
+4.2. Quantitative Results. 
+
+MatrixCity. Tab. 1 reports quantitative results on the Ma-trixCity (BigCity) benchmark [29], evaluating our method on aerial–ground image pairs against recent two-view pose estimation frameworks, including MASt3R [26], VGGT [72], and π3 [78]. All baseline methods, except π3,were not trained on MatrixCity (SmallCity). For fair com-parison, we fine-tune MASt3R (AerialMegaDepth + Matrix-City) with the same protocol provided by AerialMegaDepth, as our baseline model. For each model, we extract dense 2D correspondences via reciprocal nearest-neighbor matching from both perspective and BEV local feature maps. Fol-lowing existing evaluation protocols, relative poses are re-covered by estimating the essential matrix from 2D corre-spondences under known ground-truth intrinsics. Notably, our inference-time joint optimization further improves both rotation and translation accuracy, raising RRA@25 ◦ from 37.10 to 45.64, RTA@25 ◦ from 33.54 to 46.70, and AUC@30 ◦ from 29.12 to 34.97. This consistent gain of 5–8% demonstrates the effectiveness of incorporating phys-ically grounded geometric priors beyond purely learned ge-ometry predictions. 
+
+ACC-NVS1 [61] and ULTRRA As shown in Tab. 2, our method establishes a new state-of-the-art in zero-shot gen-eralization across both ACC-NVS1 and ULTRRA, two pub-lic benchmarks featuring large altitude variation and cross-domain appearance changes. Compared with recent 3D foundation models, including VGGT [72], π3 [78], and MASt3R [26], our framework demonstrates substantial im-provements in relative rotation accuracy (RRA) and overall pose consistency. Specifically, our model achieves 76.34% for RRA@25° and 47.45 for AUC@30°, outperforming the next-best baseline by 6.9% and 4.0%, respectively. These results confirm that our geometry-aware refinement signif-icantly enhance orientational estimation and spatial align-ment, enabling strong in the wild generalization even with-out dataset-specific fine-tuning. 
+
+4.3. Qualitative Results 
+
+We present qualitative results in Fig. 4, comparing pro-posed VGA with state-of-the-art 3D foundation models, in-cluding VGGT [72], π3 [78], and AerialMegaDepth [69], all of which jointly predict dense pointmaps and camera poses. VGA achieves higher success rate, visibly im-proved pose alignment and geometric consistency across challenging and zero-shot scenes with large altitude vari-ations and wide baselines. In each visualization, the recov-ered ground camera poses are highlighted with red bound-ing boxes to illustrate localization accuracy relative to the aerial view. While existing methods often produce mis-aligned geometry or inconsistent ground-camera localiza-tion under such drastic viewpoint differences, our approach successfully localizes the ground camera and reconstructs a coherent shared geometry due to better camera align-5415 Table 2. Quantitative results on ACC-NVS1 and ULTRRA evaluation set.                                                                          
+
+> RTA@2 ◦RTA@5 ◦RTA@15 ◦RTA@25 ◦RRA@2 ◦RRA@5 ◦RRA@15 ◦RRA@25 ◦AUC@30 ◦
+> LoFTR [62] 0.00 0.06 0.78 1.88 0.04 0.48 0.88 1.88 0.36 SP+SG [48] 0.06 0.56 1.98 3.92 0.04 0.48 1.98 2.84 1.22 ROMA [14] 0.16 1.58 38.02 43.26 5.28 24.28 40.24 43.26 26.93 MASt3R (AerialMegaDepth) [69] 0.66 5.56 48.56 54.94 5.24 28.64 49.88 52.90 34.75 VGGT [72] 0.44 4.20 33.32 40.82 4.52 27.40 50.60 54.72 25.13
+> π3[78 ]1.28 8.30 57.24 71.26 6.94 36.88 72.16 75.70 43.45
+> VGA (Ours) 0.24 5.86 65.18 72.74 8.94 42.36 72.72 76.34 47.45
+
+Table 3. Ablation of proposed geometric priors on the MatrixCity(BigCity) benchmark. Baseline refers to the raw feed-forward output of MASt3R (AerialMegaDepth+MatrixCity) without any post-optimization. Subsequent rows show the additive effect of Planar Alignment and Gravity Prior independently, and the full Joint Optimization combining both.                                             
+
+> RTA@2 ◦RTA@5 ◦RTA@15 ◦RTA@25 ◦RRA@2 ◦RRA@5 ◦RRA@15 ◦RRA@25 ◦AUC@30 ◦
+> Baseline 15.30 26.30 32.88 37.10 13.06 25.70 31.98 33.54 29.12 + Planar Alignment 16.24 27.66 33.64 37.92 13.68 27.34 33.58 35.62 31.36 + Gravity Prior 17.70 30.76 36.38 40.60 15.72 31.56 38.34 41.28 33.38 Joint Optimization 17.32 31.40 39.76 45.64 16.02 32.64 42.70 46.70 34.97
+
+ment. Notably, although π3 is also trained on MatrixCity, it fails to recover consistent alignment on the BigCity subset, whereas AerialMegaDepth and our model are both trained on aerial–ground pairs, can establish meaningful cross-view correspondences. Our joint optimization further narrows the camera pose search space, yielding more accurate rel-ative poses and globally aligned 3D geometry through the enforcement of gravity and planar alignment constraints. 
+
+4.4. Ablation Study 
+
+Relative Pose Refinement with Gravity Prior. Starting from the baseline model without applying geometric con-straints, adding the gravity prior yields consistent improve-ments across all metrics. This demonstrates that gravity alignment serves as an effective orientation regularizer, im-proving pitch–roll consistency and enhancing the stability of cross-view pose refinement under wide-baseline condi-tions. By anchoring each view to a physically meaningful upright orientation, the optimization benefits from a more constrained and geometrically consistent search space. 
+
+Alignment Prior in BEV Space. The BEV alignment prior complements the gravity constraint by introducing a shared, gravity-aligned 2D metric space for both aerial and ground views, the improvement over the gravity-only variant con-firms that canonical BEV alignment provides complemen-tary azimuth constraints and spatial correspondence. While the quantitative gain over the gravity-only variant is rela-tively marginal compared to gravity prior, this might be due to the imperfect projection to the BEV space, as it is a much harder task to learn compared to perspective field prediction in the perspective space. These results suggest that the com-bined geometric priors effectively reinforce cross-view con-sistency, particularly in scenes with ambiguous visual over-lap or limited ground-plane visibility. We further ablate our choice of learning weight for each optimization component in Supp Materials. 
+
+# 5. Discussion 
+
+Extensive Prediction by VGA. VGA extends beyond con-ventional pose estimation frameworks by jointly predict-ing camera intrinsics from the perspective field and planar translation and scale from the BEV branch, components that are rarely addressed in conventional pose estimation tasks. However, current standardized evaluation protocols typically assume known camera intrinsics, and thus these predictions are not explicitly evaluated in our experiments. The ability to estimate intrinsic parameters and metric scale from visual input provides a foundation for broader down-stream applications, such as self-calibrated reconstruction or cross-sensor alignment where intrinsics are unavailable. 
+
+Limitation and Future Exploration. Our current frame-work is designed for two-view inference and assumes pair-wise aerial–ground input. While effective for wide-baseline localization, it does not yet exploit temporal or multi-view consistency. Future work will extend the framework to multi-frame and sequential settings, enabling temporally coherent pose estimation and improved robustness in dy-namic or large-scale environments. 
+
+# 6. Conclusion 
+
+We present VGA , a unified framework for estimating the full 6-DoF relative pose between uncalibrated aerial and ground cameras captured at significantly different altitudes and viewpoints. With only visual input, our framework jointly learns per-view intrinsics and gravity priors, while constructing a shared BEV space between the input views that predicts robust planar alignment prior. At inference time, we further refine the initial relative pose obtained from conventional correspondence-based or feed forward meth-ods through joint optimization with the estimated geomet-ric priors, yielding improved relative camera pose estima-tion. This study underscores the importance of combining geometry priors with learned 3D representations and points toward a scalable direction for geometry-aware cross-view localization and future ground–air collaboration. 5416 Acknowledgement. This research is funded in part by an ARC(Australian Research Council) Discovery Grant of DP220100800. Prof. Hongdong Li holds concurrent ap-pointments as a Full Professor with the ANU and as an Amazon Scholar (part-time). This paper describes works performed at ANU and is not associated with Amazon. This work is also supported by HPC Platform of ShanghaiTech University. 
+
+# References 
+
+[1] Eduardo Arnold, Jamie Wynn, Sara Vicente, Guillermo Garcia-Hernando, Aron Monszpart, Victor Prisacariu, Dani-yar Turmukhambetov, and Eric Brachmann. Map-free visual relocalization: Metric pose relative to a single image. In 
+
+European Conference on Computer Vision , pages 690–708. Springer, 2022. 2 [2] Vassileios Balntas, Shuda Li, and Victor Prisacariu. Reloc-net: Continuous metric learning relocalisation using neural nets. In Proceedings of the European conference on com-puter vision (ECCV) , pages 751–767, 2018. 2 [3] Axel Barroso-Laguna, Sowmya Munukutla, Victor Adrian Prisacariu, and Eric Brachmann. Matching 2d images in 3d: Metric relative pose from metric correspondences. In Pro-ceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 4852–4863, 2024. 2, 3, 5, 7 [4] Samarth Brahmbhatt, Jinwei Gu, Kihwan Kim, James Hays, and Jan Kautz. Geometry-aware learning of maps for cam-era localization. In Proceedings of the IEEE conference on computer vision and pattern recognition , pages 2616–2625, 2018. 2 [5] Ruojin Cai, Bharath Hariharan, Noah Snavely, and Hadar Averbuch-Elor. Extreme rotation estimation using dense cor-relation volumes. In Proceedings of the IEEE/CVF Con-ference on Computer Vision and Pattern Recognition , pages 14566–14575, 2021. 2 [6] Sudong Cai, Yulan Guo, Salman Khan, Jiwei Hu, and Gongjian Wen. Ground-to-aerial image geo-localization with a hard exemplar reweighting triplet loss. In The IEEE International Conference on Computer Vision (ICCV) , 2019. 3[7] Francesco Castaldo, Amir Zamir, Roland Angst, Francesco Palmieri, and Silvio Savarese. Semantic cross-view match-ing. In Proceedings of the IEEE International Conference on Computer Vision Workshops , pages 9–17, 2015. 3 [8] Kefan Chen, Noah Snavely, and Ameesh Makadia. Wide-baseline relative camera pose estimation with directional learning. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 3258– 3268, 2021. 2 [9] Sungjoon Choi, Qian-Yi Zhou, and Vladlen Koltun. Ro-bust reconstruction of indoor scenes. In Proceedings of the IEEE conference on computer vision and pattern recogni-tion , pages 5556–5565, 2015. 2 [10] Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabi-novich. Superpoint: Self-supervised interest point detection and description. In Proceedings of the IEEE/CVF Workshop on Deep Learning for Visual SLAM (DL-SLAM) @ CVPR ,2018. arXiv:1712.07629. 1 [11] Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabi-novich. Superpoint: Self-supervised interest point detection and description. In Proceedings of the IEEE conference on computer vision and pattern recognition workshops , pages 224–236, 2018. 2 [12] Siyan Dong, Shuzhe Wang, Shaohui Liu, Lulu Cai, Qingnan Fan, Juho Kannala, and Yanchao Yang. Reloc3r: Large-scale training of relative camera pose regression for generalizable, fast, and accurate visual localization. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 16739–16752, 2025. 2 [13] Aritra Dutta, Srijan Das, Jacob Nielsen, Rajatsubhra Chakraborty, and Mubarak Shah. Multiview aerial visual recognition (mavrec): Can multi-view improve aerial visual perception? In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 22678– 22690, 2024. 2 [14] Johan Edstedt, Qiyu Sun, Georg B¨ okman, M˚ arten Wadenb¨ ack, and Michael Felsberg. Roma: Robust dense fea-ture matching. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 19790– 19800, 2024. 2, 7, 8 [15] Florian Fervers, Sebastian Bullinger, Christoph Bo-densteiner, Michael Arens, and Rainer Stiefelhagen. Uncertainty-aware vision-based metric cross-view geolocal-ization. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 21621– 21631, 2023. 2, 1 [16] Alex Henry, Prudhvi Raj Dachapally, Shubham Shantaram Pawar, and Yuxuan Chen. Query-key normalization for transformers. In Findings of the Association for Computa-tional Linguistics: EMNLP 2020 , pages 4246–4253, 2020. 1[17] Hanwen Jiang, Arjun Karpur, Bingyi Cao, Qixing Huang, and Andre Araujo. Omniglue: Generalizable feature match-ing with foundation model guidance. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) , 2024. 1 [18] Linyi Jin, Jianming Zhang, Yannick Hold-Geoffroy, Oliver Wang, Kevin Blackburn-Matzen, Matthew Sticha, and David F Fouhey. Perspective fields for single image cam-era calibration. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 17307– 17316, 2023. 4, 5 [19] Yuhe Jin, Dmytro Mishkin, Anastasiia Mishchuk, Jiri Matas, Pascal Fua, Kwang Moo Yi, and Eduard Trulls. Image matching across wide baselines: From paper to practice. 
+
+International Journal of Computer Vision , 129(2):517–547, 2021. 6 [20] Alex Kendall and Roberto Cipolla. Modelling uncertainty in deep learning for camera relocalization. In 2016 IEEE in-ternational conference on Robotics and Automation (ICRA) ,pages 4762–4769. IEEE, 2016. 2 [21] Alex Kendall, Matthew Grimes, and Roberto Cipolla. Posenet: A convolutional network for real-time 6-dof cam-5417 era relocalization. In Proceedings of the IEEE international conference on computer vision , pages 2938–2946, 2015. 2 [22] Alex H. Lang, Sourabh Vora, Holger Caesar, Lubing Zhou, Jiong Yang, and Oscar Beijbom. PointPillars: Fast Encoders for Object Detection from Point Clouds. arXiv:1812.05784 [cs, stat] , 2018. arXiv: 1812.05784. 1 [23] Viktor Larsson and contributors. PoseLib - Minimal Solvers for Camera Pose Estimation, 2020. 2 [24] Zakaria Laskar, Iaroslav Melekhov, Surya Kalia, and Juho Kannala. Camera relocalization by computing pairwise rel-ative poses using convolutional neural network. In Proceed-ings of the IEEE international conference on computer vision workshops , pages 929–938, 2017. 2 [25] Ted Lentsch, Zimin Xia, Holger Caesar, and Julian FP Kooij. Slicematch: Geometry-guided aggregation for cross-view pose estimation. In Proceedings of the IEEE/CVF Confer-ence on Computer Vision and Pattern Recognition , pages 17225–17234, 2023. 2, 3, 1 [26] Vincent Leroy, Yohann Cabon, and J´ erˆ ome Revaud. Ground-ing image matching in 3d with mast3r. In European Confer-ence on Computer Vision , pages 71–91. Springer, 2024. 1, 2, 3, 7 [27] Kenneth Levenberg. A method for the solution of certain non-linear problems in least squares. Quarterly of applied mathematics , 2(2):164–168, 1944. 4 [28] Peiliang Li, Xiaozhi Chen, and Shaojie Shen. Stereo R-CNN based 3D Object Detection for Autonomous Driving. 
+
+arXiv:1902.09738 [cs] , 2019. arXiv: 1902.09738. 1 [29] Yixuan Li, Lihan Jiang, Linning Xu, Yuanbo Xiangli, Zhen-zhi Wang, Dahua Lin, and Bo Dai. Matrixcity: A large-scale city dataset for city-scale neural rendering and beyond. In 
+
+Proceedings of the IEEE/CVF International Conference on Computer Vision , pages 3205–3215, 2023. 6, 7 [30] Zhengqi Li and Noah Snavely. Megadepth: Learning single-view depth prediction from internet photos. In Computer Vision and Pattern Recognition (CVPR) , 2018. 6 [31] Zhiqi Li, Wenhai Wang, Hongyang Li, Enze Xie, Chong-hao Sima, Tong Lu, Qiao Yu, and Jifeng Dai. Bevformer: learning bird’s-eye-view representation from lidar-camera via spatiotemporal transformers. IEEE Transactions on Pat-tern Analysis and Machine Intelligence , 2024. 4, 1 [32] Amy Lin, Jason Y Zhang, Deva Ramanan, and Shubham Tul-siani. Relpose++: Recovering 6d poses from sparse-view ob-servations. In 2024 International Conference on 3D Vision (3DV) , pages 106–115. IEEE, 2024. 2 [33] Tsung-Yi Lin, Serge Belongie, and James Hays. Cross-view image geolocalization. In Proceedings of the IEEE Con-ference on Computer Vision and Pattern Recognition , pages 891–898, 2013. 3 [34] Philipp Lindenberger, Paul-Edouard Sarlin, and Marc Polle-feys. Lightglue: Local feature matching at light speed. In 
+
+Proceedings of the IEEE/CVF International Conference on Computer Vision , pages 17627–17638, 2023. 2 [35] Wei Liu, Shaozi Li, Donglin Cao, Songzhi Su, and Rongrong Ji. Detection based object labeling of 3D point cloud for indoor scenes. Neurocomputing , 174:1101–1106, 2016. 1 [36] David G Lowe. Object recognition from local scale-invariant features. In Proceedings of the seventh IEEE international conference on computer vision , pages 1150–1157. IEEE, 1999. 2 [37] Donald W Marquardt. An algorithm for least-squares esti-mation of nonlinear parameters. Journal of the society for Industrial and Applied Mathematics , 11(2):431–441, 1963. 4[38] Arsalan Mousavian and Jana Kosecka. Semantic im-age based geolocation given a map. arXiv preprint arXiv:1609.00278 , 2016. 3 [39] Tayyab Naseer and Wolfram Burgard. Deep regression for monocular camera-based 6-dof global localization in out-door environments. In 2017 IEEE/RSJ international confer-ence on intelligent robots and systems (IROS) , pages 1525– 1530. IEEE, 2017. 2 [40] Hyeonwoo Noh, Andre Araujo, Jack Sim, Tobias Weyand, and Bohyung Han. Large-scale image retrieval with attentive deep local features. In Proceedings of the IEEE international conference on computer vision , pages 3456–3465, 2017. 1 [41] Aaron van den Oord, Yazhe Li, and Oriol Vinyals. Repre-sentation learning with contrastive predictive coding. arXiv preprint arXiv:1807.03748 , 2018. 5 [42] Ethan Perez, Florian Strub, Harm de Vries, Vincent Du-moulin, and Aaron Courville. Film: Visual reasoning with a general conditioning layer. In AAAI Conference on Artificial Intelligence , 2018. 1 [43] Chris Rockwell, Justin Johnson, and David F Fouhey. The 8-point algorithm as an inductive bias for relative pose predic-tion by vits. In 2022 International Conference on 3D Vision (3DV) , pages 1–11. IEEE, 2022. 2 [44] Thomas Roddick, Alex Kendall, and Roberto Cipolla. Ortho-graphic feature transform for monocular 3d object detection. 
+
+British Machine Vision Conference , 2019. 1 [45] Ethan Rublee, Vincent Rabaud, Kurt Konolige, and Gary Bradski. Orb: An efficient alternative to sift or surf. In 2011 International conference on computer vision , pages 2564– 2571. IEEE, 2011. 2 [46] Avishkar Saha, Oscar Mendez, Chris Russell, and Richard Bowden. Translating images into maps. In 2022 Interna-tional conference on robotics and automation (ICRA) , pages 9200–9206. IEEE, 2022. 1 [47] Paul-Edouard Sarlin, Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabinovich. Superglue: Learning feature matching with graph neural networks. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) , 2020. 1 [48] Paul-Edouard Sarlin, Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabinovich. Superglue: Learning feature matching with graph neural networks. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 4938–4947, 2020. 2, 7, 8 [49] Paul-Edouard Sarlin, Daniel DeTone, Tsun-Yi Yang, Armen Avetisyan, Julian Straub, Tomasz Malisiewicz, Samuel Rota Bul` o, Richard Newcombe, Peter Kontschieder, and Vasileios Balntas. Orienternet: Visual localization in 2d public maps with neural matching. In Proceedings of the IEEE/CVF Con-5418 ference on Computer Vision and Pattern Recognition , pages 21632–21642, 2023. 2, 3, 4, 5, 1 [50] Johannes Lutz Sch¨ onberger and Jan-Michael Frahm. Structure-from-motion revisited. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) , 2016. 1, 2 [51] Johannes Lutz Sch¨ onberger, Enliang Zheng, Marc Pollefeys, and Jan-Michael Frahm. Pixelwise View Selection for Un-structured Multi-View Stereo. In European Conference on Computer Vision (ECCV) , 2016. 6 [52] Yujiao Shi and Hongdong Li. Beyond cross-view image retrieval: Highly accurate vehicle localization using satel-lite image. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 17010– 17020, 2022. 2, 1 [53] Yujiao Shi and Hongdong Li. Beyond cross-view image re-trieval: Highly accurate vehicle localization using satellite image, 2022. 3 [54] Yujiao Shi, Xin Yu, Dylan Campbell, and Hongdong Li. Where am i looking at? joint location and orientation es-timation by cross-view matching. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 4064–4072, 2020. 3 [55] Yujiao Shi, Xin Yu, Liu Liu, Tong Zhang, and Hongdong Li. Optimal feature transport for cross-view image geo-localization. In AAAI , pages 11990–11997, 2020. 3 [56] Yujiao Shi, Fei Wu, Akhil Perincherry, Ankit Vora, and Hongdong Li. Boosting 3-dof ground-to-satellite camera localization accuracy via geometry-guided cross-view trans-former. In Proceedings of the IEEE/CVF International Con-ference on Computer Vision , pages 21516–21526, 2023. 2, 3, 1 [57] Yujiao Shi, Hongdong Li, Akhil Perincherry, and Ankit Vora. Weakly-supervised camera localization by ground-to-satellite image registration. In European Conference on Computer Vision , pages 39–57. Springer, 2025. 2, 1 [58] Tavis Shore, Simon Hadfield, and Oscar Mendez. Bev-cv: Birds-eye-view transform for cross-view geo-localisation. In 2024 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) , pages 11048–11055. IEEE, 2024. 3, 1 [59] Tavis Shore, Oscar Mendez, and Simon Hadfield. Peng: Pose-enhanced geo-localisation. IEEE Robotics and Au-tomation Letters , 10(4):3835–3842, 2025. 2, 1 [60] Zhenbo Song, Jianfeng Lu, Yujiao Shi, et al. Learning dense flow field for highly-accurate cross-view camera localiza-tion. Advances in Neural Information Processing Systems ,36:70612–70625, 2023. 3 [61] Thomas Sugg, Kyle O’Brien, Lekh Poudel, Alex Du-mouchelle, Michelle Jou, Marc Bosch, Deva Ramanan, Srinivasa Narasimhan, and Shubham Tulsiani. Accenture-nvs1: A novel view synthesis dataset. arXiv preprint arXiv:2503.18711 , 2025. 7 [62] Jiaming Sun, Zehong Shen, Yuang Wang, Hujun Bao, and Xiaowei Zhou. Loftr: Detector-free local feature matching with transformers. In Proceedings of the IEEE/CVF con-ference on computer vision and pattern recognition , pages 8922–8931, 2021. 2, 7, 8 [63] Shitao Tang, Jiahui Zhang, Siyu Zhu, and Ping Tan. Quadtree attention for vision transformers. arXiv preprint arXiv:2201.02767 , 2022. 2 [64] Hugo Touvron, Matthieu Cord, Alexandre Sablayrolles, Gabriel Synnaeve, and Herv´ e J´ egou. Going deeper with im-age transformers. In Proceedings of the IEEE/CVF interna-tional conference on computer vision , pages 32–42, 2021. 1 [65] Prune Truong, Martin Danelljan, Luc Van Gool, and Radu Timofte. Learning accurate dense correspondences and when to trust them. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 5714–5724, 2021. 2 [66] Mehmet Ozgur Turkoglu, Eric Brachmann, Konrad Schindler, Gabriel J Brostow, and Aron Monszpart. Visual camera re-localization using graph neural networks and relative pose supervision. In 2021 International Conference on 3D Vision (3DV) , pages 145–155. IEEE, 2021. 2 [67] Alexander Veicht, Paul-Edouard Sarlin, Philipp Linden-berger, and Marc Pollefeys. Geocalib: Learning single-image calibration with geometric optimization. In European Conference on Computer Vision , pages 1–20. Springer, 2024. 4, 5, 3 [68] Nam N Vo and James Hays. Localizing and orienting street views using overhead imagery. In Computer Vision–ECCV 2016: 14th European Conference, Amsterdam, The Nether-lands, October 11–14, 2016, Proceedings, Part I 14 , pages 494–509. Springer, 2016. 3 [69] Khiem Vuong, Anurag Ghosh, Deva Ramanan, Srinivasa Narasimhan, and Shubham Tulsiani. Aerialmegadepth: Learning aerial-ground reconstruction and view synthesis. In 
+
+Proceedings of the Computer Vision and Pattern Recognition Conference , pages 21674–21684, 2025. 2, 6, 7, 8, 3 [70] Jianyuan Wang, Christian Rupprecht, and David Novotny. Posediffusion: Solving pose estimation via diffusion-aided bundle adjustment. In Proceedings of the IEEE/CVF Inter-national Conference on Computer Vision , pages 9773–9783, 2023. 2, 6 [71] Jianyuan Wang, Nikita Karaev, Christian Rupprecht, and David Novotny. Vggsfm: Visual geometry grounded deep structure from motion. In Proceedings of the IEEE/CVF con-ference on computer vision and pattern recognition , pages 21686–21697, 2024. 2 [72] Jianyuan Wang, Minghao Chen, Nikita Karaev, Andrea Vedaldi, Christian Rupprecht, and David Novotny. Vggt: Vi-sual geometry grounded transformer. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 5294–5306, 2025. 1, 3, 4, 7, 8 [73] Peng Wang, Hao Tan, Sai Bi, Yinghao Xu, Fujun Luan, Kalyan Sunkavalli, Wenping Wang, Zexiang Xu, and Kai Zhang. Pf-lrm: Pose-free large reconstruction model for joint pose and shape prediction. arXiv preprint arXiv:2311.12024 , 2023. 2 [74] Qianqian Wang, Yifei Zhang, Aleksander Holynski, Alexei A Efros, and Angjoo Kanazawa. Continuous 3d perception model with persistent state. arXiv preprint arXiv:2501.12387 , 2025. 3 [75] Shan Wang, Yanhao Zhang, Ankit Vora, Akhil Perincherry, and Hengdong Li. Satellite image based cross-view lo-5419 calization for autonomous vehicle. In 2023 IEEE Inter-national Conference on Robotics and Automation (ICRA) ,pages 3592–3599. IEEE, 2023. 3 [76] Shuzhe Wang, Vincent Leroy, Yohann Cabon, Boris Chidlovskii, and Jerome Revaud. Dust3r: Geometric 3d vi-sion made easy. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 20697– 20709, 2024. 1, 2, 6 [77] Yifan Wang, Xingyi He, Sida Peng, Dongli Tan, and Xiaowei Zhou. Efficient loftr: Semi-dense local feature matching with sparse-like speed. In Proceedings of the IEEE/CVF con-ference on computer vision and pattern recognition , pages 21666–21675, 2024. 2 [78] Yifan Wang, Jianjun Zhou, Haoyi Zhu, Wenzheng Chang, Yang Zhou, Zizun Li, Junyi Chen, Jiangmiao Pang, Chun-hua Shen, and Tong He. i3: Permutation-equivariant visual geometry learning. arXiv preprint arXiv:2507.13347 , 2025. 1, 3, 7, 8 [79] Scott Workman and Nathan Jacobs. On the location depen-dence of convolutional neural network features. In Proceed-ings of the IEEE Conference on Computer Vision and Pattern Recognition Workshops , pages 70–78, 2015. 3 [80] Scott Workman, Richard Souvenir, and Nathan Jacobs. Wide-area image geolocalization with aerial reference im-agery. In Proceedings of the IEEE International Conference on Computer Vision , pages 3961–3969, 2015. 3 [81] Zimin Xia and Alexandre Alahi. Fgˆ 2: Fine-grained cross-view localization by fine-grained feature matching. In Pro-ceedings of the Computer Vision and Pattern Recognition Conference , pages 6362–6372, 2025. 2, 3, 6, 1 [82] Zimin Xia, Olaf Booij, Marco Manfredi, and Julian FP Kooij. Visual cross-view metric localization with dense un-certainty estimates. In European Conference on Computer Vision , pages 90–106. Springer, 2022. 3 [83] Zimin Xia, Olaf Booij, and Julian FP Kooij. Con-volutional cross-view pose estimation. arXiv preprint arXiv:2303.05915 , 2023. [84] Zimin Xia, Yujiao Shi, Hongdong Li, and Julian FP Kooij. Adapting fine-grained cross-view localization to areas with-out fine ground truth. In European Conference on Computer Vision , pages 397–415. Springer, 2025. 2, 1 [85] Bin Yang, Wenjie Luo, and Raquel Urtasun. PIXOR: Real-time 3D Object Detection from Point Clouds. 
+
+arXiv:1902.06326 [cs] , 2019. arXiv: 1902.06326. 1 [86] Jianing Yang, Alexander Sax, Kevin J Liang, Mikael Henaff, Hao Tang, Ang Cao, Joyce Chai, Franziska Meier, and Matt Feiszli. Fast3r: Towards 3d reconstruction of 1000+ images in one forward pass. arXiv preprint arXiv:2501.13928 , 2025. 3[87] Kwang Moo Yi, Eduard Trulls, Vincent Lepetit, and Pascal Fua. Lift: Learned invariant feature transform. In Com-puter Vision–ECCV 2016: 14th European Conference, Am-sterdam, The Netherlands, October 11-14, 2016, Proceed-ings, Part VI 14 , pages 467–483. Springer, 2016. 2 [88] Junyi Zhang, Charles Herrmann, Junhwa Hur, Varun Jam-pani, Trevor Darrell, Forrester Cole, Deqing Sun, and Ming-Hsuan Yang. Monst3r: A simple approach for estimat-ing geometry in the presence of motion. arXiv preprint arXiv:2410.03825 , 2024. 3 [89] Jason Y Zhang, Amy Lin, Moneish Kumar, Tzu-Hsuan Yang, Deva Ramanan, and Shubham Tulsiani. Cameras as rays: Pose estimation via ray diffusion. In The Twelfth Inter-national Conference on Learning Representations . 2 [90] Jason Y Zhang, Deva Ramanan, and Shubham Tulsiani. Rel-pose: Predicting probabilistic relative rotation for single ob-jects in the wild. In European Conference on Computer Vi-sion , pages 592–611. Springer, 2022. 2 [91] Shangzhan Zhang, Jianyuan Wang, Yinghao Xu, Nan Xue, Christian Rupprecht, Xiaowei Zhou, Yujun Shen, and Gor-don Wetzstein. Flare: Feed-forward geometry, appearance and camera estimation from uncalibrated sparse views, 2025. 2, 4 [92] Xiaohan Zhang, Waqas Sultani, and Safwan Wshah. Cross-view image sequence geo-localization. In Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision , pages 2914–2923, 2023. 3 [93] Yanhao Zhang, Yujiao Shi, Shan Wang, Ankit Vora, Akhil Perincherry, Yongbo Chen, and Hongdong Li. Increasing slam pose accuracy by ground-to-satellite image registration. 
+
+arXiv preprint arXiv:2404.09169 , 2024. 2, 1 [94] Junwei Zheng, Ruiping Liu, Yufan Chen, Zhenfang Chen, Kailun Yang, Jiaming Zhang, and Rainer Stiefelhagen. Scene-agnostic pose regression for visual localization. In 
+
+Proceedings of the Computer Vision and Pattern Recognition Conference , pages 27092–27102, 2025. 2 [95] Sijie Zhu, Taojiannan Yang, and Chen Chen. Vigor: Cross-view image geo-localization beyond one-to-one retrieval. In 
+
+Proceedings of the IEEE/CVF Conference on Computer Vi-sion and Pattern Recognition , pages 3640–3649, 2021. 3, 1[96] Sijie Zhu, Mubarak Shah, and Chen Chen. Transgeo: Trans-former is all you need for cross-view image geo-localization. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) , pages 1162–1171, 2022. 3 [97] Yilin Zhu, Yang Kong, Yingrui Jie, Shiyou Xu, and Hui Cheng. Graco: A multimodal dataset for ground and aerial cooperative localization and mapping. IEEE Robotics Au-tom. Lett. , 8(2):966–973, 2023. 2 5420

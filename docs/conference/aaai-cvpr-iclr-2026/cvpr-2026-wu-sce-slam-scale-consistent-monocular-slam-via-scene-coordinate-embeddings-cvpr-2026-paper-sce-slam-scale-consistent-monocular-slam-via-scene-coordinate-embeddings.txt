@@ -1,0 +1,384 @@
+Title: SCE-SLAM: Scale-Consistent Monocular SLAM via Scene Coordinate Embeddings
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Wu_SCE-SLAM_Scale-Consistent_Monocular_SLAM_via_Scene_Coordinate_Embeddings_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:47:06 GMT
+
+Number of Pages: 11
+
+Markdown Content:
+# SCE-SLAM: Scale-Consistent Monocular SLAM via Scene Coordinate Embeddings 
+
+# Yuchen Wu 1 Jiahe Li 1 Xiaohan Yu 2 Lina Yu 3∗ Jin Zheng 14 Xiao Bai 1∗
+
+> 1
+
+# School of Computer Science and Engineering, State Key Laboratory of Complex & Critical Software Environment, Jiangxi Research Institute, Beihang University, 2Macquarie University 
+
+> 3
+
+# AnnLab, Institute of Semiconductors, Chinese Academy of Sciences, Beijing 100083, China 
+
+> 4
+
+# State Key Laboratory of Virtual Reality Technology and Systems, Beihang University 
+
+# Abstract 
+
+Monocular visual SLAM enables 3D reconstruction from internet video and autonomous navigation on resource-constrained platforms, yet suffers from scale drift, i.e., the gradual divergence of estimated scale over long se-quences. Existing frame-to-frame methods achieve real-time performance through local optimization but accumu-late scale drift due to the lack of global constraints among independent windows. To address this, we propose SCE-SLAM, an end-to-end SLAM system that maintains scale consistency through scene coordinate embeddings, which are learned patch-level representations encoding 3D geo-metric relationships under a canonical scale reference. The framework consists of two key modules: geometry-guided aggregation that leverages 3D spatial proximity to propa-gate scale information from historical observations through geometry-modulated attention, and scene coordinate bun-dle adjustment that anchors current estimates to the refer-ence scale through explicit 3D coordinate constraints de-coded from the scene coordinate embeddings. Experiments on KITTI, Waymo, and vKITTI demonstrate substantial im-provements: our method reduces absolute trajectory error by 8.36m on KITTI compared to the best prior approach, while maintaining 36 FPS and achieving scale consistency across large-scale scenes. 
+
+# 1. Introduction 
+
+Monocular visual SLAM has become foundational for mo-bile autonomous systems and internet-scale 3D reconstruc-tion [17, 23]. Recent frame-to-frame methods [36, 37] have achieved impressive real-time performance through matching-based optimization, making them attractive for resource-constrained deployment. However, monocular vi-sual SLAM faces a fundamental challenge: scale ambigu-ity . Unlike stereo or RGB-D systems [15, 19, 31, 53] with   
+
+> Figure 1. Kilometer-Scale Sequences Performance. Remark-ably relieving scale drift problem, our method, even without loop closure, achieves superior accuracy and robustness with high effi-ciency, obtaining the best ATE in average and std dev. across 11 KITTI [12] scenes. Marker size denotes runtime on sequence 05.
+
+inherent metric information, monocular cameras can only recover geometry up to an unknown scale factor. The core issue manifests as scale drift , the progressive loss of scale consistency over long trajectories. Frame-to-frame methods optimize geometry within local sliding win-dows using pixel-level matching constraints that are inher-ently scale-agnostic: a scene scaled by any constant factor produces identical correspondences. As windows slide for-ward without explicit scale anchoring, each optimizes inde-pendently under potentially different scales, causing severe map fragmentation over thousands of frames that degrades loop closure and prevents reliable long-term mapping. 
+
+> ∗Corresponding authors: Lina Yu and Xiao Bai.
+
+This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 7480 Recent efforts address scale drift through metric depth prediction methods [16, 32, 47, 49], large multi-view ge-ometry models [7, 21, 30, 39, 44], and frame-to-model ap-proaches [8, 19, 52, 54]. However, these methods impose significant computational overhead that limits real-time ap-plicability. This motivates our central question: Can we achieve scale-consistent monocular SLAM while preserving the efficiency of frame-to-frame optimization? 
+
+Our key insight is that scale drift stems from the ab-sence of temporal scale memory, where each sliding win-dow independently establishes its own scale reference with-out retaining the scales of previous windows. Unlike opti-cal flow, which captures instantaneous pixel displacements, scale represents a persistent geometric invariant of the en-vironment that should remain constant throughout a se-quence. Traditional bundle adjustment lacks explicit mech-anisms to maintain this invariance across windows. To ad-dress this, we present Scene-Coordinate-Embedding SLAM 
+
+(SCE-SLAM), an end-to-end SLAM system that maintains scale consistency through learned patch-level representa-tions encoding 3D geometric relationships under a canoni-cal scale reference. These representations accumulate scale-consistent information across time through recurrent up-dates, forming a persistent geometric memory that prevents drift across temporal windows. We instantiate this system through a dual-branch archi-tecture extending DPVO [37]: a flow branch for pixel-level constraints, and a scene coordinate branch maintaining global scale consistency through two synergistic modules. 
+
+Geometry-Guided Scale Propagation updates each patch’s embedding by selectively aggregating scale in-formation from spatially nearby historical patches via geometry-modulated attention, enabling efficient accumu-lation of scale-consistent information across temporal win-dows while maintaining frame-level coordination. 
+
+Scene Coordinate Bundle Adjustment decodes embed-dings into scale-anchored 3D coordinate predictions Xprior 
+
+and augments standard reprojection-based optimization with explicit coordinate constraints, actively pulling drifting estimates to the canonical scale reference. Together, these modules form a feedback loop that continuously reinforces scale consistency without requiring global optimization. Unlike prior methods relying on external metric depth priors or heavy global representations, our system internal-izes scale information within lightweight patch-level em-beddings, maintaining consistency rather than predicting absolute metric scale. This enables real-time performance comparable to frame-to-frame methods while achieving scale stability approaching global optimization. Our contributions are summarized as: • We introduce SCE-SLAM, an end-to-end SLAM system that maintains scale consistency through learned patch-level representations encoding geometric relationships under a canonical scale reference. • We propose two synergistic modules: Geometry-Guided Scale Propagation that propagates scale information from spatially nearby historical patches via geometry-modulated attention, and Scene Coordinate Bundle Ad-justment that anchors current estimates to the reference scale through explicit 3D coordinate constraints decoded from learned embeddings. • We demonstrate substantial improvements across multi-ple benchmarks. Our method achieves an 8.36m reduc-tion in absolute trajectory error on KITTI compared to the best prior approach, while maintaining real-time per-formance (36 FPS) and exhibiting superior scale consis-tency across extended sequences where prior frame-to-frame methods exhibit severe scale fragmentation. 
+
+# 2. Related Work 
+
+2.1. Monocular Visual SLAM 
+
+Early monocular SLAM systems [6, 28, 29] pioneered the use of feature matching and bundle adjustment for cam-era tracking and mapping. However, these methods require careful initialization to establish scale and suffer from drift over long sequences. While effective for small-scale envi-ronments, classical methods struggle with scale consistency in extended trajectories due to their reliance on local opti-mization windows. Recent advances in deep learning have enabled end-to-end approaches. TartanVO [43] explores learned optical flow for visual odometry but similarly lacks scale awareness. DROID-SLAM [36] leverages correlation volumes and dense bundle adjustment, demonstrating im-pressive robustness to challenging conditions. DPVO [37] further improves efficiency through patch-based optimiza-tion and recurrent updates, achieving real-time performance while maintaining accuracy. These methods represent the state-of-the-art in learning-based visual odometry, offering robustness and real-time performance. However, their opti-cal flow constraints are inherently scale-agnostic, which is a fundamental limitation that affects all frame-to-frame op-timization approaches. Our method addresses this by intro-ducing scale-consistent geometric constraints across tem-poral windows while maintaining computational efficiency comparable to recent methods. 
+
+2.2. Scale Estimation for Monocular Systems 
+
+The success of monocular depth estimation [1, 2, 32, 47, 49] has inspired attempts to leverage these models for scale su-pervision in SLAM. However, directly applying these mod-els to SLAM faces two critical challenges. First, frame-by-frame predictions lack temporal consistency. Consec-utive frames of the same scene may be predicted at dif-ferent scales despite unchanged geometry. Second, these heavy models cannot be efficiently integrated into iterative 7481 bundle adjustment loops. More recently, remarkable works explored learning-based multi-view geometry in a general transformer model [30, 39–41]. MAST3R-SLAM [30] and VGGT-Long [7] apply these ideas to SLAM. While promis-ing, these methods face scalability challenges: all-to-all at-tention incurs quadratic complexity, limiting the number of frames that can be jointly processed. When applied to se-quential windows in SLAM, these methods face two limi-tations: quadratic attention complexity limits the number of jointly processable frames, and independent window pre-dictions converge to inconsistent scales. In contrast, our method maintains scale consistency through iterative ge-ometric reasoning over local temporal windows, avoiding both the quadratic complexity of global attention and the scale drift from independent window processing. 
+
+2.3. Learnable Scene Representations 
+
+Several previous SLAMs [34, 48, 54] built upon Neural Radiance Fields (NeRF) [26, 27] to leverage the power of implicit coordinate-based representations. While effective for capturing scene geometry, these methods require ex-pensive volumetric rendering for pose optimization. 3D Gaussian Splatting [13, 20, 22, 50] offers faster render-ing but still incurs significant overhead for SLAM appli-cations [8, 14, 19, 25, 46, 51]. Our approach avoids explicit scene representations, instead learning lightweight patch-level embeddings that encode scale-consistent geometry through iterative refinement and recurrent updates across temporal windows. Scene coordinate regressions methods[3–5, 18, 38] learn to predict 3D coordinates for camera relocalization. While our embeddings serve a different purpose (scale consistency rather than relocalization), we draw inspiration from their approach of encoding 3D geometric information in learned features. However, unlike these scene-specific methods, our embeddings capture generic scale relationships that gener-alize across arbitrary sequences. 
+
+# 3. Method 
+
+Frame-to-frame visual SLAM optimizes geometry within sliding windows using matching constraints. While effi-cient, matching provides only pixel-level correspondences without scale information. As windows advance without global anchoring, scale drift accumulates over time, leading to map fragmentation. We present SCE-SLAM, which maintains scale consis-tency through scene coordinate embeddings hxyz that en-code geometric relationships under a canonical scale refer-ence. The key insight is that scale consistency can be main-tained through two synergistic mechanisms: (1) Geometry-Guided Scale Propagation (3.2) that updates embeddings by aggregating scale information from spatially nearby his-torical patches, and (2) Scene Coordinate Bundle Adjust-ment (3.3) that anchors current estimates to the reference scale through explicit 3D coordinate constraints. We instan-tiate this system through a dual-branch architecture extend-ing DPVO [37] (Figure 2), where an optical flow branch provides pixel-level constraints for tracking while a scene coordinate branch implements the above mechanisms to maintain scale consistency globally. 
+
+3.1. Scale-Embedded Dual-Branch Architecture 
+
+Feature Extraction and Patch Sampling. For each in-put frame It, we extract matching features Fmatch  
+
+> t
+
+using FeatureNet and context features Fctx  
+
+> t
+
+using ContextNet. Each encoder consists of a lightweight CNN backbone aug-mented with pre-trained DINOv3 [33] features. Specifi-cally, we extract DINOv3 features at the same spatial res-olution and fuse them with CNN features via a 1 × 1 con-volution. This design combines the generalization capabil-ity of foundation models with task-specific learned repre-sentations, providing robust feature matching across diverse scenes while maintaining computational efficiency. Unlike DPVO’s random sampling, which suffices for lo-cal optical flow prediction, scale consistency learning re-quires patches that maintain stable correspondences across multiple views. Random sampling produces patches that may only be visible in one or two frames, limiting the net-work’s ability to learn multi-view geometric constraints. In-stead, we extract 80 patches per frame based on Super-Point [9] keypoints. Following DPVO, we extract 3 × 3
+
+patches from both feature maps, yielding f match  
+
+> k
+
+, f ctx  
+
+> k
+
+for patch pk. This keypoint-based sampling ensures: (1) patches correspond to trackable visual features, and (2) multi-view observability that is essential for scale consis-tency learning. These features serve as the foundation for our dual representation of geometry, where we maintain two hidden states. 
+
+Complementary Hidden State Representations. For each patch pk, we maintain two types of hidden states that cap-ture different aspects of geometry: 1) Edge-based flow states hflow ∈ R384 (inherited from DPVO): These encode pixel-level motion information for each edge (i, j ). Updated using correlation volumes com-puted from matching features across frames, these states drive precise optical flow prediction and provide scale-agnostic geometric constraints. 2) Scene coordinate embeddings hxyz ∈ R384 : These are the core learned representations of our system, en-coding each patch’s geometric context under the canoni-cal scale reference. Critically, these embeddings are patch-centric rather than edge-centric, allowing them to accumu-late scale-consistent information from all frames observ-ing the patch. Initialized to zero, they are updated through Geometry-Guided Scale Propagation (detailed in 3.2). The distinction is fundamental: hflow captures instanta-7482 Figure 2. Overview of SCE-SLAM. Given patch features from a DINOv3-augmented backbone, we construct a patch graph distinguish-ing active patches (current window) from reference patches (scale anchors). Geometry-Guided Scale Propagation operates through dual branches: the flow branch initializes correspondences and scale reference; the scene coordinate branch maintains embeddings hxyz , ag-gregates scale from reference patches via geometry-modulated attention to compute spatial correlation f sc     
+
+> k, and predicts metric increments
+> ∆Xk.Scene Coordinate Bundle Adjustment jointly refines poses and depths using both predictions for scale-consistent SLAM.
+
+neous pairwise motion (scale-agnostic), while hxyz accumu-lates persistent geometric relationships (scale-aware). This dual representation enables our system to leverage both lo-cal pixel-level accuracy and global scale consistency. 
+
+Dual Prediction Heads. The flow branch predicts 2D op-tical flow increments and predicted confidence weights for each edge (i, j ), following DPVO’s formulation. The scene coordinate branch decodes embeddings into 3D coordinate predictions for each patch k in frame t:
+
+∆Xk, w k = SCHead (hxyz  
+
+> k
+
+), Xprior  
+
+> k
+
+= Xk + ∆ Xk (1) Where Xk = Tt · π−1(uk, d k) transforms the patch to world coordinates using the current iteration’s depth/pose estimates. Rather than directly predicting absolute coor-dinates (which would discard geometric information from bundle adjustment), the network predicts residuals ∆Xk
+
+that refine current estimates toward the scale-consistent ref-erence encoded in the embeddings. The resulting Xprior 
+
+> k
+
+represents the patch’s expected spatial position under the canonical scale reference, serving as an anchoring con-straint in the next optimization iteration (3.3). The con-fidence weight wk directly modulates the strength of this constraint based on the embedding’s certainty. 
+
+3.2. Geometry-Guided Scale Propagation 
+
+The first key module maintains scale consistency across temporal windows by updating scene coordinate embed-dings hxyz through selective integration of historical geo-metric observations. The core challenge is: how can current patches leverage the canonical scale encoded in historical embeddings without incurring prohibitive computational cost or introducing spurious correlations? A naive approach would apply global self-attention across all patches, allow-ing each current patch to attend to all historical patches. However, this suffers from two critical limitations. 1) Computational prohibitiveness. As patches accumu-late across the sequence, full attention between all current and historical patches grows quadratically with sequence length. For trajectories spanning thousands of frames with tens of thousands of accumulated patches, this rapidly be-comes computationally intractable. 2) Geometric implausibility. Not all patches should in-teract equally. A patch observing a nearby wall should not attend to one observing a distant mountain, as such spuri-ous long-range dependencies degrade geometric reasoning. Moreover, patches with poor geometric estimates (indicated by high bundle adjustment residuals) should not serve as re-liable scale references. Our solution exploits a key insight: scale consistency propagates through spatial proximity in 3D space . If two patches observe physically nearby 3D points, their geomet-ric relationship under the canonical scale should be consis-tent. We thus design a four-stage propagation mechanism. 
+
+Reference Patch Selection. Before aggregation, we con-struct a reliable reference set R from historical patches. We rank all historical patches by their bundle adjustment residuals from previous iterations and retain only the top 50% with the lowest residuals, ensuring that scale ref-erences come from geometrically consistent observations. Additionally, to bound computational cost, we temporally 7483 constrain R to patches from the 30 frames closest to the current sliding window’s temporal center. With 80 patches extracted per frame, this adaptive selection strat-egy yields R = 1200 patches, making attention computa-tion tractable for real-time operation while preserving re-cent, high-quality geometric information. 
+
+Geometry-Modulated Attention. For each active patch in the current window, we compute attention over its reference set R by combining feature similarity with 3D spatial prox-imity. We first compute attention that modulates feature-based similarity with geometric distance: 
+
+ear = Q⊤ 
+
+> a
+
+Kr
+
+√d − λ∥Xa − Xr ∥2 (2) where Qa = Wq f match  
+
+> a
+
+is the query from the active patch’s matching features, Kr = Wkf match  
+
+> r
+
+and Vr = Wv f match 
+
+> r
+
+are keys and values from reference patch r ∈ R , Xa is the current patch’s 3D position from the latest optimiza-tion, and Xr is the reference patch’s stored 3D position. The learnable parameter λ balances feature and geomet-ric cues. The geometric penalty −λ∥Xa − Xr ∥2 progres-sively down-weights attention to spatially distant patches, encoding the natural inductive bias that nearby patches in 3D should share consistent scale understanding. To further enhance geometric awareness, we encode rel-ative 3D displacements with MLP and directly fuse them with the value vectors: 
+
+Vgeo  
+
+> r
+
+= Vr + MLP pos (Xa − Xr ) (3) where MLP pos encodes the displacement. This allows the network to reason effectively about not just whether patches are nearby (via the attention penalty), but also their precise relative spatial configuration. We then aggregate information from the reference set by computing weighted combinations of the geometric value vectors, yielding the spatial correlation for patch a:
+
+f sc = MLP sc (ear · Vgeo  
+
+> r
+
+) (4) where the attention ear directly weight the contributions from reference patches, and MLP sc projects the aggregated features to match the dimensionality of hxyz . This aggre-gated spatial correlation f sc encapsulates scale-consistent geometric information from spatially coherent historical ob-servations, analogous to learned pixel correlation in optical flow estimation but operating in 3D space. When the current window begins to drift in scale, this aggregation mechanism anchors patches to their spatial neighbors in R, which en-code the canonical scale reference established during initial-ization, effectively pulling drifting estimates back toward scale consistency. 
+
+Embedding Update via Recurrent Aggregation. The spatial correlation is then combined with the patch’s own context features and the previous embedding state through residual connections: 
+
+˜hxyz = hxyz + f sc + f ctx  (5) This additive fusion preserves existing geometric memory in hxyz while integrating new scale information from spatial neighbors ( f sc ) and current visual observations ( f ctx ). We then pass the updated embeddings through a GRU cell to enable temporal information flow across iterations: 
+
+hxyz = GRU 
+
+˜hxyz 
+
+(6) The GRU’s recurrent structure allows hxyz to accumulate geometric memory across multiple iterations, essential for maintaining the scale reference over long sequences span-ning thousands of frames. 
+
+Frame-Level Coordination. Finally, we exploit the struc-tural coupling between patches within the same frame. Since all patches in frame t share the same camera pose, their scale estimates should be mutually consistent. To cap-ture this coupling, we perform frame-level aggregation be-fore decoding scene coordinates: 
+
+hxyz = FrameAgg (hxyz ) (7) 
+
+3.3. Scene Coordinate Bundle Adjustment 
+
+The second key module translates learned embeddings into explicit optimization constraints that anchor scale across temporal windows. We formulate bundle adjustment as jointly optimizing camera poses Tt and patch depths dk
+
+over two complementary objectives via standard Gauss-Newton optimization. 
+
+Dual Optimization Objectives. Our bundle adjustment balances two complementary residual terms that serve dis-tinct geometric roles: 
+
+Flow-based residuals rflow  
+
+> ij
+
+enforce local geometric accu-racy through pixel-level correspondences: 
+
+rflow  
+
+> ij
+
+= wflow 
+
+> ij
+
+
+
+uprior  
+
+> j
+
+− π(Tj · T−1 
+
+> i
+
+· π−1(ui, d i)) 
+
+
+
+(8) for each edge (i, j ) ∈ E (frame pairs with optical flow predictions), where uprior  
+
+> j
+
+is the flow-predicted target loca-tion, and wflow  
+
+> ij
+
+is the flow confidence weight. These pixel-space residuals drive high-fidelity geometric reconstruction within the sliding window but are inherently scale-agnostic, as any uniform scaling of depths and baselines produces identical pixel correspondences. 
+
+Scene coordinate residuals rSC  
+
+> k
+
+enforce global scale con-sistency through 3D coordinate constraints: 
+
+rxyz  
+
+> k
+
+= wxyz 
+
+> k
+
+
+
+Xprior  
+
+> k
+
+− Tt(k) · π−1(uk, d k)
+
+
+
+(9) for each patch k, where Xprior  
+
+> k
+
+is the scale-anchored coor-dinate prediction decoded from embedding hxyz  
+
+> k
+
+(Eq. 1), 7484 Methods LC Avg. Std. 00 01 02 03 04 05 06 07 08 09 10 
+
+ORB-SLAM2 ✓ 54.82 150.79 6.03 508.34 14.76 1.02 1.57 4.04 11.16 2.19 38.85 8.39 6.63 
+
+> Classic
+
+LDSO ✓ 22.43 38.04 9.32 11.68 31.98 2.85 1.22 5.10 13.55 2.96 129.02 21.64 17.36 DROID-VO ✗ 54.19 42.86 98.43 84.2 108.8 2.58 0.93 59.27 64.40 24.20 64.55 71.80 16.91 DPVO ✗ 53.61 46.87 113.21 12.69 123.4 2.09 0.68 58.96 54.78 19.26 115.90 75.10 13.63 DROID-SLAM - 100.28 100.53 92.10 344.6 107.61 2.38 1.00 118.5 62.47 21.78 161.6 72.32 118.7 DPV-SLAM ✓ 53.03 48.60 112.80 11.50 123.53 2.50 0.81 57.80 54.86 18.77 110.49 76.66 13.65 DPV-SLAM++ ✓ 25.75 16.11 8.30 11.86 39.64 2.50 0.78 5.74 11.60 1.52 110.90 76.70 13.70 MASt3R-SLAM - / / TL TL TL TL TL TL TL TL TL TL TL CUT3R - / / OOM OOM OOM 148.07 22.31 OOM OOM OOM OOM OOM OOM VGGT-Long ✓ 27.64 36.15 8.67 121.17 32.08 6.12 4.23 8.31 5.34 4.63 53.10 41.99 18.37 
+
+Ours ✗ 25.79 20.73 53.31 9.63 62.32 2.05 0.54 31.34 26.37 11.65 43.67 30.19 12.57 
+
+> Learning-based
+
+Ours ✓ 14.07 13.76 8.11 9.82 31.04 2.40 0.56 5.40 11.17 1.95 41.21 30.38 12.66 
+
+Table 1. Comparison on the KITTI Dataset of ATE RMSE ↓ (m). The best and second-best results are marked. The best results from methods without loop closure (LC) are in green. Our method achieves the best in the average error (Avg.) and standard deviation (Std.) compared to the methods with or without loop closure, respectively, demonstrating the superior accuracy and robustness.                                                                              
+
+> Methods Avg. Std. 163453191 183829460 315615587 346181117 371159869 405841035 460417311 520018670 610454533
+> DROID-SLAM 4.396 3.829 3.705 0.301 0.447 8.653 9.320 7.621 4.170 TL 0.264 DPV-SLAM++ 3.874 8.491 1.942 0.065 0.181 0.269 4.980 0.969 0.177 26.118 0.168 MASt3R-SLAM 5.560 4.120 4.500 0.556 1.833 12.544 8.601 1.412 5.428 7.910 1.195 MegaSaM 2.776 6.220 0.556 0.043 0.112 2.288 19.259 0.651 1.143 0.808 0.123
+> VGGT-Long 1.996 1.098 1.753 2.629 0.559 3.452 3.343 1.444 1.541 2.547 0.455
+> Ours 0.915 1.049 1.620 0.076 0.118 0.219 2.813 0.783 0.176 2.248 0.184
+
+Table 2. Comparison on the Waymo Dataset of ATE RMSE ↓ (m). The best and second-best results are marked. Our method achieves the best performance in the average error (Avg.) and standard deviation (Std.) compared to the SOTA methods. 
+
+Tt(k) is the pose of patch pk’s source frame, and wxyz 
+
+> k
+
+weights the constraint by prediction confidence. Unlike flow residuals, these operate in world coordinates and ex-plicitly penalize scale deviations: if current estimates drift from the canonical scale encoded in Xprior  
+
+> k
+
+(established via Geometry-Guided Scale Propagation, 3.2), the residual magnitudes increase and generate corrective gradients that pull {dk, Tt(k)} back toward scale-consistent values. At each iteration, we alternate between minimizing flow residuals and coordinate residuals via Gauss-Newton, com-puting updates {∆Tt, ∆dk} that refine local geometry while maintaining global scale consistency. 
+
+Two-Stage Bootstrapping Strategy. To enable scale-consistent learning, we operate in two stages: 
+
+Stage 1 (Initialization): We minimize flow residuals 
+
+{rflow  
+
+> ij
+
+} to obtain initial estimates {Tt, d k} that establish the canonical scale reference for the sequence. 
+
+Stage 2 (Scale-anchored refinement): We update embed-dings hxyz  
+
+> k
+
+via Geometry-Guided Scale Propagation (3.2) and decode them into coordinate priors Xprior  
+
+> k
+
+(Eq. 1). Within each iteration, we perform one round of BA with scene coordinate residuals to anchor scale, followed by two rounds with only flow residuals to refine local geometry. This two-stage design bootstraps scale-consistent predic-tions from flow-based initialization, enabling the coordi-nate branch to internalize and propagate the reference scale                                                  
+
+> Condition Clone Fog Morning Overcast Rain Sunset Avg.
+> DROID-SLAM 1.451 1.809 1.339 1.459 1.786 1.626 1.578 MASt3R-SLAM TL TL TL TL TL TL TL CUT3R 43.370 31.627 40.858 39.765 28.810 43.684 38.019 VGGT-Long 2.631 2.221 1.932 1.726 2.240 1.784 2.089 DPV-SLAM++ 0.364 0.498 0.277 0.241 0.383 0.299 0.343
+> Ours 0.291 0.356 0.240 0.227 0.296 0.271 0.280
+
+Table 3. Comparison on the Virtual KITTI Dataset of ATE RMSE ↓ (m). The best and second-best results are marked. 
+
+throughout long sequences. 
+
+# 4. Experiments 
+
+4.1. Experimental Setup 
+
+Implementation. We train on synthetic TartanAir [42] for 240K iterations using AdamW optimizer (lr= 8 × 10 −5,weight decay= 1 × 10 −6) with sequence length 15. Follow-ing DPVO, we supervise optical flow and camera poses. Additionally, for the scene coordinate branch, we supervise predictions with GT positions: 
+
+LSC = X
+
+> k
+
+Xk − XGT  
+
+> k
+> 2
+
+(10) We combine these losses, adopting DPVO’s weights for flow and pose terms, with λ1 = 0 .1 and λ2 = 10 :
+
+Ltotal = λ1 · L flow + λ2 · L pose + LSC  (11) 7485 Figure 3. Visual Odometry Comparison on the KITTI Datasets w/o Loop Closure. We visualize the estimated trajectory with the scale from the first 20 timestamps. The results show the strong VO capability of our method. Especially, we visualize the estimated relative scale by color (left), and logarithmic bias per time (right). The reduced scale drift demonstrates our advantage in the global scale consistency. 
+
+Training follows a two-stage curriculum: the first 10K it-erations freeze the flow branch to initialize the coordinate branch, then both branches are jointly optimized. 
+
+Evaluation Datasets. We evaluate on three large-scale benchmarks: KITTI Odometry [12] (11 driving sequences), Waymo Open [35] (9 urban sequences), and Virtual KITTI [10] (synthetic sequences under varying weather). 
+
+Baselines. We compare against frame-to-frame approaches (DROID-VO [36], DPVO [37], DPV-SLAM/++ [24], MegaSaM [23]), multi-view alignment methods (MAST3R-SLAM [30], CUT3R [40], VGGT-Long [7]), and classical systems (ORB-SLAM2 [28], LDSO [11]). 
+
+Metrics. We report Absolute Trajectory Error (ATE) RMSE on test sequences. We also report standard devia-tion (STD) to measure cross-run consistency. For runtime failure cases, we mark TL for situations of tracking lost, and OOM for out of memory. 
+
+4.2. Main Results 
+
+KITTI Odometry. Table 1 shows our method achieves the lowest average ATE (14.07m) and STD among all visual odometry methods, approaching DPV-SLAM++, which in-corporates loop closure. Figure 3 visualizes scale consis-tency: by aligning only the first 20 frames, we preserve the scale established during initialization. Our method main-tains uniform scale (consistent color) throughout the tra-jectory, while DPVO and VGGT-Long exhibit progressive drift, directly validating our core contribution. Figure 3 visualizes the scale consistency advantage. Un-like conventional evaluations that align trajectories glob-ally, we align only using the first 20 frames to preserve the scale established during initialization. Our method main-tains consistent scale (uniform color) throughout long se-quences, while DPVO and VGGT-Long exhibit progressive scale drift. Results validate our core contribution: maintain-ing scale consistency through scene coordinate embeddings prevents drift in frame-to-frame methods. 
+
+Waymo Open Dataset. Table 2 demonstrates robustness to complex urban scenarios. Our method outperforms MegaSaM [23], which augments tracking with metric depth from a large pre-trained model, showing that learned em-beddings are more effective than external metric priors. 7486 Figure 4. Trajectory on 4Seasons Neighborhood. Blue: our prediction; red dashed: ground truth. Our method successfully closes the loop with scale consistency, while DPV-SLAM++ fails. 
+
+Virtual KITTI. Table 3 shows results across six weather conditions. Our method achieves the best average ATE (0.28m), surpassing even DPV-SLAM++ with its loop clo-sure module, demonstrating consistent performance across diverse conditions. 
+
+Qualitative Analysis. Beyond the scale consistency showed in Figure 3, Figure 4 shows the practical impact on the challenging 4Seasons dataset [45]. Our method success-fully closes the loop (blue prediction aligns with red ground truth), while DPV-SLAM++, despite having explicit loop closure modules, fails due to accumulated scale fragmen-tation. This validates that maintaining scale consistency is critical for reliable loop closure in long-sequence scenes. 
+
+4.3. Ablation Study 
+
+Component Analysis. Table 4 analyzes key components on KITTI (averaged over all sequences). Starting from DPVO with DINOv3 features (45.84m, row A), stronger features alone are insufficient without scale anchoring. Adding a ba-sic coordinate branch (GRU-based hxyz with 1200-patch ag-gregation) provides modest improvement (row B). Our full design, incorporating geometry-modulated attention, refer-ence patch selection, and frame-level aggregation, reduces error to 31.83m (row C). Using SuperPoint sampling in-stead of random sampling further improves to 25.79m (row D), as SuperPoint ensures trackable features across views. With loop closure, we achieve 14.07m (row E). 
+
+Cross-View Patch Consistency. Figure 5 compares patch sampling strategies across three frames. Random sam-pling produces only 4 tracks, of which 2 fall on invalid sky regions, while SuperPoint-based [9] sampling yields 11 tracks, all on valid structure. This cross-view consis-tency is essential for the scene coordinate branch: stable multi-view observations enable reliable scale aggregation via Geometry-Guided Scale Propagation (3.2). 
+
+Impact of Foundation Model Features. Table 4.3 ana-lyzes DINOv3’s [33] role. For DPVO, DINOv3 provides a marginal improvement, as scale drift persists without an-choring mechanisms. Our method exhibits stronger syn-                                                   
+
+> Figure 5. Multi-view patch sampling consistency. Patch track-ing across three consecutive frames. Blue boxes show successful tracks across views, red boxes show tracking failures.
+> Item SC Brach Sampler LC ATE (m) ↓
+> A. ✗Random ✗45.84 B. Basic Design Random ✗43.62 C. Geo Scale Pro Random ✗31.83 D. Geo Scale Pro SP ✗25.79 E. Geo Scale Pro SP ✓14.07
+> Table 4. Ablation study on KITTI Odometry.
+> Method LC DINOv3 ATE (m) ↓
+> DPVO ✗✗53.61 DPVO ✗✓45.84
+> Ours ✗✓25.79
+> DPV-SLAM++ ✓✗25.75 DPV-SLAM++ ✓✓22.91
+> Ours ✓✓14.07
+> Table 5. Impact of DINOv3 features on KITTI Odometry.
+
+ergy with DINOv3, as geometry-guided aggregation (3.2) relies on cross-view feature matching to identify spatial neighbors. DINOv3’s view-invariant representations en-hance matching accuracy, yielding more reliable geometry-modulated attention weights (Eq. 2). With loop closure, the gap persists (22.91m vs. 14.07m), confirming that architec-tural design is critical beyond the feature. 
+
+# 5. Conclusion 
+
+We present SCE-SLAM, a monocular SLAM system that maintains scale consistency through learned scene coordi-nate embeddings. Our approach encodes geometric rela-tionships under a canonical scale reference and propagates this information across temporal windows via geometry-modulated attention and 3D coordinate constraints in bun-dle adjustment. Experiments demonstrate substantial accu-racy improvements while maintaining real-time efficiency. 7487 Acknowledgements 
+
+This work is supported by the National Natural Sci-ence Foundation of China (62276016, 62372029) and the Key R&D Program of Jiangxi Province, China (20232BBE50019). 
+
+# References 
+
+[1] Shariq Farooq Bhat, Reiner Birkl, Diana Wofk, Peter Wonka, and Matthias M¨ uller. Zoedepth: Zero-shot trans-fer by combining relative and metric depth. arXiv preprint arXiv:2302.12288 , 2023. 2 [2] Reiner Birkl, Diana Wofk, and Matthias M¨ uller. Midas v3. 1–a model zoo for robust monocular relative depth estima-tion. arXiv preprint arXiv:2307.14460 , 2023. 2 [3] Eric Brachmann, Alexander Krull, Sebastian Nowozin, Jamie Shotton, Frank Michel, Stefan Gumhold, and Carsten Rother. Dsac-differentiable ransac for camera localization. In Proceedings of the IEEE conference on computer vision and pattern recognition , pages 6684–6692, 2017. 3 [4] Eric Brachmann, Tommaso Cavallari, and Victor Adrian Prisacariu. Accelerated coordinate encoding: Learning to relocalize in minutes using rgb and poses. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 5044–5053, 2023. [5] Eric Brachmann, Jamie Wynn, Shuai Chen, Tommaso Cav-allari, Aron Monszpart, Daniyar Turmukhambetov, and Vic-tor Adrian Prisacariu. Scene coordinate reconstruction: Pos-ing of image collections via incremental learning of a relo-calizer. In European Conference on Computer Vision , pages 421–440. Springer, 2024. 3 [6] Carlos Campos, Richard Elvira, Juan J G´ omez Rodr´ ıguez, Jos´ e MM Montiel, and Juan D Tard´ os. Orb-slam3: An accurate open-source library for visual, visual–inertial, and multimap slam. IEEE transactions on robotics , 37(6):1874– 1890, 2021. 2 [7] Kai Deng, Zexin Ti, Jiawei Xu, Jian Yang, and Jin Xie. Vggt-long: Chunk it, loop it, align it–pushing vggt’s lim-its on kilometer-scale long rgb sequences. arXiv preprint arXiv:2507.16443 , 2025. 2, 3, 7 [8] Kai Deng, Yigong Zhang, Jian Yang, and Jin Xie. Gi-gaslam: Large-scale monocular slam with hierarchical gaus-sian splats. arXiv preprint arXiv:2503.08071 , 2025. 2, 3 [9] Daniel DeTone, Tomasz Malisiewicz, and Andrew Rabi-novich. Superpoint: Self-supervised interest point detection and description. In Proceedings of the IEEE conference on computer vision and pattern recognition workshops , pages 224–236, 2018. 3, 8 [10] Adrien Gaidon, Qiao Wang, Yohann Cabon, and Eleonora Vig. Virtual worlds as proxy for multi-object tracking anal-ysis. In Proceedings of the IEEE conference on computer vision and pattern recognition , pages 4340–4349, 2016. 7 [11] Xiang Gao, Rui Wang, Nikolaus Demmel, and Daniel Cre-mers. Ldso: Direct sparse odometry with loop closure. In 2018 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) , pages 2198–2204. IEEE, 2018. 7[12] Andreas Geiger, Philip Lenz, and Raquel Urtasun. Are we ready for autonomous driving? the kitti vision benchmark suite. In 2012 IEEE conference on computer vision and pat-tern recognition , pages 3354–3361. IEEE, 2012. 1, 7 [13] Meiying Gu, Jiawei Zhang, Jiahe Li, Xiaohan Yu, Haonan Luo, Jin Zheng, and Xiao Bai. Sparsesurf: Sparse-view 3d gaussian splatting for surface reconstruction. In Proceed-ings of the AAAI Conference on Artificial Intelligence , pages 4311–4319, 2026. 3 [14] Christian Homeyer, Leon Begiristain, and Christoph Schn¨ orr. Droid-splat combining end-to-end slam with 3d gaussian splatting. In Proceedings of the IEEE/CVF Inter-national Conference on Computer Vision , pages 2767–2777, 2025. 3 [15] Jiarui Hu, Xianhao Chen, Boyin Feng, Guanglin Li, Liangjing Yang, Hujun Bao, Guofeng Zhang, and Zhaopeng Cui. Cg-slam: Efficient dense rgb-d slam in a consistent uncertainty-aware 3d gaussian field. In European Confer-ence on Computer Vision , pages 93–112. Springer, 2024. 1 [16] Mu Hu, Wei Yin, Chi Zhang, Zhipeng Cai, Xiaoxiao Long, Hao Chen, Kaixuan Wang, Gang Yu, Chunhua Shen, and Shaojie Shen. Metric3d v2: A versatile monocular geomet-ric foundation model for zero-shot metric depth and surface normal estimation. IEEE Transactions on Pattern Analysis and Machine Intelligence , 2024. 2 [17] Jiahui Huang, Qunjie Zhou, Hesam Rabeti, Aleksandr Ko-rovko, Huan Ling, Xuanchi Ren, Tianchang Shen, Jun Gao, Dmitry Slepichev, Chen-Hsuan Lin, Jiawei Ren, Kevin Xie, Joydeep Biswas, Laura Leal-Taixe, and Sanja Fidler. Vipe: Video pose engine for 3d geometric perception. In NVIDIA Research Whitepapers arXiv:2508.10934 , 2025. 1 [18] Xudong Jiang, Fangjinhua Wang, Silvano Galliani, Christoph Vogel, and Marc Pollefeys. R-score: Revisiting scene coordinate regression for robust large-scale visual localization. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 11536–11546, 2025. 3[19] Nikhil Keetha, Jay Karhade, Krishna Murthy Jatavallabhula, Gengshan Yang, Sebastian Scherer, Deva Ramanan, and Jonathon Luiten. Splatam: Splat track & map 3d gaussians for dense rgb-d slam. In Proceedings of the IEEE/CVF Con-ference on Computer Vision and Pattern Recognition , pages 21357–21366, 2024. 1, 2, 3 [20] Bernhard Kerbl, Georgios Kopanas, Thomas Leimk¨ uhler, and George Drettakis. 3d gaussian splatting for real-time radiance field rendering. ACM Trans. Graph. , 42(4):139–1, 2023. 3 [21] Vincent Leroy, Yohann Cabon, and J´ erˆ ome Revaud. Ground-ing image matching in 3d with mast3r. In European Confer-ence on Computer Vision , pages 71–91. Springer, 2024. 2 [22] Jiahe Li, Jiawei Zhang, Xiaohan Yu, Xiao Bai, Jin Zheng, Xin Ning, and Lin Gu. Dngaussian++: Improving sparse-view gaussian radiance fields with depth normalization. 
+
+IEEE Transactions on Pattern Analysis and Machine Intel-ligence , pages 1–18, 2026. 3 [23] Zhengqi Li, Richard Tucker, Forrester Cole, Qianqian Wang, Linyi Jin, Vickie Ye, Angjoo Kanazawa, Aleksander Holyn-ski, and Noah Snavely. MegaSaM: Accurate, fast and robust 7488 structure and motion from casual dynamic videos. In Pro-ceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , 2025. 1, 7 [24] Lahav Lipson, Zachary Teed, and Jia Deng. Deep patch visual slam. In European Conference on Computer Vision ,pages 424–440. Springer, 2024. 7 [25] Hidenobu Matsuki, Riku Murai, Paul HJ Kelly, and An-drew J Davison. Gaussian splatting slam. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pat-tern Recognition , pages 18039–18048, 2024. 3 [26] Ben Mildenhall, Pratul P Srinivasan, Matthew Tancik, Jonathan T Barron, Ravi Ramamoorthi, and Ren Ng. Nerf: Representing scenes as neural radiance fields for view syn-thesis. Communications of the ACM , 65(1):99–106, 2021. 3[27] Thomas M¨ uller, Alex Evans, Christoph Schied, and Alexan-der Keller. Instant neural graphics primitives with a mul-tiresolution hash encoding. ACM transactions on graphics (TOG) , 41(4):1–15, 2022. 3 [28] Raul Mur-Artal and Juan D Tard´ os. Orb-slam2: An open-source slam system for monocular, stereo, and rgb-d cam-eras. IEEE transactions on robotics , 33(5):1255–1262, 2017. 2, 7 [29] Raul Mur-Artal, Jose Maria Martinez Montiel, and Juan D Tardos. Orb-slam: A versatile and accurate monocular slam system. IEEE transactions on robotics , 31(5):1147–1163, 2015. 2 [30] Riku Murai, Eric Dexheimer, and Andrew J Davison. Mast3r-slam: Real-time dense slam with 3d reconstruction priors. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 16695–16705, 2025. 2, 3, 7 [31] Richard A. Newcombe, Shahram Izadi, Otmar Hilliges, David Molyneaux, David Kim, Andrew J. Davison, Push-meet Kohi, Jamie Shotton, Steve Hodges, and Andrew Fitzgibbon. Kinectfusion: Real-time dense surface mapping and tracking. In 2011 10th IEEE International Symposium on Mixed and Augmented Reality , pages 127–136, 2011. 1 [32] Luigi Piccinelli, Yung-Hsu Yang, Christos Sakaridis, Mattia Segu, Siyuan Li, Luc Van Gool, and Fisher Yu. Unidepth: Universal monocular metric depth estimation. In Proceed-ings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 10106–10116, 2024. 2 [33] Oriane Sim´ eoni, Huy V Vo, Maximilian Seitzer, Federico Baldassarre, Maxime Oquab, Cijo Jose, Vasil Khalidov, Marc Szafraniec, Seungeun Yi, Micha¨ el Ramamonjisoa, et al. Dinov3. arXiv preprint arXiv:2508.10104 , 2025. 3, 8[34] Edgar Sucar, Shikun Liu, Joseph Ortiz, and Andrew J Davi-son. imap: Implicit mapping and positioning in real-time. In 
+
+Proceedings of the IEEE/CVF international conference on computer vision , pages 6229–6238, 2021. 3 [35] Pei Sun, Henrik Kretzschmar, Xerxes Dotiwalla, Aurelien Chouard, Vijaysai Patnaik, Paul Tsui, James Guo, Yin Zhou, Yuning Chai, Benjamin Caine, Vijay Vasudevan, Wei Han, Jiquan Ngiam, Hang Zhao, Aleksei Timofeev, Scott Et-tinger, Maxim Krivokon, Amy Gao, Aditya Joshi, Yu Zhang, Jonathon Shlens, Zhifeng Chen, and Dragomir Anguelov. Scalability in perception for autonomous driving: Waymo open dataset. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) , 2020. 7[36] Zachary Teed and Jia Deng. Droid-slam: Deep visual slam for monocular, stereo, and rgb-d cameras. Advances in neu-ral information processing systems , 34:16558–16569, 2021. 1, 2, 7 [37] Zachary Teed, Lahav Lipson, and Jia Deng. Deep patch vi-sual odometry. Advances in Neural Information Processing Systems , 36:39033–39051, 2023. 1, 2, 3, 7 [38] Fangjinhua Wang, Xudong Jiang, Silvano Galliani, Christoph Vogel, and Marc Pollefeys. Glace: Global local accelerated coordinate encoding. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 21562–21571, 2024. 3 [39] Jianyuan Wang, Minghao Chen, Nikita Karaev, Andrea Vedaldi, Christian Rupprecht, and David Novotny. Vggt: Vi-sual geometry grounded transformer. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 5294–5306, 2025. 2, 3 [40] Qianqian Wang, Yifei Zhang, Aleksander Holynski, Alexei A Efros, and Angjoo Kanazawa. Continuous 3d per-ception model with persistent state. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 10510–10522, 2025. 7 [41] Shuzhe Wang, Vincent Leroy, Yohann Cabon, Boris Chidlovskii, and Jerome Revaud. Dust3r: Geometric 3d vi-sion made easy. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 20697– 20709, 2024. 3 [42] Wenshan Wang, Delong Zhu, Xiangwei Wang, Yaoyu Hu, Yuheng Qiu, Chen Wang, Yafei Hu, Ashish Kapoor, and Se-bastian Scherer. Tartanair: A dataset to push the limits of visual slam. In 2020 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) , pages 4909–4916. IEEE, 2020. 6 [43] Wenshan Wang, Yaoyu Hu, and Sebastian Scherer. Tartanvo: A generalizable learning-based vo. In Conference on Robot Learning , pages 1761–1772. PMLR, 2021. 2 [44] Yifan Wang, Jianjun Zhou, Haoyi Zhu, Wenzheng Chang, Yang Zhou, Zizun Li, Junyi Chen, Jiangmiao Pang, Chunhua Shen, and Tong He. π3: Scalable permutation-equivariant visual geometry learning, 2025. 2 [45] P. Wenzel, R. Wang, N. Yang, Q. Cheng, Q. Khan, L. von Stumberg, N. Zeller, and D. Cremers. 4Seasons: A cross-season dataset for multi-weather SLAM in autonomous driv-ing. In Proceedings of the German Conference on Pattern Recognition (GCPR) , 2020. 8 [46] Ke Wu, Zicheng Zhang, Muer Tie, Ziqing Ai, Zhongxue Gan, and Wenchao Ding. Vings-mono: Visual-inertial gaus-sian splatting monocular slam in large scenes. IEEE Trans-actions on Robotics , 41:5912–5931, 2025. 3 [47] Lihe Yang, Bingyi Kang, Zilong Huang, Xiaogang Xu, Jiashi Feng, and Hengshuang Zhao. Depth anything: Unleashing the power of large-scale unlabeled data. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 10371–10381, 2024. 2 7489 [48] Xingrui Yang, Hai Li, Hongjia Zhai, Yuhang Ming, Yuqian Liu, and Guofeng Zhang. Vox-fusion: Dense tracking and mapping with voxel-based neural implicit representation. In 
+
+2022 IEEE International Symposium on Mixed and Aug-mented Reality (ISMAR) , pages 499–507. IEEE, 2022. 3 [49] Wei Yin, Chi Zhang, Hao Chen, Zhipeng Cai, Gang Yu, Kaixuan Wang, Xiaozhi Chen, and Chunhua Shen. Metric3d: Towards zero-shot metric 3d prediction from a single image. In Proceedings of the IEEE/CVF international conference on computer vision , pages 9043–9053, 2023. 2 [50] Jiawei Zhang, Jiahe Li, Xiaohan Yu, Lei Huang, Lin Gu, Jin Zheng, and Xiao Bai. Cor-gs: sparse-view 3d gaussian splatting via co-regularization. In European conference on computer vision , pages 335–352. Springer, 2024. 3 [51] Wei Zhang, Tiecheng Sun, Sen Wang, Qing Cheng, and Nor-bert Haala. Hi-slam: Monocular real-time dense mapping with hybrid implicit fields. IEEE Robotics and Automation Letters , 9(2):1548–1555, 2023. 3 [52] Wei Zhang, Qing Cheng, David Skuddis, Niclas Zeller, Daniel Cremers, and Norbert Haala. Hi-slam2: Geometry-aware gaussian slam for fast monocular scene reconstruction. 
+
+arXiv preprint arXiv:2411.17982 , 2024. 2 [53] Zihan Zhu, Songyou Peng, Viktor Larsson, Weiwei Xu, Hu-jun Bao, Zhaopeng Cui, Martin R. Oswald, and Marc Polle-feys. Nice-slam: Neural implicit scalable encoding for slam. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR) , 2022. 1 [54] Zihan Zhu, Songyou Peng, Viktor Larsson, Weiwei Xu, Hu-jun Bao, Zhaopeng Cui, Martin R Oswald, and Marc Polle-feys. Nice-slam: Neural implicit scalable encoding for slam. In Proceedings of the IEEE/CVF conference on computer vi-sion and pattern recognition , pages 12786–12796, 2022. 2, 37490

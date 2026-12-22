@@ -1,0 +1,397 @@
+Title: VIRD: View-Invariant Representation through Dual-Axis Transformation for Cross-View Pose Estimation
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Park_VIRD_View-Invariant_Representation_through_Dual-Axis_Transformation_for_Cross-View_Pose_Estimation_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:52:35 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# VIRD: View-Invariant Representation through Dual-Axis Transformation for Cross-View Pose Estimation 
+
+## Juhye Park 1 Wooju Lee 1 Dasol Hong 1 Changki Sung 1 Youngwoo Seo 2 Dongwan Kang 2 Hyun Myung 1∗
+
+> 1
+
+## Urban Robotics Lab, School of Electrical Engineering, KAIST 2Hanwha Aerospace 
+
+> 1
+
+{jhpark12,dnwn24,ds.hong,cs1032,hmyung }@kaist.ac.kr 2{youngwoo.seo,dongwan.kang }@hanwha.com 
+
+## Abstract 
+
+Accurate global localization is critical for autonomous driving and robotics, but GNSS-based approaches often de-grade due to occlusion and multipath effects. As an emerg-ing alternative, cross-view pose estimation predicts the 3-DoF camera pose corresponding to a ground-view image with respect to a geo-referenced satellite image. However, existing methods struggle to bridge the significant view-point gap between the ground and satellite views mainly due to limited spatial correspondences. We propose a novel cross-view pose estimation method that constructs view-invariant representations through dual-axis transformation (VIRD). VIRD first applies a polar transformation to the satellite view to facilitate horizontal correspondence, then uses context-enhanced positional attention on the ground and polar-transformed satellite features to mitigate verti-cal misalignment, explicitly bridging the viewpoint gap. To further strengthen view invariance, we introduce a view-reconstruction loss that encourages the derived representa-tions to reconstruct the original and cross-view images. Ex-periments on the KITTI and VIGOR datasets demonstrate that VIRD outperforms the state-of-the-art methods without orientation priors, reducing median position and orienta-tion errors by 50.7% and 76.5% on KITTI, and 18.0% and 46.8% on VIGOR, respectively. 
+
+## 1. Introduction 
+
+Global localization plays a critical role in autonomous driv-ing and mobile robotics, enabling systems to accurately navigate in real-world environments [8, 19, 25, 36, 37]. Although the global navigation satellite system (GNSS) is widely adopted for outdoor localization [2, 10], its reliabil-ity degrades in dense urban areas due to signal occlusion and multipath effects [1, 32, 33]. Cross-view pose estimation (CVPE) has emerged as a promising alternative to GNSS-based localization. It esti-mates the fine-grained 3 degrees of freedom (DoF) camera Satellite-view image Dual-axis transformation Polar-transformed satellite-view 
+
+Geometry-based approaches 
+
+> Projective-transformed satellite-view
+
+Original  
+
+> Ground-view image
+> Ground-view image Ground-view image
+
+VIRD (Ours)   
+
+> : Ground-view source : Satellite-view source
+> :Aligned : Misaligned : Partially aligned Virtual axis
+
+Figure 1. Ground-view and satellite-view images exhibit a large viewpoint gap due to misalignment along both the horizontal and vertical axes on the image plane. Previous geometry-based methods, such as polar and projective transformations, partially mitigated this issue by ensuring horizontal correspondence but could not fully address vertical misalignment. For example, pro-jective transformations often produce severe artifacts around verti-cal structures such as buildings. VIRD overcomes these limitations through dual-axis transformation, introducing a shared virtual ver-tical axis a to establish consistent cross-view correspondence. 
+
+pose corresponding to a ground-view image by leveraging a geo-referenced satellite image [9, 11, 18, 21, 23, 30, 31, 35]. Early studies often assume coarse orientation priors and re-fine the pose through iterative optimization within a nar-row search space [9, 18, 21, 30]. However, such priors are often inaccurate or unavailable in practice, causing these methods to converge to suboptimal solutions and to suf-fer from degraded performance. Thus, recent methods have This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 33693 explored omnidirectional CVPE, which searches the full 360-degree orientation space without requiring orientation priors [11, 16, 35]. To support exhaustive search, these approaches typically extract orientation-aware descriptors from the ground image and match them with satellite de-scriptors sampled across candidate poses, which improves robustness to local minima [11, 35]. However, existing omnidirectional CVPE methods often neglect the significant viewpoint gap between ground and satellite views, a fundamental challenge for accurate cross-view matching. To address this issue, some methods have adopted content-based cross-attention [11] or contrastive learning [11, 35]. However, these approaches focus primar-ily on semantic similarity and often ignore spatial corre-spondences, leaving the viewpoint gap largely unresolved. Geometry-based approaches have also been explored to ad-dress this gap through polar [19, 20] and projective trans-formations [18, 21]. Polar transformations transform the satellite view into ground-aligned horizontal coordinates, but neglect vertical-axis misalignment [19, 20]. Projective transformations, parameterized by camera geometry, aim to simultaneously rectify both horizontal and vertical axes. However, they are highly sensitive to camera calibration er-rors and prone to severe projection artifacts around vertical structures ( e.g ., buildings) when depth information is unre-liable [18, 21]. Consequently, effectively resolving vertical misalignment remains an open challenge in these geometry-based methods, as qualitatively shown in Fig. 1. To overcome these limitations, we propose VIRD ( View-
+
+Invariant Representation through Dual-axis transforma-tion), a novel omnidirectional CVPE method that effec-tively bridges the viewpoint gap between ground and satel-lite views. VIRD constructs view-invariant descriptors by explicitly transforming cross-view features along horizon-tal and vertical axes. For the horizontal axis, we ap-ply a polar transformation to the satellite view, follow-ing prior works [19, 20]. To resolve the remaining verti-cal misalignment, we propose context-enhanced positional attention (CEPA), which transforms the ground and polar-transformed satellite features along the vertical axis via positional attention mechanisms [3]. CEPA learns a view-consistent vertical transformation without camera parame-ters and adaptively captures vertical structures in the ground view by leveraging contextual cues. The view-invariant de-scriptors are further refined by a view-reconstruction loss that guides the model to reconstruct the original and cross-view images during training. Our contributions can be summarized as follows: • A novel omnidirectional CVPE framework constructs view-invariant descriptors to overcome the significant viewpoint gap and enable accurate cross-view matching. • A dual-axis transformation strategy addresses horizontal and vertical misalignment using polar transformation and context-enhanced positional attention, reducing reliance on camera parameters. • A view-reconstruction loss enhances the view invariance of descriptors by training the model to reconstruct the original and cross-view images. • The proposed method achieved state-of-the-art perfor-mance on the KITTI and VIGOR datasets without ori-entation priors, reducing median position and orientation errors by 50.7% and 76.5% on KITTI, and 18.0% and 46.8% on VIGOR, respectively. 
+
+## 2. Related Works 
+
+Limited-angle cross-view pose estimation. Limited-angle cross-view pose estimation estimates the 3-DoF cam-era pose corresponding to a ground-view image within a geo-referenced satellite image, given a coarse orien-tation prior. This task was first addressed by Highly-Accurate [18], which refined the pose iteratively using the Levenberg–Marquardt (LM) algorithm [12, 13]. This optimization-based paradigm was later extended using ei-ther LM [18, 27–29] or neural pose optimizers [9, 21, 30]. However, these methods remain constrained by their re-liance on orientation priors, limiting the search space to a narrow angular range. 
+
+Omnidirectional cross-view pose estimation. Omnidi-rectional cross-view pose estimation eliminates the depen-dence on orientation priors by estimating the 3-DoF pose across the full 360-degree orientation range [11, 16, 34, 35]. It is often achieved by matching a ground descriptor with satellite descriptors sampled from candidate poses. In this setting, the descriptors are required to be orientation-aware for accurate orientation estimation and view-invariant to bridge the viewpoint gap. Existing methods often ad-dress orientation awareness by leveraging the horizontal az-imuthal structure of ground images, while mitigating the viewpoint gap through semantics-based approaches. For example, SliceMatch [11] employs content-based cross-attention, while CCVPE [35] adopts contrastive learning to enhance semantic consistency across views. However, these approaches focus primarily on semantic similarity and fail to explicitly model spatial correspondence between ground and satellite images, which is critical for robust pose es-timation. To address this limitation, we propose a novel framework that explicitly models spatial correspondences between ground and satellite views, and incorporates orien-tation awareness into both ground and satellite descriptors, enabling robust omnidirectional pose estimation. 
+
+Geometry-based transformations. Geometry-based transformations have been widely adopted in cross-view pose estimation to reduce the viewpoint gap. Many meth-33694 : Azimuth 
+
+> : Virtual axis
+> : East
+> : North
+> : Radius
+> : Height
+
+Coordinate system Satellite-view image Ground-view image 
+
+# Dual-axis transform. 
+
+> Polar transform. CEPA
+
+# 1. Descriptor construction 
+
+Loss Descriptor 
+
+# 3. Matching & regression  
+
+> Matching module
+> Regression module
+> Horizontal axis Vertical directional encoding Vertical axis
+
+# 2. View reconstruction : Training only Figure 2. Overview of VIRD. VIRD constructs view-invariant descriptors through dual-axis transformation. The process begins by applying a polar transformation to transform the satellite features Fs into a horizontally corresponding representation to the ground features Fg for each candidate pose pc ∈ P (the set of candidate poses), generating the polar-transformed features Fs2p. The context-enhanced positional attention (CEPA) module then vertically transforms cross-view features through a positional attention mechanism. The resulting satellite and ground features, Fs2p′ and Fg′ , are compressed along the vertical axis to generate orientation-aware descriptors Ds2p and Dg . During training, a view-reconstruction loss is computed at the ground-truth pose p∗ to enforce view invariance by reconstructing both original and cross views. At inference, the final 3-DoF pose is estimated by combining descriptor matching with residual regression. 
+
+ods apply polar transformations [19, 20] or projective transformations based on camera parameters [18, 21]. Polar transformations transform the satellite view into a ground-aligned horizontal coordinate but leave vertical misalignment unresolved. In contrast, projective transfor-mations suffer from projection artifacts around vertical structures such as buildings when depth is unavailable. Although recent works incorporate LiDAR data to miti-gate these issues [9, 28], such approaches are costly. We therefore propose a novel dual-axis transformation strategy that integrates polar transformation with context-enhanced positional attention, addressing horizontal and vertical misalignment without additional sensors. 
+
+## 3. Proposed Method 
+
+Problem definition. Given a ground-view image Ig and a satellite-view image Is, the goal is to estimate the 3-DoF pose p = ( x, y, θ ) of the ground camera. (x, y ) ∈ R2 de-notes the camera’s position within Is, where x and y are aligned with east and north, respectively. θ ∈ [−π, π ) is the yaw angle measured clockwise from east. The ground im-age may be either panoramic or a limited horizontal field of view (HFoV), and is assumed to follow a cylindrical pro-jection as in [35]. Following previous works [11, 35], we assume that the camera’s pitch and roll are negligible. 
+
+Overview. The proposed CVPE method, VIRD , is de-signed to bridge the viewpoint gap by constructing view-invariant descriptors. As illustrated in Fig. 2, this frame-work consists of three components: (1) the construction of view-invariant descriptors through dual-axis transforma-tion, followed by vertical directional encoding (Sec. 3.1); (2) a view-reconstruction loss that enhances the view in-variance of descriptors by reconstructing both original and cross-view images (Sec. 3.2); and (3) matching and regres-sion modules that predict the final pose (Sec. 3.3). All com-ponents are jointly optimized in an end-to-end manner un-der a unified multi-objective loss function (Sec. 3.4). 
+
+3.1. Descriptor construction 
+
+Feature extraction. Let Fg ∈ RC×H×Wg and Fs ∈
+
+RC×A×A represent features extracted from the ground im-age Ig and the satellite image Is using a pretrained con-volutional backbone, respectively. Here, C, H, Wg , and A
+
+denote the number of channels, the height and width of the ground feature map, and the spatial size of the satellite fea-ture map, respectively. For ground images under cylindrical projection, the horizontal axis of Fg represents azimuthal angles, and the vertical axis corresponds to height. For satel-lite images, the horizontal axis of Fs represents east and the vertical axis corresponds to north, as illustrated in Fig. 2. 33695 PA 
+
+Vertical axis 
+
+CEPA 
+
+> CE
+> PA
+
+CE 
+
+Q K,
+
+> ,
+
+MatMul Scale Softmax Linear Linear Reshape/Repeat Concat Conv2Ds Softmax 
+
+PA Figure 3. Schematic illustration of the context-enhanced positional attention (CEPA) module consisting of positional attention (PA) and context enhancement (CE). PA generates attention weights 
+
+Ag and As2p by comparing the shared virtual positional encod-ings Pa with the positional encodings of the ground and satellite views, Pg and Ps2p, respectively. CE then adaptively refines the ground attention weights Ag using contextual information from the ground feature Fg , resulting in Ag′ . These attention weights vertically transform the cross views by weighting the features Fg
+
+and Fs2p with Ag′ and As2p, respectively. 
+
+This inherent misalignment between the coordinate systems of Fg and Fs hinders cross-view matching and full 360-degree orientation search. 
+
+Polar transformation. To establish horizontal correspon-dence between the ground and satellite views, we apply a polar transformation to the satellite feature map Fs, cen-tered at the given candidate position in pixel coordinates 
+
+(usc, v sc ), as in [19, 20]. The transformed feature F (usc ,v sc ) 
+
+> s2p
+
+∈
+
+RC×H×Ws maps the azimuth and radial distance to the hor-izontal and vertical axes, respectively, as defined below: 
+
+us
+
+vs
+
+
+
+=
+
+usc
+
+vsc
+
+
+
+− ρ(vs2p)
+
+cos 
+
+ 2πWs us2p
+
+
+
+sin 
+
+ 2πWs us2p
+
+ , (1) 
+
+ρ(v) :=  rmax − rmin 
+
+
+
+1 − vH
+
+
+
++ rmin , (2) where (us, v s) and (us2p, v s2p) represent the pixel coordi-nates of the satellite and transformed features, respectively. 
+
+rmin and rmax denote the minimum and maximum radii of the polar sampling range in pixels. The transformed feature width is Ws = 2π 
+
+> HFoV
+
+·Wg , ensuring consistency across vary-ing FoVs. This transformation maps the azimuth direction as the horizontal axis of the image plane, assigning an ex-plicit orientation axis to the satellite view and mitigating horizontal misalignment between the cross views. 
+
+Positional attention. Although the polar transformation establishes azimuthal correspondence between Fs2p and Fg ,their vertical axes remain unaligned. As illustrated in Fig. 2, the vertical axis of Fs2p corresponds to radial distance, while the vertical axis of Fg represents height. Prior meth-ods [18, 21] address this with projective transformations, Ground-view pos pos Shared virtual PE Satellite-view Visualization of attention weights 
+
+Figure 4. Visualization of attention weights. It shows the acti-vations corresponding to each shared virtual positional encoding (PE). Red indicates stronger activations. Orange and green dots indicate the real spatial correspondence between the views. 
+
+but they rely on camera parameters and struggle to handle vertical structures when depth is unavailable. To overcome this, we propose a positional attention mechanism that ex-plicitly learns vertical correspondence within a shared co-ordinate system, eliminating the dependence on camera pa-rameters, as shown in Fig. 3. Positional attention computes attention weights from fixed positional encodings and is primarily adopted for its computational efficiency [3, 17]. Here, we reinterpret it as learning a transformation between the vertical coordinates of the ground and satellite views via a shared virtual axis. This axis is defined as a learned, view-invariant vertical co-ordinate system onto which ground and satellite features are projected. Specifically, we define three positional en-codings: shared virtual positional encoding Pa ∈ RHQ×dp ,ground positional encoding Pg ∈ RHK ×dp , and satellite po-sitional encoding Ps2p ∈ RHK ×dp . All encodings are sinu-soidal encodings of dimension dp, representing positional information of each vertical image coordinate. HQ repre-sents the height of the features in the shared coordinate, and 
+
+HK = H refers to the height of the features in each view. The positional attention weights Av ∈ RHQ×HK for each view v ∈ { g, s 2p} are computed as: 
+
+Av = softmax 
+
+ (PaW Qv )( Pv W Kv )⊤
+
+√dk
+
+
+
+, (3) where W Qv and W Kv are the query and key weight matri-ces for each view, and dk is the dimension of the queries and keys. These attention weights activate the regions in each view corresponding to the same vertical position in the shared virtual positional space, enabling consistent ver-tical transformation across horizontal directions. As shown in Fig. 4 (first and third rows), high activations (red) consis-tently appear along identical road regions and extend to the vertical structures, roughly following the height of build-ing roofs. This learning-based approach allows the model 33696 to capture the floor and the overall vertical layout of the ground view, thereby improving localization accuracy over traditional projective methods. 
+
+Context-enhanced positional attention. Although posi-tional attention partially mitigates vertical misalignment based on positional encodings, a key limitation remains: it fundamentally assumes a uniform vertical transforma-tion across all horizontal directions, independent of the in-put ground context. This assumption facilitates stable learn-ing of cross-view mappings but limits adaptability to verti-cal structures that vary with horizontal direction and scene context in the ground view. To address this issue, we en-hance the ground attention weights Ag with local ground context. The context-enhanced ground attention weights 
+
+Ag′ ∈ RHQ×HK ×Wg are computed as: 
+
+Ag′ = Ag + Softmax (Φ( Ag ⊕ Fg )) , (4) where ⊕ denotes channel-wise concatenation after shape alignment. The concatenated tensor is processed by convo-lutional layers Φ, followed by a softmax operation along the 
+
+HK dimension. A skip connection facilitates smooth gradi-ent flow. This adjustment enables the model to adaptively transform ground features based on their context, improv-ing vertical correspondence across horizontal directions, as illustrated in Fig. 4 (second row). The pseudocode for this process is provided in the supplementary material. These attention weights are applied to the features of each view, resulting in vertically transformed features Fg′ ∈
+
+RC×HQ×Wg and Fs2p′ ∈ RC×HQ×Ws as follows: 
+
+Fg′ [c, h q , w ] = XHK  
+
+> hk=1
+
+Ag′ [hq , h k, w ] ⊙ Fg [c, h k, w ],Fs2p′ [c, h q , w ] = XHK  
+
+> hk=1
+
+As2p[hq , h k] ⊙ Fs2p[c, h k, w ],
+
+(5) where ⊙ denotes element-wise multiplication. 
+
+Vertical directional encoding. The 3D features trans-formed along the horizontal and vertical axes, Fg′ and 
+
+Fs2p′ , are compressed along the vertical direction using shared multi-layer perceptrons (MLPs) applied to each column. The resulting features are then flattened across the channel and width dimensions, while preserving the width information, following [35]. This process yields orientation-aware 1D descriptors, Dg ∈ RKg and Ds2p ∈
+
+RKs , with Ks = 2π 
+
+> HFoV
+
+· Kg .
+
+3.2. View-reconstruction 
+
+To enhance view invariance, we introduce a view-reconstruction loss that trains each descriptor to reconstruct both the original and cross views. This loss encourages the model to learn a view-invariant representation that captures shared structures between cross views. 
+
+Reconstruction mechanism. Given the ground-truth pose p∗ = ( x∗, y ∗, θ ∗), the satellite descriptor D(x∗,y ∗) 
+
+> s2p
+
+ob-tained in Sec. 3.1 is horizontally shifted by θ∗ and cropped to match the ground descriptor, yielding Dp∗ 
+
+> s2p
+
+∈ RKg . The aligned descriptors are reshaped and vertically expanded via MLP layers, then processed by 2D convolutional and up-sampling layers to reconstruct the target view. Each decoder 
+
+Gi→j generates a full-resolution image of the target view j
+
+from the descriptor of the source view i.
+
+Reconstruction loss. The view-reconstruction loss is de-fined using the ℓ1-loss as follows: 
+
+Lorigin = ∥Ig − Gg→g (Dg )∥1 + ∥Ip∗ 
+
+> s2p
+
+− Gs→s(Dp∗
+
+> s2p
+
+)∥1,
+
+Lcross = ∥Ig − Gs→g (Dp∗
+
+> s2p
+
+)∥1 + ∥Ip∗ 
+
+> s2p
+
+− Gg→s(Dg )∥1,
+
+Lrecon = α1Lorigin + α2Lcross ,
+
+(6) where p∗ is the ground-truth pose, and α1, α2 are weighting coefficients. The polar-transformed satellite image Ip∗ 
+
+> s2p
+
+is generated following the same alignment procedure as that of Dp∗
+
+> s2p
+
+. This loss guides the descriptors to better encode vertical structures, where the viewpoint gap is particularly large, and thus helps resolve ambiguities in visually similar road scenes. 
+
+3.3. Matching and regression 
+
+Descriptor matching. To estimate the coarse pose, the ground descriptor is matched with satellite descriptors from candidate poses pc = ( xc, y c, θ c), sampled from a prede-fined spatial grid. The similarity score for each candidate pose, Spc , is computed using the cosine similarity between 
+
+Dg and Dpc
+
+> s2p
+
+. To train discriminative descriptors, we adopt the InfoNCE loss [14], which encourages high similarity at the ground-truth pose p∗ and penalizes other non-matching poses. During inference, the candidate pose that maximizes 
+
+Spc is selected as the coarse matching pose pm.
+
+Pose regression. The regression module refines the matching pose pm by predicting residuals ∆p =(∆ x, ∆y, ∆θ) to compensate for the resolution limits of de-scriptor matching. The residuals are predicted from the dif-ference between Dg and Dpm
+
+> s2p
+
+, together with pm, and are added to produce the final pose pfinal = pm + ∆ p. It is trained using the ℓ2-loss computed over the pose residuals. 
+
+3.4. Training details 
+
+Total loss. The final objective combines the view-reconstruction, matching, and regression losses as L =
+
+Lrecon + Lmatch + Lreg . Detailed formulations of Lmatch and 
+
+Lreg are provided in the supplementary material. 33697 Table 1. Position and orientation estimation errors on the KITTI [5] dataset without orientation priors. Lon. and Med. are abbreviations for longitudinal and median, respectively. ∗ denotes results reproduced from the official implementations. Best in bold , second best underlined.                                                                                                                                                                                                   
+
+> Position Orientation Error (m) ↓Lateral recall (%) ↑Lon. recall (%) ↑Error ( ◦)↓Recall (%) ↑
+> Method Backbone Area Mean Med. R@1m R@5m R@1m R@5m Mean Med. R@1 ◦R@5 ◦
+> HighlyAccurate [18] VGG16 Same 15.51 15.97 5.17 25.44 4.66 25.39 89.91 90.75 0.61 2.89 SliceMatch [11] VGG16 Same 9.39 5.41 39.73 87.92 13.63 49.22 8.71 4.42 11.35 55.82 CCVPE [35] EfficientNet-B0 Same 6.88 3.47 53.30 85.13 25.84 68.49 15.01 6.12 8.96 42.75 DenseFlow ∗[23] ResNet18 [6] Same 6.47 4.26 73.87 97.27 14.82 58.50 3.72 0.99 50.62 90.06 FG2 ∗[31] DINOv2 [15] Same 5.81 4.26 24.97 75.78 24.57 75.14 89.64 90.26 0.42 2.73
+> VIRD (Ours) VGG16 Same 5.47 2.07 79.46 98.30 31.65 75.78 5.16 1.02 49.32 92.95 VIRD (Ours) EfficientNet-B0 Same 5.55 2.22 79.43 98.41 29.84 73.89 4.87 0.98 51.2 92.82 HighlyAccurate [18] VGG16 Cross 15.50 16.02 5.60 25.60 5.64 25.76 89.84 89.85 0.60 2.65 SliceMatch [11] VGG16 Cross 14.85 11.85 24.00 72.89 7.17 33.12 23.64 7.96 31.69 31.69 CCVPE [35] EfficientNet-B0 Cross 13.94 10.98 23.42 60.46 11.81 42.12 77.84 63.84 3.14 14.56 DenseFlow ∗[23] ResNet18 Cross 25.85 18.84 19.80 47.15 4.35 23.75 69.51 42.04 10.87 29.57 FG2 ∗[31] DINOv2 Cross 13.58 11.72 9.92 42.48 10.95 43.03 90.12 90.42 0.65 2.93
+> VIRD (Ours) VGG16 Cross 12.30 7.05 43.61 81.86 12.88 46.83 25.10 2.22 27.65 69.86
+> VIRD (Ours) EfficientNet-B0 Cross 11.12 5.41 45.88 85.49 14.97 52.55 22.03 1.87 30.39 74.87
+
+## 4. Experiments 
+
+4.1. Datasets 
+
+KITTI dataset. KITTI [5] contains forward-facing ground-view images collected by a vehicle in Karlsruhe, Germany, covering urban, rural, and highway scenes. Fol-lowing [18], each ground image is paired with a 100 m ×100 m satellite patch at 0.20 m/pixel resolution, with the camera assumed to be located within the central 40 m ×40 m region. To simulate a realistic scenario without an orientation prior, we introduce a random orientation sampled uniformly from 
+
+[−π, π ), following [11, 35]. 
+
+VIGOR dataset. VIGOR [38] consists of ground-view panoramas and corresponding satellite images from four U.S. cities. Each satellite image covers a 70 m ×70 m area. Ground panoramas are aligned so their vertical center corre-sponds to the north in satellite images. A satellite patch is la-beled as positive if the ground camera lies within its central quarter region. Otherwise, it is semi-positive. We use only positive pairs, following [11, 35]. The same-area and cross-area splits are adopted from [38], with corrected labels fol-lowing [11]. We evaluate the model under both known and unknown orientations, following [11, 35]. 
+
+4.2. Evaluation metrics 
+
+We adopt the evaluation metrics from [11], reporting mean and median errors for position (in meters) and orientation (in degrees) across all datasets. For KITTI, we additionally compute recall following [11, 35], defined as the percent-age of predictions within 1 m and 5 m in both lateral and longitudinal directions, and within 1◦ and 5◦ in orientation. 
+
+4.3. Implementation details 
+
+Consistent with SliceMatch [11] and CCVPE [35], we use a VGG16 [22] and an EfficientNet-B0 [24] backbone pre-trained on ImageNet [4]. Candidate poses are sampled on a uniform grid over the satellite image. For KITTI, we use a 5 ×5 grid during training and 20 ×20 at test time. For VIGOR, the grid is 7 ×7 for training and 25 ×25 for test-ing. The sampling stride determines the number of orienta-tion candidates, with 16 candidates during training for both datasets, and 70 for KITTI and 80 for VIGOR in testing. Training is performed for 10 epochs on an NVIDIA RTX A5000 GPU using the Adam optimizer [7], with a learn-ing rate of 10 −4 and a batch size of 4. Further details are provided in the supplementary material. 
+
+4.4. Comparison with state-of-the-art methods 
+
+KITTI dataset. Tab. 1 compares the proposed method with the state-of-the-art methods on the KITTI dataset for VGG16 and EfficientNet-B0 backbones. Our method con-sistently outperformed all baselines in both same-area and cross-area settings, demonstrating its effectiveness in omni-directional cross-view pose estimation. With EfficientNet-B0, it reduced the median position and orientation errors by 50.7% and 76.5% in the cross-area setting. These superior results stem from VIRD’s ability to explicitly bridge the viewpoint gap and integrate a ro-bust coarse-to-fine pose estimation framework. Existing ap-proaches suffer from inherent limitations in either represen-tation or architecture. Geometry-based methods using pro-jective transformations [18, 23] and semantics-based meth-ods [11, 35] often leave spatial misalignment unresolved, thereby degrading pose estimation accuracy. HighlyAccu-rate [18], an iterative optimization-based framework with a narrow search range, tends to converge to suboptimal solu-33698 Table 2. Position and orientation estimation errors on the VIGOR [38] dataset. ‘Aligned’ refers to the case where the ground image orientation is known. For unaligned images, the models estimate the full 360-degree. † indicates the use of a two-step inference specific to the method in [31] to boost performance. Best in bold , second best underlined.                                                                                                                                                                                    
+
+> Same-Area Cross-Area Position (m) ↓Orientation ( ◦)↓Position (m) ↓Orientation ( ◦)↓
+> Method Backbone Aligned Mean Median Mean Median Mean Median Mean Median MCC [34] VGG16 ✓6.94 3.64 --9.05 5.14 --SliceMatch [11] VGG16 ✓5.18 2.58 --5.53 2.55 --CCVPE [35] EfficientNet-B0 ✓3.60 1.36 --4.97 1.68 --DenseFlow [23] ResNet18 ✓3.03 0.97 --5.01 2.42 --HC-Net [30] EfficientNet-B0 ✓2.65 1.17 --3.35 1.59 --FG2 [31] DINOv2 ✓1.95 1.08 --2.41 1.37 --
+> VIRD (Ours) VGG16 ✓3.14 1.39 --4.83 1.77 --
+> VIRD (Ours) EfficientNet-B0 ✓2.57 1.14 --3.85 1.47 --MCC [34] VGG16 ×9.87 6.25 56.86 16.02 12.66 9.55 72.13 29.97 SliceMatch [11] VGG16 ×8.41 5.07 28.43 5.15 8.48 5.64 26.20 5.18 CCVPE [35] EfficientNet-B0 ×3.74 1.42 12.83 6.62 5.41 1.89 27.78 13.58 DenseFlow [23] ResNet18 ×4.97 1.90 11.20 1.59 7.67 3.67 17.63 2.94 FG2 [31] DINOv2 ×8.95 7.32 15.02 2.94 10.02 8.14 31.41 5.45 FG2 †[31] DINOv2 ×3.78 1.70 12.63 1.44 5.95 2.40 28.41 2.20
+> VIRD (Ours) VGG16 ×3.71 1.52 12.45 1.21 6.05 1.95 24.55 1.56
+> VIRD (Ours) EfficientNet-B0 ×3.00 1.20 9.52 0.96 4.61 1.55 16.50 1.17
+
+Table 3. Ablation study of dual-axis transformation on KITTI [5]. 
+
+Pos. error (m) ↓ Orien. error ( ◦) ↓
+
+Mean Med. Mean Med. Projective (S2G) 14.37 10.59 37.92 3.84 Projective (G2S) 17.10 15.20 47.62 5.44 Polar 15.26 11.75 39.92 4.00 Polar + PA (Ours) 13.92 9.76 35.17 3.44 Polar + CEPA (Ours) 13.83 8.88 31.35 3.36 
+
+tions under unreliable orientation priors. Global descriptor-based methods such as SliceMatch [11] remain limited by coarse matching accuracy. Even FG2 [31], which leverages height-aware 3D point selection to mitigate the viewpoint gap, degrades in orientation estimation due to its sparse point matching mechanism. In contrast, VIRD jointly re-solves horizontal and vertical misalignment through dual-axis transformation and refines poses via a fine-grained re-gression after coarse global matching, achieving stable con-vergence and superior accuracy across metrics. 
+
+VIGOR dataset. Tab. 2 presents the evaluation results on the VIGOR dataset. With the EfficientNet-B0 backbone, our method reduced median position and orientation errors by 18.0% and 46.8% under the unaligned and cross-area set-tings, demonstrating strong generalization ability for pose estimation. Although FG2 [31] performs well in the aligned setting by leveraging 3D structural information via point matching, its accuracy drops sharply in the unaligned set-ting due to sparse point correspondences. This limitation re-duces scalability in real-world environments where reliable orientation priors are often unavailable. To alleviate this is-sue, FG2 introduces a two-step variant (denoted as FG2 †
+
+Table 4. Ablation study of model components on KITTI [5]. 
+
+Pos. error (m) ↓ Orien. error ( ◦) ↓
+
+Mean Med. Mean Med. Polar + CEPA 13.83 8.88 31.35 3.36 + Lorigin 13.34 8.29 28.26 3.31 + Lcross 12.84 8.10 26.30 3.21 + Lorigin + Lcross 12.72 7.90 21.91 3.05 + Lorigin + Lcross + Lreg 12.30 7.05 25.10 2.22 
+
+in Tab. 2) that sequentially estimates orientation and refines pose, yet it still underperforms compared with VIRD. 
+
+4.5. Ablation study 
+
+All ablations were conducted on the KITTI dataset using a VGG16 backbone in the cross-area evaluation setting. 
+
+Dual-axis transformation. As shown in Tab. 3, we eval-uated the effectiveness of dual-axis transformation. The baselines include satellite-to-ground projective transforma-tion [18] (S2G), ground-to-satellite projective transforma-tion [21] (G2S), and polar transformation without attention (Polar). Incorporating positional attention (Polar + PA) out-performed all baselines, achieving median errors of 9.76 m and 3.44 ◦ for position and orientation, respectively. Adding contextual information (Polar + CEPA) further reduced the median position error to 8.88 m. These results highlight that the dual-axis transformation is a powerful alternative to traditional geometry-based approaches. Fig. 5 (second column) visualizes CEPA’s attention weights, demonstrat-ing its ability to capture vertical correspondences between structures in the ground view ( e.g ., roofs, roads) and the corresponding vertical positions in the satellite view. 33699 GT Ours Ground-view    
+
+> Pose estimation results Original image CEPA Original-view recon Cross-view recon
+> Sat attn weights Polar-transformed satellite-view
+> CE ground attn weights (a) Example 1 GT Ours Ground-view
+> Sat attn weights Polar-transformed satellite-view
+> CE ground attn weights
+> (b) Example 2
+
+Figure 5. Visualization of CEPA’s attention weights, view reconstruction, and pose estimation results from VIRD. 12 14 16 18 
+
+> Mean position error (m)
+> 020 40 60 80
+> Mean orien. error (°)
+> CCVPE FG2 Ours
+
+Figure 6. Ablation study of robustness to orientation noise on KITTI [5]. Larger markers denote higher noise levels ( ±10 ◦,
+
+±60 ◦, ±120 ◦, and ±180 ◦). 
+
+View-reconstruction loss. Tab. 4 evaluates the impact of the view-reconstruction loss. Incorporating both original and cross-view reconstruction consistently improves perfor-mance compared with CEPA without reconstruction. The most notable improvement is a 39.1% reduction in mean orientation error when applying both reconstruction losses. This result highlights the importance of capturing vertical structures, particularly in ambiguous scenarios where simi-lar road shapes can lead to reversed orientation predictions. As illustrated in the third and fourth columns of Fig. 5, the trained descriptors successfully reconstruct road layouts and approximate building shapes while filtering out objects not shared across views such as cars and side roads. These findings demonstrate that the view-reconstruction loss pro-motes view-invariant representations by encouraging the model to focus on cross-view consistent structures. 
+
+Regression module. The regression module refines the predicted coarse pose to improve pose estimation precision. As shown in Tab. 4, it reduces the median position and ori-entation errors by 0.85 m and 0.83 ◦, respectively, compared with the model without regression. Although the regression module slightly increases the mean orientation error, this effect arises from higher directional precision: when coarse matching predicts the opposite direction, the refined orien-tation becomes farther from the ground truth, while predic-tions close to the correct direction become more precise. 
+
+Robustness to orientation noise. Fig. 6 shows the mean position and orientation errors of CCVPE [35], FG2 [31], and our VIRD under different levels of orientation noise (±10 ◦, ±60 ◦, ±120 ◦, and ±180 ◦). Because orientation noise simultaneously affects both position and orientation estimates, we jointly visualize them to capture their coupled behavior. As orientation noise increases, the errors become larger, and greater distances between markers indicate more severe performance degradation. VIRD consistently main-tains low errors across all noise levels, demonstrating strong robustness to orientation noise compared with CCVPE and FG2. 
+
+## 5. Conclusion 
+
+This paper presented VIRD, a novel cross-view pose esti-mation method that bridges the ground–satellite viewpoint gap by constructing view-invariant representations. To en-sure view invariance, VIRD introduces a dual-axis transfor-mation and a view-reconstruction loss. Experiments on the KITTI and VIGOR datasets demonstrate the superiority of the proposed method. Future work will extend this approach to more challenging 6-DoF pose estimation tasks for both on the ground and airborne. 33700 6. Acknowledgements 
+
+This work was funded and supported by the grant from Han-wha Aerospace as part of the development of autonomous driving technology for unstructured environment. The stu-dents are supported by the BK21 FOUR from the Ministry of Education (Republic of Korea). 
+
+## References 
+
+[1] Boaz Ben-Moshe, Elazar Elkin, Harel Levi, and Ayal Weiss-man. Improving accuracy of GNSS devices in urban canyons. In Proceedings of the Canadian Conference on Computational Geometry , pages 511–515, 2011. 1 [2] Benjamin Congram and Timothy D Barfoot. Relatively lazy: Indoor-outdoor navigation using vision and GNSS. In Pro-ceedings of the Conference on Computer and Robot Vision ,pages 25–32, 2021. 1 [3] Artur Back de Luca, George Giapitzakis, Shenghao Yang, Petar Veliˇ ckovi´ c, and Kimon Fountoulakis. Positional at-tention: Out-of-distribution generalization and expressiv-ity for neural algorithmic reasoning. arXiv preprint arXiv:2410.01686 , 2024. 2, 4 [4] Jia Deng, Wei Dong, Richard Socher, Li-Jia Li, Kai Li, and Li Fei-Fei. ImageNet: A large-scale hierarchical image database. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 248–255, 2009. 6 [5] Andreas Geiger, Philip Lenz, Christoph Stiller, and Raquel Urtasun. Vision meets robotics: The KITTI dataset. The International Journal of Robotics Research , 32(11):1231– 1237, 2013. 6, 7, 8, 1, 2, 3, 4 [6] Kaiming He, Xiangyu Zhang, Shaoqing Ren, and Jian Sun. Deep residual learning for image recognition. In Proceed-ings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 770–778, 2016. 6 [7] Diederik Kingma and Jimmy Ba. ADAM: A method for stochastic optimization. In Proceedings of the International Conference on Learning Representations , 2015. 6 [8] Alex Junho Lee, Seungwon Song, Hyungtae Lim, Woojoo Lee, and Hyun Myung. (LC) 2: LiDAR-camera loop con-straints for cross-modal place recognition. IEEE Robotics and Automation Letters , 8(6):3589–3596, 2023. 1 [9] Wooju Lee, Juhye Park, Dasol Hong, Changki Sung, Young-woo Seo, Dongwan Kang, and Hyun Myung. PIDLoc: Cross-view pose optimization network inspired by PID Con-trollers. arXiv preprint arXiv:2503.02388 , 2025. 1, 2, 3 [10] Mathias Lemmens and Mathias Lemmens. Global navigation satellite systems and inertial navigation. Geo-information: Technologies, Applications and the Environment , pages 55– 83, 2011. 1 [11] Ted Lentsch, Zimin Xia, Holger Caesar, and Julian FP Kooij. SliceMatch: Geometry-guided aggregation for cross-view pose estimation. In Proceedings of the IEEE/CVF Confer-ence on Computer Vision and Pattern Recognition , pages 17225–17234, 2023. 1, 2, 3, 6, 7, 5 [12] Kenneth Levenberg. A method for the solution of certain non-linear problems in least squares. Quarterly of Applied Mathematics , 2(2):164–168, 1944. 2 [13] Donald W Marquardt. An algorithm for least-squares esti-mation of nonlinear parameters. Journal of the Society for Industrial and Applied Mathematics , 11(2):431–441, 1963. 2[14] Aaron van den Oord, Yazhe Li, and Oriol Vinyals. Repre-sentation learning with contrastive predictive coding. arXiv preprint arXiv:1807.03748 , 2018. 5, 3 [15] Maxime Oquab, Timoth´ ee Darcet, Th´ eo Moutakanni, Huy Vo, Marc Szafraniec, Vasil Khalidov, Pierre Fernandez, Daniel Haziza, Francisco Massa, Alaaeldin El-Nouby, et al. DINOv2: Learning robust visual features without supervi-sion. Transactions on Machine Learning Research , 2024. 6 [16] Paul-Edouard Sarlin, Daniel DeTone, Tsun-Yi Yang, Armen Avetisyan, Julian Straub, Tomasz Malisiewicz, Samuel Rota Bulo, Richard Newcombe, Peter Kontschieder, and Vasileios Balntas. OrienterNet: Visual localization in 2D public maps with neural matching. In Proceedings of the IEEE/CVF Con-ference on Computer Vision and Pattern Recognition , pages 21632–21642, 2023. 2 [17] Felix Schmidt and Mattia A Di Gangi. Bridging the gap between position-based and content-based self-attention for neural machine translation. In Proceedings of the Eighth Conference on Machine Translation , pages 507–521, 2023. 4, 1 [18] Yujiao Shi and Hongdong Li. Beyond cross-view image retrieval: Highly accurate vehicle localization using satel-lite image. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 17010– 17020, 2022. 1, 2, 3, 4, 6, 7 [19] Yujiao Shi, Liu Liu, Xin Yu, and Hongdong Li. Spatial-aware feature aggregation for cross-view image based geo-localization. Advances in Neural Information Processing Systems , pages 10090–10100, 2019. 1, 2, 3, 4 [20] Yujiao Shi, Xin Yu, Dylan Campbell, and Hongdong Li. Where am I looking at? Joint location and orientation es-timation by cross-view matching. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 4064–4072, 2020. 2, 3, 4 [21] Yujiao Shi, Fei Wu, Akhil Perincherry, Ankit Vora, and Hongdong Li. Boosting 3-DoF ground-to-satellite camera localization accuracy via geometry-guided cross-view trans-former. In Proceedings of the IEEE/CVF International Con-ference on Computer Vision , pages 21516–21526, 2023. 1, 2, 3, 4, 7 [22] Karen Simonyan and Andrew Zisserman. Very deep convo-lutional networks for large-scale image recognition. arXiv preprint arXiv:1409.1556 , 2014. 6 [23] Zhenbo Song, Xianghui Ze, Jianfeng Lu, and Yujiao Shi. Learning dense flow field for highly-accurate cross-view camera localization. Advances in Neural Information Pro-cessing Systems , 36:70612–70625, 2023. 1, 6, 7 [24] Mingxing Tan and Quoc Le. EfficientNet: Rethinking model scaling for convolutional neural networks. In Proceedings of the International Conference on Machine Learning , pages 6105–6114, 2019. 6 33701 [25] Sebastian Thrun, Wolfram Burgard, and Dieter Fox. Proba-bilistic Robotics . MIT Press, 2005. 1 [26] Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszko-reit, Llion Jones, Aidan N Gomez, Łukasz Kaiser, and Illia Polosukhin. Attention is all you need. Advances in Neural Information Processing Systems , 30, 2017. 1 [27] Shan Wang, Yanhao Zhang, Akhil Perincherry, Ankit Vora, and Hongdong Li. View consistent purification for accurate cross-view localization. In Proceedings of the IEEE/CVF International Conference on Computer Vision , pages 8197– 8206, 2023. 2 [28] Shan Wang, Yanhao Zhang, Ankit Vora, Akhil Perincherry, and Hongdong Li. Satellite image based cross-view localiza-tion for autonomous vehicle. In Proceedings of the IEEE In-ternational Conference on Robotics and Automation , pages 3592–3599, 2023. 3 [29] Shan Wang, Chuong Nguyen, Jiawei Liu, Yanhao Zhang, Sundaram Muthu, Fahira Afzal Maken, Kaihao Zhang, and Hongdong Li. View from above: Orthogonal-view aware cross-view localization. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition ,pages 14843–14852, 2024. 2 [30] Xiaolong Wang, Runsen Xu, Zhuofan Cui, Zeyu Wan, and Yu Zhang. Fine-grained cross-view geo-localization using a correlation-aware homography estimator. Advances in Neu-ral Information Processing Systems , 36:5301–5319, 2023. 1, 2, 7 [31] Zimin Xia and Alexandre Alahi. FG 2: Fine-grained cross-view localization by fine-grained feature matching. In Pro-ceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 6362–6372, 2025. 1, 6, 7, 8 [32] Zimin Xia, Olaf Booij, Marco Manfredi, and Julian FP Kooij. Geographically local representation learning with a spatial prior for visual localization. In Proceedings of the European Conference on Computer Vision Workshops , pages 557–573, 2020. 1 [33] Zimin Xia, Olaf Booij, Marco Manfredi, and Julian FP Kooij. Cross-view matching for vehicle localization by learning ge-ographically local representations. IEEE Robotics and Au-tomation Letters , 6(3):5921–5928, 2021. 1 [34] Zimin Xia, Olaf Booij, Marco Manfredi, and Julian FP Kooij. Visual cross-view metric localization with dense uncertainty estimates. In Proceedings of the European Conference on Computer Vision , pages 90–106, 2022. 2, 7 [35] Zimin Xia, Olaf Booij, and Julian FP Kooij. Convolutional cross-view pose estimation. IEEE Transactions on Pattern Analysis and Machine Intelligence , 2023. 1, 2, 3, 5, 6, 7, 8, 4[36] Hongji Yang, Xiufan Lu, and Yingying Zhu. Cross-view geo-localization with layer-to-layer transformer. Advances in Neural Information Processing Systems , 34:29009–29020, 2021. 1 [37] Huan Yin, Xuecheng Xu, Sha Lu, Xieyuanli Chen, Rong Xiong, Shaojie Shen, Cyrill Stachniss, and Yue Wang. Asurvey on global LiDAR localization: Challenges, advances and open problems. International Journal of Computer Vi-sion , 132(8):3139–3171, 2024. 1 [38] Sijie Zhu, Taojiannan Yang, and Chen Chen. VIGOR: Cross-view image geo-localization beyond one-to-one retrieval. In 
+
+Proceedings of the IEEE/CVF Conference on Computer Vi-sion and Pattern Recognition , pages 3640–3649, 2021. 6, 7, 333702

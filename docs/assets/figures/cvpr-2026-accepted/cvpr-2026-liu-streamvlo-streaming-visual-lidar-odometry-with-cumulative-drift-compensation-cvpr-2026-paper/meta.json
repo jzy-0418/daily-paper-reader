@@ -1,0 +1,150 @@
+{
+  "version": 2,
+  "extractor": "pymupdf-images",
+  "figures": [
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-001.webp",
+      "caption": "",
+      "page": 3,
+      "index": 1,
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-002.webp",
+      "caption": "",
+      "page": 3,
+      "index": 2,
+      "width": 745,
+      "height": 376
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-003.webp",
+      "caption": "",
+      "page": 3,
+      "index": 3,
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-004.webp",
+      "caption": "",
+      "page": 3,
+      "index": 4,
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-005.webp",
+      "caption": "",
+      "page": 3,
+      "index": 5,
+      "width": 745,
+      "height": 376
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-006.webp",
+      "caption": "",
+      "page": 3,
+      "index": 6,
+      "width": 745,
+      "height": 376
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-007.webp",
+      "caption": "",
+      "page": 7,
+      "index": 7,
+      "width": 719,
+      "height": 563
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-008.webp",
+      "caption": "",
+      "page": 7,
+      "index": 8,
+      "width": 705,
+      "height": 562
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-009.webp",
+      "caption": "",
+      "page": 7,
+      "index": 9,
+      "width": 709,
+      "height": 559
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-010.webp",
+      "caption": "",
+      "page": 7,
+      "index": 10,
+      "width": 717,
+      "height": 553
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-011.webp",
+      "caption": "",
+      "page": 7,
+      "index": 11,
+      "width": 2326,
+      "height": 2001
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-012.webp",
+      "caption": "",
+      "page": 7,
+      "index": 12,
+      "width": 2236,
+      "height": 2001
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-013.webp",
+      "caption": "",
+      "page": 7,
+      "index": 13,
+      "width": 1489,
+      "height": 594
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-014.webp",
+      "caption": "",
+      "page": 8,
+      "index": 14,
+      "width": 2381,
+      "height": 721
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-015.webp",
+      "caption": "",
+      "page": 8,
+      "index": 15,
+      "width": 2381,
+      "height": 721
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-016.webp",
+      "caption": "",
+      "page": 8,
+      "index": 16,
+      "width": 1280,
+      "height": 1025
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-017.webp",
+      "caption": "",
+      "page": 8,
+      "index": 17,
+      "width": 478,
+      "height": 514
+    },
+    {
+      "url": "assets/figures/cvpr-2026-accepted/cvpr-2026-liu-streamvlo-streaming-visual-lidar-odometry-with-cumulative-drift-compensation-cvpr-2026-paper/fig-018.webp",
+      "caption": "",
+      "page": 8,
+      "index": 18,
+      "width": 472,
+      "height": 510
+    }
+  ]
+}

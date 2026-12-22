@@ -1,0 +1,652 @@
+Title: PAUL: Uncertainty-Guided Partition and Augmentation for Robust Cross-View Geo-Localization under Noisy Correspondence
+
+URL Source: https://openaccess.thecvf.com/content/CVPR2026/papers/Li_PAUL_Uncertainty-Guided_Partition_and_Augmentation_for_Robust_Cross-View_Geo-Localization_under_CVPR_2026_paper.pdf
+
+Published Time: Sat, 16 May 2026 16:46:49 GMT
+
+Number of Pages: 10
+
+Markdown Content:
+# PAUL: Uncertainty-Guided Partition and Augmentation for Robust Cross-View Geo-Localization under Noisy Correspondence 
+
+## Zheng Li 1 Xueyi Zhang 2,3 Yanming Guo 1 Yuxiang Xie 1
+
+## Zhaoyun Ding 1 Siqi Cai 2,4 Haizhou Li 2,3 Mingrui Lao 1†
+
+> 1
+
+## National University of Defense Technology, Changsha, China 
+
+> 2
+
+## Shenzhen Loop Area Institute, Shenzhen, China 
+
+> 3
+
+## School of Artificial Intelligence, The Chinese University of Hong Kong, Shenzhen, China 
+
+> 4
+
+## Harbin Institute of Technology, Shenzhen, China  
+
+> lizheng18@nudt.edu.cn laomingrui@vip.sina.cn
+
+## Abstract 
+
+Cross-view geo-localization (CVGL) is a critical task for UAV navigation, event detection, and aerial surveying, where existing approaches learn a shared embedding for drone and satellite images. However, these methods gener-ally assume perfect alignment of image pairs in the training data, an assumption that rarely holds in practice. In real-world scenarios, factors such as urban canyon effects, elec-tromagnetic interference, and adverse weather frequently induce GPS drift, resulting in systematic alignment shifts 
+
+where only partial correspondences exist between image pairs. Despite its prevalence, the noisy correspondence is-sue in CVGL is still underexplored. To address the gap, this work presents the first systematic investigation of the 
+
+Noisy Correspondence in Cross-View Geo-Localization (NC-CVGL) problem, specifically focusing on the practi-cal scenario where a significant portion of training pairs exhibit spatial misalignment due to GPS drift. To tackle this challenge, we propose PAUL (Partition and Augmentation by Uncertainty Learning), a novel yet practical framework that achieves noise-robust learning through three coordi-nated mechanisms: Co-partition separates noisy from clean samples using loss patterns; Co-augmentation enhances high-confidence regions guided by uncertainty; and Co-training refines learning through an evidential regularizer. Unlike prior methods that mainly filter noisy samples, PAUL leverages them effectively through this collaborative design. Comprehensive experiments validate the effectiveness of the proposed novel components in PAUL, which consistently outperforms other competitive noisy correspondence meth-ods in various noise ratios. 
+
+> †Corresponding author. Noisy
+
+Google Earth  
+
+> True
+> (𝟐𝟖 ∘𝐍, 𝟏𝟏𝟐 ∘𝐄)
+> (𝟐𝟖 ∘𝐍, 𝟏𝟏𝟑 ∘𝐄)
+> Satellite
+> UAV
+> Satellite Image
+> ⋯
+> Noisy
+> Figure 1. NC-CVGL : Noisy correspondence resulting from inac-curate GPS information during data collection, leading to system-atic misalignment between paired images.
+
+## 1. Introduction 
+
+UAV-Satellite Cross-View Geo-Localization (CVGL) aims to establish accurate correspondences between UAV-captured and satellite imagery for precise localization. This technology supports various UAV applications, including navigation, event detection, and aerial mapping [22, 33, 44]. To formulate the problem, existing advanced methods typi-cally employ metric learning to match cross-view images by embedding them into shared feature spaces [5]. However, these approaches often rely on the assumption of perfect alignment and substantial spatial overlap in training image pairs, an idealization that rarely holds in practical scenarios. In real-world data collection for CVGL, multiple factors including urban canyons, electromagnetic interference, and adverse weather conditions frequently induce GPS drift. As This CVPR paper is the Open Access version, provided by the Computer Vision Foundation. Except for this watermark, it is identical to the accepted version; the final published version of the proceedings is available on IEEE Xplore. 5389 illustrated in Fig. 1, such coordinate inaccuracies result in systematic misalignments where satellite image tiles are offset from actual UAV capture locations. Consequently, many training pairs exhibit only partial spatial overlap de-spite semantic relevance, thereby degrading model perfor-mance. To address this practical challenge, we formally define and investigate the Noisy Correspondence in CVGL (NC-CVGL ) problem, which simulates the impact of GPS drift in real deployment scenarios. This problem characterizes varying degrees of spatial misalignment in training pairs caused by coordinate inaccuracies. We quantify spatial cor-respondence quality using Intersection over Union (IoU), distinguishing well-aligned pairs from semi-positive noisy pairs with partial overlap. By tackling NC-CVGL, our work aims to mitigate the adverse effects of real-world GPS drift and enhance the robustness of cross-view geo-localization systems. NC-CVGL differs fundamentally from classical noisy correspondence problems, as it stems from coordinate in-accuracies causing systematic alignment bias rather than complete mismatches (Fig. 1). While existing noisy cor-respondence methods either underutilize noisy data by dis-carding it entirely [11, 14, 20, 38] or repurpose it as neg-ative samples or feature space anchors [39, 43], such ap-proaches prove suboptimal for NC-CVGL. The noisy pairs in NC-CVGL often retain substantial valuable information despite spatial misalignment, making their complete ex-clusion wasteful. This noise presents significant learning challenges: it forces nominally positive pairs to sustain high training loss and perturbs metric margins, substantially degrading model performance (Fig. 2). Although previ-ous work addresses test-time viewpoint issues [3], the sys-tematic correspondence noise induced by GPS drift during training remains under-explored, particularly in developing methods that can effectively leverage the informational con-tent within noisy pairs. 55.21 46.27 42.15 41.92 72.29 63.20 56.93 55.13 0 0.3 0.6 0.9 045 50 55 Cross-Area Same-Area Noise Ratio 0 0.3 0.6 0.9 060 70 
+
+> Figure 2. State-of-the-art CVGL model Sample4Geo suffers no-ticeable performance degradation as the noise ratio increases.
+
+To address the challenges of NC-CVGL, we intro-duce PAUL (Partition and Augmentation by Uncertainty 
+
+Learning), a unified framework that transitions from ag-gressive noise filtering to latent signal exploitation. This approach enhances robustness through three systematically integrated components. First, Co-partition disentangles clean and noisy paris by analyzing the distinct learn-ing dynamics of loss distributions. Subsequently, Co-augmentation rectifies the identified noisy pairs. Guided by evidential uncertainty cues, this module mines trust-worthy local alignments to synthesize pseudo-clean su-pervision, thereby recovering valid signals from corrupted data. Finally, dual networks are optimized via Co-training 
+
+with an evidential objective. This objective functions as a reliability-aware regularizer, attenuating the influence of unreliable samples by penalizing high-uncertainty predic-tions, while simultaneously capitalizing on the rectified in-formation for superior representation learning. 
+
+Our main contributions are summarized as follows: 
+
+• Task contribution: To our best knowledge, this work serves as a pioneering study in systematically defining the NC-CVGL task and offering a theoretical analysis of alignment noise resulting from real-world GPS drift. • Methodological contribution: We introduce the PAUL, grounded in uncertainty theory, which partitions and aug-ments both “clean” and “noisy” data samples, extracts high-confidence information, and, by integrating eviden-tial deep learning, achieves superior noisy data utilization and robustness compared to prior Noisy Correspondence methods; • Experimental contribution: Extensive experiments on widely adopted datasets under various noise ratios demonstrate that PAUL achieves superior performance compared to other Noisy Correspondence methods. 
+
+## 2. Related Works 
+
+Cross-View Geo-Localization Cross-view geo-localization (CVGL) aims to predict the geographic location of ground-level or UAV images by matching them to geo-tagged satellite views. Early handcrafted approaches [1, 2, 23] struggled with scale and viewpoint changes. Deep learning has since brought significant advances on benchmarks like CVUSA [42], CVACT [24], and Vigor [46], Recent advancements include hard negative mining [5] and techniques such as unsupervised learning and cross-modal synthesis to reduce annotation costs and further narrow the domain gap between ground and satellite views [19, 21, 32]. UAV-specific datasets also begin to consider annotation noise and practical deployment scenarios [4, 15, 44, 45]. Furthermore, structure-aware and part-based representations have been explored to improve robustness in challenging real-world conditions [3, 31]. 
+
+However, most approaches still assume well-aligned training pairs, which is unrealistic for real UAV scenarios with frequent misalignment and noisy labels. To the best of our knowledge, our work is the first to formally describe this challenging task and to propose a tailored 5390 Reference  
+
+> Query
+> Reference
+> Query
+> Reference
+> Query
+> Reference
+> Query
+> Reference
+> Query
+> Reference
+> Query
+> Reference
+> Query
+> Reference
+> Query
+> Reference
+> Query
+> Reference
+> Query
+> ViT ViT
+
+Warm Up 
+
+Partition 
+
+Augment 
+
+Training  ViT ViT 
+
+ViT 
+
+ViT     
+
+> Shared Weights
+> Reference
+> Drone
+> 𝑭𝑭𝒓𝒓𝟐𝟐 𝑭𝑭𝒓𝒓𝟏𝟏 𝑭𝑭𝒓𝒓𝟑𝟑 𝑭𝑭𝒓𝒓𝟒𝟒 ⋯𝑭𝑭𝒓𝒓𝑲𝑲
+> Similarity Score
+> Reference
+> Query
+> Dirichlet Distribution  (𝜶𝜶 )
+> �
+> �
+> Query
+
+ViT 
+
+ViT 
+
+Shared Weights             
+
+> 𝑭𝑭𝒓𝒓𝟐𝟐 𝒄𝒄
+> 𝑭𝑭𝒓𝒓𝟏𝟏 𝒄𝒄 𝑭𝑭𝒓𝒓𝟑𝟑 𝒄𝒄 𝑭𝑭𝒓𝒓𝟒𝟒 𝒄𝒄 ⋯𝑭𝑭𝒓𝒓𝑲𝑲 𝒄𝒄
+> Similarity Score
+> Reference
+> Query
+> Reference
+> Query
+> Reference
+> Query
+> 𝑭𝑭𝒓𝒓𝟐𝟐 𝒏𝒏
+> 𝑭𝑭𝒓𝒓𝟏𝟏 𝒏𝒏 𝑭𝑭𝒓𝒓𝟑𝟑 𝒏𝒏 𝑭𝑭𝒓𝒓𝟒𝟒 𝒏𝒏 ⋯𝑭𝑭𝒓𝒓𝑲𝑲 𝒏𝒏
+> Similarity Score
+> 𝑭𝑭𝒓𝒓𝟐𝟐 𝒂𝒂
+> 𝑭𝑭𝒓𝒓𝟏𝟏 𝒂𝒂 𝑭𝑭𝒓𝒓𝟑𝟑 𝒂𝒂 𝑭𝑭𝒓𝒓𝟒𝟒 𝒂𝒂 ⋯𝑭𝑭𝒓𝒓𝑲𝑲 𝒂𝒂
+> Similarity Score
+> Dirichlet Distribution  (𝜶𝜶 )
+
+(a) Training Pipeline  (b) Co-Augmentation Stage (exemplified by model B )
+
+(c) Co-Training Stage (exemplified by model A )
+
+Operation without Gradient 
+
+Foward Propagation 
+
+Back Propagation       
+
+> Mask Generation
+> Mask Generation
+> 𝒟𝒟𝑐𝑐 𝐴𝐴 𝒟𝒟𝑛𝑛 𝐴𝐴 𝒟𝒟𝑎𝑎𝑎𝑎𝑎𝑎 𝐴𝐴 𝒟𝒟𝑐𝑐 𝐵𝐵 𝒟𝒟𝑛𝑛 𝐵𝐵 𝒟𝒟𝑎𝑎𝑎𝑎𝑎𝑎 𝐵𝐵
+> 𝒟𝒟𝑛𝑛 𝐵𝐵 𝒟𝒟𝑐𝑐 𝐵𝐵
+> 𝒟𝒟𝑐𝑐 𝐴𝐴 𝒟𝒟𝑛𝑛 𝐴𝐴
+
+𝒟𝒟𝑛𝑛 𝐵𝐵 𝒟𝒟𝑎𝑎𝑎𝑎𝑎𝑎 𝐵𝐵 
+
+𝒟𝒟𝑐𝑐 𝐵𝐵  𝒟𝒟𝑛𝑛 𝐵𝐵 𝒟𝒟𝑎𝑎𝑎𝑎𝑎𝑎 𝐵𝐵 
+
+ℒ𝐸𝐸𝐸𝐸𝐸𝐸 𝐴𝐴 
+
+ℒ𝑚𝑚 𝑎𝑎 𝑚𝑚 𝑐𝑐 𝑚 𝐴𝐴 
+
+ℒ𝐼𝐼 𝑛𝑛 𝐼𝐼𝐼𝐼𝐼𝐼𝐼𝐼 𝐸𝐸 
+
+> 𝑎𝑎𝑎𝑎𝑎𝑎
+
+ℒ𝐼𝐼 𝑛𝑛 𝐼𝐼𝐼𝐼𝐼𝐼𝐼𝐼 𝐸𝐸 
+
+> 𝑐𝑐
+
+ℒ𝑒𝑒 Figure 3. Conceptual Illustration of PAUL: (a) The complete framework, integrating both co-augmentation and co-training components. 
+
+(b) Co-augmentation: noisy data are augmented based on EDL to enrich the training set. (c) Co-Training: two models are jointly optimized on the updated set, allowing mutual knowledge transfer and robustness to label noise. 
+
+framework specifically designed to address this limitation. We emphasize that CVUSA, CVACT, and VIGOR are predominantly ground–satellite datasets, whereas our work explicitly targets the UAV–satellite setting: the query im-ages are captured by UAV platforms and paired with nadir satellite tiles retrieved and cropped from a global/regional basemap using the UAV’s recorded GPS coordinates. This UAV–satellite formulation introduces distinct viewing geometry, scale and platform attitude effects, and a higher prevalence of GPS-induced correspondence noise, which our method is specifically designed to handle. 
+
+Noisy Correspondence Learning from noisy correspon-dences is challenging in automatically labeled datasets [14]. Traditional strategies involve small-loss selection [11, 14, 20, 38], while recent methods explore predictive in-consistency, uncertainty estimation [8, 27, 40, 41], re-matching [12], pseudo-pairing [7], robust objectives [13, 28, 29], or soft correspondence [39, 43]. Most focus on obvious mismatches or semantic noise, as in cross-modal retrieval. In CVGL, label noise is more subtle, typically spa-tial or partial misalignment, not semantic error. Despite its prevalence in real UAV data, most CVGL methods only im-prove robustness at inference [3, 34], still relying on clean training data. To our knowledge, we are among the first to explicitly address noisy training correspondences in CVGL, enabling noise-resistant geo-matching. 
+
+Data Uncertainty and Evidential Deep Learning Con-ventional neural networks lack explicit uncertainty mod-eling, which is problematic for noisy data [35]. Uncer-tainty, aleatoric or epistemic, can be estimated with deter-ministic schemes [30], Bayesian inference [9, 17], ensem-bling [16], or test-time augmentation [10, 26]. Evidential Deep Learning [30] deterministically aggregates evidence and quantifies predictive vacuity. This is especially effective for identifying partially-aligned correspondences which is a key challenge in NC-CVGL. 
+
+## 3. Methodology 
+
+3.1. Problem Definition 
+
+In the Noisy Correspondence on Cross-View Geo-Localization (NC-CVGL), let Q = {qi}Ni=1 be a set of UAV images and R = {rj }Mj=1 a set of satellite images, each with geolocation annotations. Due to GPS drift or annota-tion errors, some pairs (qi, r j ) may be spatially misaligned. As shown in Fig. 4, we measure their spatial overlap us-ing Intersection over Union IoU( qi, r j ), and use thresholds 
+
+τm = 0 .39 and τs = 0 .14 to divide training pairs into: 
+
+P = {(qi, r j ) | IoU( qi, r j ) > τ m} (1) 
+
+N = {(qi, r j ) | τs < IoU( qi, r j ) ≤ τm} , (2) where P denotes well-aligned positive pairs, and N in-cludes semi-positive pairs with spatial noise but partial 5391 overlap. For each pair, yij ∈ { 0, 1} is the observed an-notation indicating a matching pair, while zij ∈ { 0, 1} is a latent variable indicating whether the pair is a noisy semi-positive one (misaligned but overlapping). In practice, yij 
+
+is observed and used for training, but zij is unobserved. The goal is to learn an embedding function fθ : Q ∪ R → Rd
+
+such that matching pairs are mapped close in feature space. The training objective is: 
+
+f ∗ 
+
+> θ
+
+= arg min 
+
+> fθ
+
+E(qi,r j )∈P∪N 
+
+yij · ℓ(fθ (qi), f θ (rj ), z ij ),
+
+(3) where the loss ℓ depends on the (unobserved) noise indica-tor zij . Thus, the model must be robust to label noise arising from spatial misalignment. 
+
+> Figure 4. Noisy samples and clean samples are divided based on their IoU with the drone-view images.
+
+3.2. The Proposed Method 
+
+Motivated by the demand to fully utilize both clean and noisy correspondences while mitigating noise impact, our proposed PAUL framework jointly leverages two indepen-dently and randomly initialized, identical neural networks and proceeds in three collaborative stages (Fig. 3(a)): (1) Co-partition: probabilistically partitioning clean and noisy pairs; (2) Co-augment: uncertainty-based spatial augmen-tation; (3) Co-training: dual-network supervision using ex-changed datasets. 
+
+3.2.1. Co-partition: Collaborative Division and Noise Controllable Sample Selection 
+
+We base our model on the Sample4Geo framework. For a training pair (qi, r j ), the embedding features are extracted, and the InfoNCE loss is computed: 
+
+ℓInfoNCE = − log exp( S(qi, r j )/τ )
+
+P 
+
+> k
+
+exp( S(qi, r k)/τ ) , (4) where S(·) is feature similarity and τ is temperature. Empirically, the distribution of ℓInfoNCE over all training pairs naturally forms a mixture model, with low losses clus-tering for clean pairs (high IoU) and high losses for noisy pairs. This inspires us to adopt a soft and probabilistic partitioning by fitting a two-component Gaussian Mixture Model (GMM) over the loss values: 
+
+p(ℓ|θ) = β · N (ℓ; μc, σ 2 
+
+> c
+
+) + (1 − β) · N (ℓ; μn, σ 2
+
+> n
+
+), (5) where the first component models clean samples and the second noisy samples, and β is the mixture weight. The EM algorithm is used to update these parameters. Each sample receives a posterior probability of being clean, 
+
+wi = β · N (ℓi; μc, σ 2 
+
+> c
+
+)
+
+β · N (ℓi; μc, σ 2 
+
+> c
+
+) + (1 − β) · N (ℓi; μn, σ 2
+
+> n
+
+) (6) so that all pairs are simultaneously assigned soft mem-bership to “clean” and “noisy” sets without arbitrary hard thresholds. This naturally allocates noisy (semi-positive) samples for further utilization rather than discarding them. 
+
+3.2.2. Co-augmentation: Uncertainty-aware Region Masking via Evidential Deep Learning 
+
+To extract valuable local information from noisy pairs, we propose an uncertainty-aware masking mechanism via Ev-idential Deep Learning. This approach filters out high-uncertainty backgrounds to preserve only high-confidence regions, effectively distilling reliable signals from noise. As illustrated in Fig. 3(b), to quantify uncertainty in the absence of ground-truth labels, we formulate the matching process within a batch of K samples as a K-way classifica-tion problem. Specifically, for each sample i, the similarity logits si ∈ RK (derived from the i-th row of the similarity matrix) are transformed into an evidence vector ei:
+
+ei = exp 
+
+
+
+tanh 
+
+ si
+
+τ
+
+ 
+
+, (7) where τ is the temperature parameter. This evidence param-eterizes a Dirichlet distribution with parameters αi = ei +1 
+
+and concentration strength Ai = PKk=1 αik . Consequently, the mean and variance of the pseudo-class probability pre-dictions are derived as: 
+
+E[pik ] = αik 
+
+Ai
+
+, Var( pik ) = αik (Ai − αik )
+
+A2 
+
+> i
+
+(Ai + 1) . (8) To optimize this evidential belief, the EDL loss ℓEDL is computed as: 
+
+ℓEDL =
+
+> K
+
+X
+
+> i=1
+
+( KX
+
+> k=1
+
+"
+
+yik − αik 
+
+Ai
+
+2
+
++ αik (Ai − αik )
+
+A2 
+
+> i
+
+(Ai + 1) 
+
+#
+
++ λ KL (Dir( αi) ∥ Dir( 1)) 
+
+)
+
+, (9) where the first term represents the Mean Squared Error (MSE) objective, and the second term acts as a Kullback-Leibler (KL) divergence regularizer enforcing a uniform 5392 prior. The total uncertainty for sample i is quantified as 
+
+ui = K/ (P 
+
+> k
+
+αik ).Leveraging the interpretability of this formulation, we generate spatial masks to pinpoint critical regions via EDL-derived gradients. Specifically, we obtain the normalized activation map Hx firstly: 
+
+Hx = Normalize( Gx), G x = ∂LEDL 
+
+∂x , (10) where Gx denotes channel-wise mean pooling. To ensure the mask focuses on the most salient features, we apply a filtering and selection process: 
+
+˜Mx = I[Hx > η ], Mx = Cmax ( ˜Mx), (11) where η is a threshold used to filter out low-response back-ground noise. The operator Cmax (·) extracts the largest con-nected component. This operation effectively removes am-biguous fragments and isolates the primary region of inter-est for robust model updates. 
+
+3.2.3. Co-training: Cross-supervised Robust Learning 
+
+Despite data purification in prior stages, standard con-trastive learning remains prone to confirmation bias from residual noise. To ensure robust convergence, we employ a Co-training strategy with an evidential regularizer, penaliz-ing high-uncertainty predictions to suppress unreliable sig-nals. Specifically, following established noisy correspon-dence paradigms [14, 38], we co-train two independent net-works, A and B. At each iteration, the networks exchange supervision by sharing their respective sample selections (categorized as clean, augmented, or noisy) with their peer. For instance, the training set for model A is constructed us-ing the partition derived from model B: 
+
+DA = DBc ∪ D Baug ∪ D Bn . (12) The optimization objective for network A is then decom-posed into a standard matching term for reliable data and the proposed evidential term for the remaining noisy data: 
+
+LA 
+
+> total
+
+= X  
+
+> (qi,r j)∈D Bc∪D Baug
+
+ℓInfoNCE (qi, r j )
+
+| {z }
+
+> Lmatch
+
++ λEDL 
+
+X 
+
+> (qi,r j)∈D Bn
+
+ℓEDL (qi, r j )
+
+| {z }
+
+> LEDL
+
+, (13) where λEDL serves as a trade-off hyperparameter. In summary, Algorithm 1 outlines the complete work-flow of the proposed PAUL framework. By adaptively partitioning training pairs via GMM-based loss statistics, rectifying noisy samples through uncertainty-aware region 
+
+Algorithm 1 Overview of PAUL 
+
+Require: Query set Q, Reference set R, labels yij 
+
+Ensure: Embedding networks fθA , f θB 
+
+> 1:
+
+Initialize parameters θA, θB for A, B  
+
+> 2:
+
+// Warmup  
+
+> 3:
+
+for warmup iteration do  
+
+> 4:
+
+for m ∈ { A, B } do  
+
+> 5:
+
+Update θm via InfoNCE (Eq. 4)  
+
+> 6:
+
+end for  
+
+> 7:
+
+end for  
+
+> 8:
+
+for each epoch do  
+
+> 9:
+
+for minibatch {(qi, r j )} do  
+
+> 10:
+
+for m ∈ { A, B } do  
+
+> 11:
+
+// Co-partition  
+
+> 12:
+
+Compute InfoNCE loss ℓmi for all pairs; fit GMM (Eq. 5, 6), partition Dmc , Dmn 
+
+> 13:
+
+// Co-augmentation  
+
+> 14:
+
+for xmi ∈ D mn do  
+
+> 15:
+
+Compute evidence ei (Eq. 7), Dirichlet αi,and LEDL (Eq. 9)  
+
+> 16:
+
+Compute mask Mx by saliency map (Eq. 10), mask low-confidence regions, add to Dmaug  
+
+> 17:
+
+end for  
+
+> 18:
+
+end for  
+
+> 19:
+
+// Co-training  
+
+> 20:
+
+DA ← D Bc ∪ D Baug ∪ D Bn 
+
+> 21:
+
+DB ← D Ac ∪ D Aaug ∪ D An (Eq. 12)  
+
+> 22:
+
+Update θA, θB using Eq. 13  
+
+> 23:
+
+end for  
+
+> 24:
+
+end for  
+
+> 25:
+
+return fθA , f θB
+
+masking, and maximizing information recovery via dual-network co-training, our approach effectively tackles the challenges of NC-CVGL. 
+
+## 4. Experiments 
+
+4.1. Datasets 
+
+We evaluate our method on two benchmark datasets: the large-scale, publicly available synthetic GTA-UAV dataset [15], and a real-world dataset that we construct based on the UAV-VisLoc dataset [37]. The GTA-UAV dataset, consisting of 33,763 UAV images with precise GPS annotations, provides both positive and semi-positive sam-ples, enabling comprehensive evaluation in both cross-area and same-area splits. Notably, to the best of our knowl-edge, GTA-UAV is currently the only publicly available dataset that contains both positive and semi-positive sam-ples suitable for the NC-CVGL task. The UAV-VisLoc dataset contains 6,742 pairs of nadir UAV images and cor-responding high-resolution satellite maps across 11 regions 5393 Table 1. A comparison of performance on GTA-UAV with noise rates of 0.0%, 30.0%, and 60.0%. The best and second-best results are marked in bold and underlined, respectively. 
+
+Noise Ratio Method Cross-Area Same-Area 
+
+R@1 ↑ R@5 ↑ AP ↑ SDM@3 ↑ Dis@1 ↓ R@1 ↑ R@5 ↑ AP ↑ SDM@3 ↑ Dis@1 ↓
+
+0.0% InfoNCE 55.21% 79.12% 65.31% 68.40% 502.86m 72.29% 90.70% 80.46% 79.49 % 738.49m NCR 52.39% 74.73% 61.79% 62.34% 730.45m 62.64% 82.44% 71.13% 70.15% 616.44m BiCro 43.73% 68.71% 54.40% 57.43% 894.75m 49.57% 72.79% 59.46% 61.69% 813.62m CRCL 60.39% 82.06% 69.66% 70.36% 443.22m 49.01% 74.43% 59.74% 69.37% 738.60m CREAM 59.72% 82.78% 69.53% 71.96% 416.28m 68.55% 88.26% 77.13% 76.42% 469.55m ESC 39.75% 63.75% 49.87% 53.62% 996.10m 48.72% 71.87% 58.47% 61.22% 839.42m GSC 59.36% 82.77% 69.21% 71.80% 432.75m 72.11% 90.67% 81.44 % 79.40% 396.16m 
+
+RCL 60.16% 82.70% 69.76% 71.10% 473.10m 71.08% 89.17% 79.01% 77.52% 469.62m 
+
+PAUL 61.21 % 83.59 % 70.66 % 72.06 % 421.12m 73.55 % 91.17 % 81.28% 79.41% 402.16m 30.0% InfoNCE 46.27% 71.85% 57.14% 69.37% 494.98m 63.20% 88.64% 74.28% 82.66 % 639.92m NCR 44.40% 66.79% 53.79% 59.05% 890.46m 52.13% 75.17% 61.90% 69.40% 714.82m BiCro 41.11% 67.20% 52.23% 58.61% 827.51m 47.87% 73.73% 58.80% 68.16% 718.93m CRCL 53.79% 79.13% 64.58% 72.46% 449.21m 63.87% 87.53% 74.29% 81.27% 424.67m CREAM 54.02% 80.48% 65.20% 74.65 % 358.19m 64.22% 88.40% 74.88% 82.05% 384.86m ESC 40.84% 67.44% 52.18% 59.41% 803.40m 44.95% 72.43% 56.59% 67.06% 725.64m GSC 54.41% 80.20% 65.15% 73.49% 419.27m 65.11% 88.53 % 75.32% 82.02% 396.23m RCL 53.37% 79.52% 64.24% 71.65% 461.49m 64.67% 86.79% 74.29% 79.88% 459.39m 
+
+PAUL 58.70 % 82.13 % 68.74 % 74.25% 384.57m 68.52 % 88.41% 77.16 % 79.38% 369.88m 
+
+60.0% InfoNCE 42.15% 68.69% 53.35% 68.93% 531.21m 56.93% 84.73% 69.15% 82.61% 375.96m NCR 37.74% 59.74% 47.09% 54.37% 1070.31m 47.48% 73.46% 58.59% 68.91% 732.37m BiCro 41.11% 67.20% 52.23% 58.61% 827.51m 47.31% 74.99% 58.95% 70.16% 634.73m CRCL 48.20% 75.57% 59.92% 71.95% 502.51m 59.72% 85.79% 71.00% 81.84% 433.82m CREAM 52.38% 79.18 % 63.52% 73.32% 395.64m 58.61% 85.97% 70.57% 82.77% 353.71m 
+
+ESC 44.42% 71.59% 55.97% 63.77% 697.04m 48.57% 74.29% 59.44% 69.68% 683.12m GSC 51.20% 77.36% 62.13% 73.60 % 466.71m 60.78% 86.14 % 71.84 % 82.14% 430.12m RCL 46.43% 72.99% 57.92% 70.50% 536.07m 59.08% 84.44% 70.22% 79.78% 521.14m 
+
+PAUL 52.61 % 78.66% 63.63 % 73.39% 462.27m 61.31 % 85.99% 71.76% 82.84 % 422.10m in China. While the dataset provides only geographic co-ordinates without fine-grained correspondence, we reorga-nize the data following the GTA-UAV protocol [15]: images from Changjiang-20 and Taizhou-1 are used for training, and Changjiang-23 and Taizhou-6 are reserved for cross-area testing, ensuring no spatial overlap. This partitioning facilitates rigorous and fair real-world evaluation. 
+
+4.2. Evaluation Protocols 
+
+Consistent with established protocols [4, 44, 46], for each UAV query image, we retrieve the top K most similar geo-referenced satellite images. Evaluation metrics include Recall@ K (R@ K), Average Precision (AP), SDM@ K,and top-1 localization error (Dis@1). 
+
+4.3. Implementation Details 
+
+We adopt ViT-Base [6] as the encoder for both UAV and satellite images, with all inputs resized to 384 × 384 . Train-ing follows Sample4Geo [5]: Adam optimizer(initial LR 
+
+1e −4, cosine scheduling), 5 epochs, batch size 64, and 1 warmup epoch with basic training only. All experiments are conducted on a single NVIDIA RTX 3090 GPU. 
+
+4.4. Comparisons with the State-of-the-Art 
+
+We compare our method (PAUL) with recent baselines: In-foNCE [5], NCR [14], BiCro [38], RCL [13], CRCL [29], ESC [39], GSC [43], and CREAM [27]. On GTA-UAV, experiments are conducted under noise ratios of 0%, 30%, and 60%; for UAV-VisLoc, noise ratios are 0% and 30%. Results are reported in Tab. 1 and Tab. 2. Our experimental results demonstrate that PAUL consis-tently surpasses all baseline methods across various config-urations, achieving the highest R@1 scores in all settings and exhibiting strong robustness and effectiveness in han-dling noisy correspondences. This superior performance originates from PAUL’s dedicated mechanisms for effec-tively leveraging noisy samples: for misaligned pairs, we implement targeted data augmentation strategies to enhance their matching consistency and informational value, thereby amplifying beneficial signals concealed within noisy sam-5394 Table 2. A comparison of performance on UAV-VisLoc with noise rates of 0.0%, 30.0%. The best and second-best results are marked in bold and underlined, respectively. 
+
+Ratio Method R@1 ↑ R@5 ↑ AP ↑ SDM@3 ↑ Dis@1 ↓
+
+0.0% InfoNCE 33.24%52.07%41.91% 48.93% 1451.71m NCR 24.57%42.06%33.42% 42.91% 1707.18m BiCro 27.10%46.19%35.69% 44.91% 1638.99m CRCL 33.18%53.21%43.25% 52.99 % 1359.46m CREAM 29.64%50.07%39.22% 49.49% 1432.41m ESC 27.64%47.53%37.07% 47.83% 1509.22m GSC 33.72%53.55%43.38% 51.51% 1368.72m 
+
+PAUL 36.12 %54.74 %44.97 % 52.05% 1353.95m 
+
+30.0% InfoNCE 24.57%42.59%33.53% 48.91% 1464.49m NCR 16.15%32.31%24.11% 36.96% 2020.24m BiCro 18.96%36.05%26.68% 40.93% 1797.88m CRCL 23.77%44.19%33.64% 50.07 % 1325.91m 
+
+CREAM 19.23%35.65%26.82% 43.21% 1648.69m ESC 18.83%37.65%27.39% 38.36% 1898.57m GSC 21.09%41.39%30.98% 48.32% 1428.73m 
+
+PAUL 26.64 %46.80 %36.37 % 49.44% 1382.79m ples. Furthermore, the integration of evidential learning empowers the model to assess the reliability of each noisy pair, adaptively mitigating overfitting to unreliable samples while preserving the ability to extract discriminative fea-tures. These coordinated mechanisms ensure that PAUL not only avoids discarding noisy data but actively enhances their utility while minimizing adverse effects, ultimately yielding a more robust and noise-resistant representation space compared to conventional approaches. 
+
+4.5. Ablation Study 
+
+We perform ablation studies to validate each component and critical design choice in PAUL. 
+
+4.5.1. Effectiveness of Different Components 
+
+Tab. 3 shows that removing either the Lmatch or the LEDL 
+
+leads to a clear drop in retrieval performance. This demon-strates that both enhanced contrastive supervision and un-certainty modeling contribute independently and comple-mentarily to learning robustness. Specifically, Lmatch en-sures that reliable correspondences effectively guide repre-sentation learning, while LEDL enables the model to exploit noisy pairs by focusing on confident regions and mitigating the influence of ambiguous noise. Their integration forms a cooperative learning mechanism: clean supervision sta-bilizes feature space, and uncertainty-driven learning fur-ther utilizes difficult samples for stronger generalization un-der high noise. Thus, the ablation results reflect that both components are indispensable and together yield synergis-tic gains in robustness. 
+
+Table 3. Ablation study of different components in PAUL on the GTA-UAV cross-area split with a noise rate of 30.0%. The best results are highlighted in bold .
+
+Lmatch LEDL R@1 ↑ R@5 ↑ AP ↑ SDM@3 ↑ Dis@1 ↓
+
+46.27% 71.85% 57.14% 69.37% 494.98m 
+
+✓ 55.72% 80.19% 66.04% 73.65% 433.96m 
+
+✓ 54.36% 79.40% 64.96% 73.13% 430.39m 
+
+✓ ✓ 58.70 % 82.13 % 68.74 % 74.25 % 384.57m 4.5.2. Analysis of Hyperparameter Sensitivity 
+
+We investigate the sensitivity of our method to key hyperpa-rameters using the GTA-UAV dataset under the cross-area split with a noise ratio of 30%. In particular, we analyze the impact of the trade-off hyperparameters λ(ℓEDL ’s balanc-ing coefficient) and λEDL (Ltotal ’s trade-off hyperparameter) on performance, as shown in Fig. 5 and Fig. 6. 
+
+Effect of λ. Fig. 5 presents the results for different val-ues of λ. We observe that increasing λ from 0.001 to 0.005 leads to clear gains across the board. However, further in-creases either plateau or slightly diminish the results, sug-gesting that finely tuning this parameter is important for bal-ancing the main loss during training. 50 60 R@1      
+
+> 75 80 R@5
+> 60 70 AP
+> 65 70 75 SDM@3
+> 400 500 Dis@1
+> = 0.001 = 0.005 = 0.01 = 0.1
+
+Figure 5. Performance of different values of λ on GTA-UAV (cross-area, 30% noise). 
+
+Effect of λEDL . Similarly, in Fig. 6, we analyze the ef-fect of varying λEDL . The performance improves as λEDL 
+
+increases to 1, but further increasing this value leads to de-creased results. This demonstrates that appropriate regular-ization from the uncertainty loss is beneficial, but excessive regularization can be detrimental. 55 60 R@1          
+
+> 75 80 R@5
+> 65 70 AP
+> 25 50 75 SDM@3
+> 400 500 Dis@1
+> EDL = 2 EDL = 1 EDL = 0.5 EDL = 0.1
+
+Figure 6. Performance of different values of λEDL on GTA-UAV (cross-area, 30% noise). 
+
+4.5.3. Analysis of Data Partition Strategy 
+
+Most NC frameworks utilize three partitioning ap-proaches [14, 38, 40]. Unlike conventional NC methods, PAUL targets more precise identification of noisy samples for effective augmentation and EDL. We apply different partition schemes on GTA-UAV (cross-area, 30% noise) and record the ratio of true clean and noisy samples within the selected noisy sample set in each iteration. As seen in 5395 Fig. 7, the GMM-based strategy achieves superior results, justifying our adoption of GMM for co-divide. 2 3 4 5        
+
+> 0.0 0.2 0.4 0.6 0.8 1.0 GMM
+> 2345
+> BMM
+> 2345
+> Uncertainty Epoch Ratio
+> Noise Ratio Clean Ratio
+
+Figure 7. Proportions of true clean and true noisy samples within the set of samples classified as noisy by different divide strategies on GTA-UAV (cross-area, 30% noise). 
+
+4.5.4. Impact of Guidance Loss Function in Mask Gen-eration 
+
+Gradient-based mask generation for targeted augmentation is widely used [36], commonly guided by task loss. How-ever, ℓInf oN CE guided gradients may bias toward already well-learned samples, limiting gains where improvement is most needed. Motivated by this, we compare LEDL guided, uncertainty guided, and ℓInf oN CE guided strategies for key region identification. Empirical results (Fig. 8) on GTA-UAV (cross-area, 30% noise) demonstrate that LEDL guidance achieves superior performance. We attribute this to EDL’s robust uncertainty quantification, which is less affected by sample difficulty distribution within a batch and thus better guides effective augmentation in noisy settings. 59.3186.4772.4580.98419.5057.9385.5369.7576.53467.1358.5984.1770.2179.27476.90 Dis@1SDM@3APRecall@5Recall@1 EDL GuidedUncertainty GuidedInfoNCE Guided 
+
+Figure 8. Performance comparison of different augmentation strategies for mask generation on GTA-UAV (cross-area, 30% noise). 
+
+4.5.5. Effectiveness of Augmentation Strategy 
+
+We systematically compare four augmentation strategies: local magnification, zero masking, Gaussian noise masking, and mean-value masking [18, 25]. As shown in Fig. 9, di-rect masking achieves the best results. Local magnification may introduce geometric distortions, while noise or mean-value masking can introduce additional errors, potentially impeding learning. In contrast, direct masking provides ef-fective, artifact-free focus on challenging regions, which is consistent with our augmentation stratege design. CropMask-zeroMask-MeanMask-Gauss 64666870 AP CropMask-zeroMask-MeanMask-Gauss 505560 R@1 CropMask-zeroMask-MeanMask-Gauss 76788082 R@5 
+
+Figure 9. Performance comparison of different augmentation strategies for mask generation on the GTA-UAV dataset (cross-area, 30% noise). 
+
+4.5.6. Case Study 
+
+To further substantiate the effectiveness of LEDL based guidance mask generation, we present Grad-CAM attention maps for representative samples. As shown in Fig. 10, the attention maps generated using ℓInf oN CE guided gradients exhibit considerable deviation from the true critical regions, while those guided by uncertainty provide only partial cov-erage. In contrast, LEDL produces attention maps that com-prehensively highlight regions of interest, verifying the pre-cise alignment of consistent features across UAV-Satellite views. These observations provide additional empirical ev-idence for the superiority of PAUL. Noisy   
+
+> Google Ear
+> (𝟐𝟐𝟐𝟐 ∘𝐍𝐍 ,𝟏𝟏𝟏𝟏 𝟐𝟐 ∘𝐄𝐄 )
+> (𝟐𝟐𝟐𝟐 ∘𝐍𝐍 ,𝟏𝟏𝟏𝟏𝟏𝟏 ∘𝐄𝐄 )
+> Satellite
+> UAV
+> ⋯
+
+Reference Query  Query  Reference 
+
+ℒEDL 
+
+> Guided
+
+ℒInfoNCE 
+
+> Guided
+> 𝑈𝑈𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛𝑛
+> Guided
+
+Figure 10. Grad-CAM attention map visualizations for represen-tative samples under different guidance loss function. 
+
+## 5. Conclusion 
+
+This paper investigates the Noisy Correspondence in Cross-View Geo-Localization (NC-CVGL), a common challenge in CVGL stemming from annotation errors and spatial mis-alignment. Since existing methods lack robustness against the partial correspondence in noisy samples, we propose the PAUL framework. PAUL integrates evidential deep learn-ing to model sample-level uncertainty, effectively managing noisy samples rather than discarding them. Our approach significantly enhances reliability across multiple datasets, successfully bridging the gap between theoretical bench-marks and practical applications. Future research will focus on constructing large-scale datasets with real-world noise and evaluating these methods on actual UAV platforms. 5396 Acknowledgments 
+
+This work was supported by the National Natural Science Foundation of China (Grant No. 62502530, Grant No. 72571281), Hunan Province Key Research and Develop-ment Program (Grant No. 2025QK3004), the NUDT Foun-dation (Grant No. 25-ZZCX-JDZ-39, ZK24-27), and the Foundation of National Key Laboratory of Information Sys-tems Engineering (Grant No. WDZC20265290415). 
+
+## References 
+
+[1] Mayank Bansal, Harpreet S Sawhney, Hui Cheng, and Kostas Daniilidis. Geo-localization of street views with aerial image databases. In Proceedings of the 19th ACM international conference on Multimedia , pages 1125–1128, 2011. 2 [2] Francesco Castaldo, Amir Zamir, Roland Angst, Francesco Palmieri, and Silvio Savarese. Semantic cross-view match-ing. In Proceedings of the IEEE International Conference on Computer Vision Workshops , pages 9–17, 2015. 2 [3] Quan Chen, Tingyu Wang, Zihao Yang, Haoran Li, Rongfeng Lu, Yaoqi Sun, Bolun Zheng, and Chenggang Yan. Sdpl: Shifting-dense partition learning for uav-view geo-localization. IEEE Transactions on Circuits and Systems for Video Technology , 34(11):11810–11824, 2024. 2, 3 [4] Ming Dai, Enhui Zheng, Zhenhua Feng, Lei Qi, Jiedong Zhuang, and Wankou Yang. Vision-based uav self-positioning in low-altitude urban environments. IEEE Trans-actions on Image Processing , 33:493–508, 2023. 2, 6 [5] Fabian Deuser, Konrad Habel, and Norbert Oswald. Sam-ple4geo: Hard negative sampling for cross-view geo-localisation. In Proceedings of the IEEE/CVF International Conference on Computer Vision , pages 16847–16856, 2023. 1, 2, 6 [6] Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov, Dirk Weissenborn, Xiaohua Zhai, Thomas Unterthiner, Mostafa Dehghani, Matthias Minderer, Georg Heigold, Syl-vain Gelly, et al. An image is worth 16x16 words: Trans-formers for image recognition at scale. In International Con-ference on Learning Representations , 2021. 6 [7] Yue Duan, Zhangxuan Gu, Zhenzhe Ying, Lei Qi, Changhua Meng, and Yinghuan Shi. Pc 2: Pseudo-classification based pseudo-captioning for noisy correspondence learning in cross-modal retrieval. In Proceedings of the 32nd ACM International Conference on Multimedia , page 9397–9406, 2024. 3 [8] Zerun Feng, Zhimin Zeng, Caili Guo, Zheng Li, and Lin Hu. Learning from noisy correspondence with tri-partition for cross-modal matching. IEEE Transactions on Multime-dia , 26:3884–3896, 2023. 3 [9] Yarin Gal and Zoubin Ghahramani. Dropout as a bayesian approximation: Representing model uncertainty in deep learning. In international conference on machine learning ,pages 1050–1059. PMLR, 2016. 3 [10] Jakob Gawlikowski, Cedrique Rovile Njieutcheu Tassi, Mohsin Ali, Jongseok Lee, Matthias Humt, Jianxiang Feng, Anna Kruspe, Rudolph Triebel, Peter Jung, Ribana Roscher, et al. A survey of uncertainty in deep neural networks. Arti-ficial intelligence review , 56(Suppl 1):1513–1589, 2023. 3 [11] Haochen Han, Kaiyao Miao, Qinghua Zheng, and Minnan Luo. Noisy correspondence learning with meta similarity correction. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 7517– 7526, 2023. 2, 3 [12] Haochen Han, Qinghua Zheng, Guang Dai, Minnan Luo, and Jingdong Wang. Learning to rematch mismatched pairs for robust cross-modal retrieval. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 26679–26688, 2024. 3 [13] Peng Hu, Zhenyu Huang, Dezhong Peng, Xu Wang, and Xi Peng. Cross-modal retrieval with partially mismatched pairs. 
+
+IEEE Transactions on Pattern Analysis and Machine Intelli-gence , 45(8):9595–9610, 2023. 3, 6 [14] Zhenyu Huang, Guocheng Niu, Xiao Liu, Wenbiao Ding, Xinyan Xiao, Hua Wu, and Xi Peng. Learning with noisy correspondence for cross-modal matching. Advances in Neu-ral Information Processing Systems , 34:29406–29419, 2021. 2, 3, 5, 6, 7 [15] Yuxiang Ji, Boyong He, Zhuoyue Tan, and Liaoni Wu. Game4loc: A uav geo-localization benchmark from game data. In Proceedings of the AAAI Conference on Artificial Intelligence , pages 3913–3921, 2025. 2, 5, 6 [16] Balaji Lakshminarayanan, Alexander Pritzel, and Charles Blundell. Simple and scalable predictive uncertainty estima-tion using deep ensembles. Advances in neural information processing systems , 30, 2017. 3 [17] Mingrui Lao, Nan Pu, Yu Liu, Kai He, Erwin M Bakker, and Michael S Lew. Coca: Collaborative causal regulariza-tion for audio-visual question answering. In Proceedings of the AAAI conference on artificial intelligence , pages 12995– 13003, 2023. 3 [18] Mingrui Lao, Zheng Li, Yanming Guo, Xueyi Zhang, Siqi Cai, Zhaoyun Ding, and Haizhou Li. Boosting discriminabil-ity for robust multimodal entity linking with visual modality missing. In Proceedings of the 48th International ACM SI-GIR Conference on Research and Development in Informa-tion Retrieval , pages 989–999, 2025. 8 [19] Guopeng Li, Ming Qian, and Gui-Song Xia. Unleashing un-labeled data: A paradigm for cross-view geo-localization. In 
+
+Proceedings of the IEEE/CVF Conference on Computer Vi-sion and Pattern Recognition , pages 16719–16729, 2024. 2 [20] Junnan Li, Richard Socher, and Steven C.H. Hoi. Dividemix: Learning with noisy labels as semi-supervised learning. In 
+
+Proceedings of International Conference on Learning Rep-resentations , 2020. 2, 3 [21] Weijia Li, Jun He, Junyan Ye, Huaping Zhong, Zhi-meng Zheng, Zilong Huang, Dahua Lin, and Conghui He. Crossviewdiff: A cross-view diffusion model for satellite-to-street view synthesis. arXiv preprint arXiv:2408.14765 ,2024. 2 [22] Jinliang Lin, Zhedong Zheng, Zhun Zhong, Zhiming Luo, Shaozi Li, Yi Yang, and Nicu Sebe. Joint representa-tion learning and keypoint detection for cross-view geo-localization. IEEE Transactions on Image Processing , 31: 3780–3792, 2022. 1 5397 [23] Tsung-Yi Lin, Serge Belongie, and James Hays. Cross-view image geolocalization. In Proceedings of the IEEE Con-ference on Computer Vision and Pattern Recognition , pages 891–898, 2013. 2 [24] Liu Liu and Hongdong Li. Lending orientation to neural networks for cross-view geo-localization. In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition , pages 5624–5633, 2019. 2 [25] Long Liu and Cihui Yang. Og-hfyolo: Orientation gradi-ent guidance and heterogeneous feature fusion for defor-mation table cell instance segmentation. arXiv preprint arXiv:2504.20682 , 2025. 8 [26] Alexander Lyzhov, Yuliya Molchanova, Arsenii Ashukha, Dmitry Molchanov, and Dmitry Vetrov. Greedy policy search: A simple baseline for learnable test-time augmenta-tion. In Conference on uncertainty in artificial intelligence ,pages 1308–1317. PMLR, 2020. 3 [27] Xinran Ma, Mouxing Yang, Yunfan Li, Peng Hu, Jiancheng Lv, and Xi Peng. Cross-modal retrieval with noisy corre-spondence via consistency refining and mining. IEEE Trans-actions on Image Processing , 33:2587–2598, 2024. 3, 6 [28] Yang Qin, Dezhong Peng, Xi Peng, Xu Wang, and Peng Hu. Deep evidential learning with noisy correspondence for cross-modal retrieval. In Proceedings of the 30th ACM International Conference on Multimedia , pages 4948–4956, 2022. 3 [29] Yang Qin, Yuan Sun, Dezhong Peng, Joey Tianyi Zhou, Xi Peng, and Peng Hu. Cross-modal active complementary learning with self-refining correspondence. Advances in neu-ral information processing systems , 36:24829–24840, 2023. 3, 6 [30] Murat Sensoy, Lance Kaplan, and Melih Kandemir. Eviden-tial deep learning to quantify classification uncertainty. In 
+
+Advances in Neural Information Processing Systems , 2018. 3[31] Bo Sun, Ganchao Liu, and Yuan Yuan. F3-net: Multi-view scene matching for drone-based geo-localization. IEEE Transactions on Geoscience and Remote Sensing , 61:1–11, 2023. 2 [32] Aysim Toker, Qunjie Zhou, Maxim Maximov, and Laura Leal-Taix´ e. Coming down to earth: Satellite-to-street view synthesis for geo-localization. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 6488–6497, 2021. 2 [33] Tingyu Wang, Zhedong Zheng, Chenggang Yan, Jiyong Zhang, Yaoqi Sun, Bolun Zheng, and Yi Yang. Each part matters: Local patterns facilitate cross-view geo-localization. IEEE Transactions on Circuits and Systems for Video Technology , 32(2):867–879, 2021. 1 [34] Tingyu Wang, Zhedong Zheng, Yaoqi Sun, Chenggang Yan, Yi Yang, and Tat-Seng Chua. Multiple-environment self-adaptive network for aerial-view geo-localization. Pattern Recognition , 152:110363, 2024. 3 [35] Jie Wen, Chengliang Liu, Shijie Deng, Yicheng Liu, Lunke Fei, Ke Yan, and Yong Xu. Deep double incomplete multi-view multi-label learning with incomplete labels and missing views. IEEE transactions on neural networks and learning systems , 35(8):11396–11408, 2023. 3 [36] Haohang Xu, Shuangrui Ding, Manqi Zhao, and Dongsheng Jiang. Masked autoencoders are robust data augmentors. 
+
+arXiv preprint arXiv:2206.04846 , 2022. 8 [37] Wenjia Xu, Yaxuan Yao, Jiaqi Cao, Zhiwei Wei, Chunbo Liu, Jiuniu Wang, and Mugen Peng. Uav-visloc: A large-scale dataset for uav visual localization. arXiv preprint arXiv:2405.11936 , 2024. 5 [38] Shuo Yang, Zhaopan Xu, Kai Wang, Yang You, Hongxun Yao, Tongliang Liu, and Min Xu. Bicro: Noisy correspon-dence rectification for multi-modality data via bi-directional cross-modal similarity consistency. In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 19883–19892, 2023. 2, 3, 5, 6, 7 [39] Yuchen Yang, Likai Wang, Erkun Yang, and Cheng Deng. Robust noisy correspondence learning with equivariant sim-ilarity consistency. In Proceedings of the IEEE/CVF Con-ference on Computer Vision and Pattern Recognition , pages 17700–17709, 2024. 2, 3, 6 [40] Quanxing Zha, Xin Liu, Yiu-ming Cheung, Xing Xu, Nan-nan Wang, and Jianjia Cao. Ugncl: Uncertainty-guided noisy correspondence learning for efficient cross-modal matching. In Proceedings of the 47th International ACM SIGIR Confer-ence on Research and Development in Information Retrieval ,page 852–861. Association for Computing Machinery, 2024. 3, 7 [41] Quanxing Zha, Xin Liu, Shu-Juan Peng, Yiu-ming Cheung, Xing Xu, and Nannan Wang. Recon: Enhancing true cor-respondence discrimination through relation consistency for robust noisy correspondence learning. In Proceedings of the Computer Vision and Pattern Recognition Conference , pages 29680–29689, 2025. 3 [42] Menghua Zhai, Zachary Bessinger, Scott Workman, and Nathan Jacobs. Predicting ground-level scene layout from aerial imagery. In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition , pages 867–875, 2017. 2 [43] Zihua Zhao, Mengxi Chen, Tianjie Dai, Jiangchao Yao, Bo Han, Ya Zhang, and Yanfeng Wang. Mitigating noisy corre-spondence by geometrical structure consistency learning. In 
+
+Proceedings of the IEEE/CVF Conference on Computer Vi-sion and Pattern Recognition , pages 27381–27390, 2024. 2, 3, 6 [44] Zhedong Zheng, Yunchao Wei, and Yi Yang. University-1652: A multi-view multi-source benchmark for drone-based geo-localization. In Proceedings of the 28th ACM international conference on Multimedia , pages 1395–1403, 2020. 1, 2, 6 [45] Runzhe Zhu, Ling Yin, Mingze Yang, Fei Wu, Yuncheng Yang, and Wenbo Hu. Sues-200: A multi-height multi-scene cross-view image benchmark across drone and satel-lite. IEEE Transactions on Circuits and Systems for Video Technology , 33(9):4825–4839, 2023. 2 [46] Sijie Zhu, Taojiannan Yang, and Chen Chen. Vigor: Cross-view image geo-localization beyond one-to-one retrieval. In 
+
+Proceedings of the IEEE/CVF Conference on Computer Vi-sion and Pattern Recognition , pages 3640–3649, 2021. 2, 65398
